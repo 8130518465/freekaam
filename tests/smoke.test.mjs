@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v13'));
+ assert.ok(sw.includes('freekaam-v15'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -63,4 +63,12 @@ test('Product costing calculator supports landed costs, wastage and unit convers
  for(const marker of ['freekaam.accounting.v1','localStorage.setItem','GSTR-2B','TDS','freekaam-accounting-backup']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(sw.includes('./accounting.js'));
  assert.ok(!js.includes('fetch('));
+});
+
+test('Accounting core includes balanced double-entry postings, parties, ledgers and trial balance', async () => {
+ const [html,js,app,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
+ for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
+ assert.ok(sw.includes('freekaam-v15'));
 });

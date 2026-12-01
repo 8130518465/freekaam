@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
- for(const text of ['GST Calculator','Invoice Maker','Salary Calculator','Accounting Excel Toolkit','printInvoice','gstAmount','takehome','data-csv']) assert.ok(html.includes(text),`missing ${text}`);
+ for(const text of ['GST Calculator','Invoice Maker','Salary Calculator','Accounting Excel Toolkit','printInvoice','gstAmount','takehome','data-csv','gstSupplyType','invoiceSupplyType']) assert.ok(html.includes(text),`missing ${text}`);
 });
 test('FreeKaam has no account, payment or backend requirement', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
@@ -28,4 +28,10 @@ test('PWA updates take effect promptly and refresh cached core assets', async ()
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
  assert.ok(sw.includes('caches.delete(key)'));
+});
+
+test('GST calculator and invoice expose CGST/SGST versus IGST split', async () => {
+ const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
+ for(const marker of ['gstSupplyType','invoiceSupplyType','gstBreakup']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['CGST','SGST','IGST']) assert.ok(js.includes(marker),`missing ${marker}`);
 });

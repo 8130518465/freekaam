@@ -54,7 +54,7 @@ $('reportBasis')?.addEventListener('change',renderBusinessReports);refreshPurcha
 
 
 // Full-device backup: only persisted modules that actually exist in this build.
-const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1'];
+const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1'];
 $('exportFullBackup')?.addEventListener('click',()=>{
   const payload={format:'freekaam-full-backup',version:1,exportedAt:new Date().toISOString(),data:{}};
   for(const key of fullBackupKeys){try{const raw=localStorage.getItem(key);payload.data[key]=raw===null?null:JSON.parse(raw)}catch{ return alert('A saved record is unreadable. Export individual records and check browser storage before continuing.');}}
@@ -76,6 +76,11 @@ $('fullBackupFile')?.addEventListener('change',async event=>{
     }
     if(p.data['freekaam.operations.v1']!==null&&p.data['freekaam.operations.v1']!==undefined){
       const v=p.data['freekaam.operations.v1'];if(!v||!Array.isArray(v.stock)||!Array.isArray(v.parties)||v.stock.length>2000||v.parties.length>3000||v.stock.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'||!Number.isFinite(Number(x.qty))||Number(x.qty)<0)||v.parties.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'||!['customer','vendor'].includes(x.type)))throw new Error('Stock or party data failed validation.');next['freekaam.operations.v1']={version:1,stock:v.stock,parties:v.parties};
+    }
+    if(p.data['freekaam.purchaseInvoices.v1']!==null&&p.data['freekaam.purchaseInvoices.v1']!==undefined){
+      const v=p.data['freekaam.purchaseInvoices.v1'];
+      if(!Array.isArray(v)||v.length>3000||v.some(x=>!x||typeof x.id!=='string'||typeof x.vendor!=='string'||typeof x.number!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.date||''))||!Array.isArray(x.lines)||!x.lines.length||x.lines.length>500||x.lines.some(line=>!line||typeof line.name!=='string'||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.rate))||Number(line.rate)<0||!Number.isFinite(Number(line.tax))||Number(line.tax)<0||Number(line.tax)>100)||!Number.isFinite(Number(x.total))||Number(x.total)<0))throw new Error('Purchase invoice history failed validation.');
+      next['freekaam.purchaseInvoices.v1']=v;
     }
     if(p.data['freekaam.issuedInvoices.v1']!==null&&p.data['freekaam.issuedInvoices.v1']!==undefined){
       const v=p.data['freekaam.issuedInvoices.v1'];if(!Array.isArray(v)||v.length>3000||v.some(x=>typeof x!=='string'))throw new Error('Issued invoice history failed validation.');next['freekaam.issuedInvoices.v1']=v;

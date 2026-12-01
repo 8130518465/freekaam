@@ -54,7 +54,7 @@ $('reportBasis')?.addEventListener('change',renderBusinessReports);refreshPurcha
 
 
 // Full-device backup: only persisted modules that actually exist in this build.
-const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1'];
+const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1','freekaam.invoiceDrafts.v1'];
 $('exportFullBackup')?.addEventListener('click',()=>{
   const payload={format:'freekaam-full-backup',version:1,exportedAt:new Date().toISOString(),data:{}};
   for(const key of fullBackupKeys){try{const raw=localStorage.getItem(key);payload.data[key]=raw===null?null:JSON.parse(raw)}catch{ return alert('A saved record is unreadable. Export individual records and check browser storage before continuing.');}}
@@ -85,11 +85,16 @@ $('fullBackupFile')?.addEventListener('change',async event=>{
     if(p.data['freekaam.issuedInvoices.v1']!==null&&p.data['freekaam.issuedInvoices.v1']!==undefined){
       const v=p.data['freekaam.issuedInvoices.v1'];if(!Array.isArray(v)||v.length>3000||v.some(x=>typeof x!=='string'))throw new Error('Issued invoice history failed validation.');next['freekaam.issuedInvoices.v1']=v;
     }
+    if(p.data['freekaam.invoiceDrafts.v1']!==null&&p.data['freekaam.invoiceDrafts.v1']!==undefined){
+      const v=p.data['freekaam.invoiceDrafts.v1'];
+      if(!Array.isArray(v)||v.length>1000||v.some(d=>!d||typeof d.id!=='string'||!d.fields||typeof d.fields!=='object'||Array.isArray(d.fields)||Object.keys(d.fields).some(k=>!invoiceFieldIds.includes(k))))throw new Error('Invoice draft data failed validation.');
+      next['freekaam.invoiceDrafts.v1']=v;
+    }
     if(!confirm('Restore this backup? It will REPLACE the matching FreeKaam records currently saved in this browser. Export your current backup first.'))return;
     const previous=Object.fromEntries(fullBackupKeys.map(k=>[k,localStorage.getItem(k)]));
     try{for(const key of fullBackupKeys){if(Object.hasOwn(next,key))localStorage.setItem(key,JSON.stringify(next[key]));else if(Object.hasOwn(p.data,key))localStorage.removeItem(key);}}
     catch(error){for(const [key,value] of Object.entries(previous)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}throw new Error('Restore could not be completed; previous browser data was reinstated. '+error.message);}
-    renderLedger();renderOps();refreshInvoiceStockOptions();refreshPurchaseItems();renderBusinessReports();
+    renderLedger();renderOps();refreshInvoiceDrafts();refreshInvoiceStockOptions();refreshPurchaseItems();renderBusinessReports();
     alert('Full backup restored. Review your records before issuing new invoices.');
   }catch(error){alert('Restore failed: '+error.message);}
   finally{event.target.value='';}

@@ -25,5 +25,8 @@ breakdown.textContent=name+(category?' · '+category:'')+': '+qty.toLocaleString
 }
 $('calculateCost')?.addEventListener('click',calculate);
 $('resetCost')?.addEventListener('click',()=>{['costName','costCategory','costCustomName'].forEach(id=>$(id).value='');$('costQty').value='1';['costPrice','costGst','costFreight','costLoading','costOther','costWaste'].forEach(id=>$(id).value='0');$('costUnit').value='kg';$('costTargetUnit').value='kg';$('costTargetQty').value='1';$('costCustomFactor').value='1';$('costResults').hidden=true;$('costError').textContent='';$('costBreakdown').textContent='';});
-$('costUnit')?.addEventListener('change',()=>{const from=unitInfo('costUnit');const options=$('costTargetUnit').options;for(const o of options)o.hidden=!!from&&units[o.value]&&units[o.value].group!==from.group; if($('costTargetUnit').selectedOptions[0]?.hidden)$('costTargetUnit').value=$('costUnit').value;});
+function syncTargetUnits(){const from=unitInfo('costUnit');const target=$('costTargetUnit');for(const o of target.options){const info=units[o.value]||(o.value==='piece'||o.value==='dozen'?{group:'count'}:(['bottle','bag','case','box','pan','truck'].includes(o.value)?{group:o.value}:null));o.hidden=!!from&&!!info&&info.group!==from.group;}if(target.selectedOptions[0]?.hidden)target.value=$('costUnit').value;}
+$('costUnit')?.addEventListener('change',syncTargetUnits);
+$('costCustomName')?.addEventListener('input',syncTargetUnits);
+syncTargetUnits();
 })();

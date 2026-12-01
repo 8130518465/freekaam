@@ -7,6 +7,8 @@ Zero-backend, mobile-friendly toolkit for Indian small businesses. Static HTML/C
 - Invoice preview with browser Print / Save as PDF
 - Salary take-home estimate
 - Downloadable CSV starter registers for sales, expenses and payroll
+- Offline income/expense cashbook with search, totals, individual deletion and CSV export
+- Browser-local storage only; cashbook holds up to 5,000 entries
 - Responsive layout and offline service-worker cache
 
 ## Run locally

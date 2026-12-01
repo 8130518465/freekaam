@@ -6,3 +6,6 @@
 .ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.ops-card{background:#ffffff08;border:1px solid var(--line);border-radius:16px;padding:18px}.ops-card h3,.ledger-table-wrap h3{margin:0 0 14px}.ops-card .primary{margin-top:14px}.ledger-table-wrap{margin-top:22px}.ledger-table-wrap h3{padding:0 16px}@media(max-width:720px){.ops-grid{grid-template-columns:1fr}.ledger-table{min-width:700px}}
 
 .invoice-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.invoice-actions .primary,.invoice-actions .outline{margin:0}
+
+/* Business reports and purchase workflow */
+.purchase-card{margin:18px 0;border-color:#c7f36b55;background:linear-gradient(135deg,#c7f36b0d,#ffffff08)}.purchase-card .note{margin:0 0 14px}.purchase-card .primary{margin-top:14px}#reports .results{margin-top:18px}#reports .ledger-table-wrap{margin-top:22px}#reports .ledger-table{min-width:620px}.tabs{flex-wrap:wrap}

@@ -9,7 +9,7 @@ const units={
 };
 const money=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=id=>Number($(id).value);
-function unitInfo(id){const key=$(id).value;if(units[key])return units[key];if(key==='dozen')return {group:'count',factor:12,label:'dozen'};if(['piece','bottle','bag','case','box','pan','truck'].includes(key))return {group:'count',factor:1,label:key};if(key==='custom'){const name=$('costCustomName').value.trim();const factor=num('costCustomFactor');return {group:'custom:'+name.toLowerCase(),factor,label:name||'custom unit'};}return null;}
+function unitInfo(id){const key=$(id).value;if(units[key])return units[key];if(key==='dozen')return {group:'count',factor:12,label:'dozen'};if(key==='piece')return {group:'count',factor:1,label:key};if(key==='bottle'||key==='bag'||key==='case'||key==='box'||key==='pan'||key==='truck')return {group:key,factor:1,label:key};if(key==='custom'){const name=$('costCustomName').value.trim();const factor=num('costCustomFactor');return {group:'custom:'+name.toLowerCase(),factor,label:name||'custom unit'};}return null;}
 function calculate(){const error=$('costError'),results=$('costResults'),breakdown=$('costBreakdown');error.textContent='';results.hidden=true;breakdown.textContent='';
 const qty=num('costQty'),price=num('costPrice'),gst=num('costGst'),freight=num('costFreight'),loading=num('costLoading'),other=num('costOther'),waste=num('costWaste'),targetQty=num('costTargetQty');
 const vals=[qty,price,gst,freight,loading,other,waste,targetQty];if(vals.some(v=>!Number.isFinite(v)||v<0)||qty<=0||targetQty<=0||waste>=100){error.textContent='Check quantities, amounts and wastage. Quantity must be above zero and wastage below 100%.';return;}

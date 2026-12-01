@@ -35,3 +35,10 @@ test('GST calculator and invoice expose CGST/SGST versus IGST split', async () =
  for(const marker of ['gstSupplyType','invoiceSupplyType','gstBreakup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['CGST','SGST','IGST']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+
+test('Invoice drafts can be saved, loaded and deleted locally without a backend', async () => {
+ const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
+ for(const marker of ['savedInvoiceSelect','saveInvoiceDraft','loadInvoiceDraft','deleteInvoiceDraft']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['freekaam.invoiceDrafts.v1','localStorage.getItem','localStorage.setItem','refreshInvoiceDrafts']) assert.ok(js.includes(marker),`missing ${marker}`);
+ assert.ok(!js.includes('fetch('));
+});

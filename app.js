@@ -51,3 +51,44 @@ $('recordPurchase')?.addEventListener('click',()=>{const id=$('purchaseStockItem
 function renderBusinessReports(){if(!$('reportIncome'))return;const all=readLedger();let from=$('reportFrom').value,to=$('reportTo').value;const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);if($('reportBasis').value==='month'){from=monthStart;to=now.toISOString().slice(0,10);$('reportFrom').value=from;$('reportTo').value=to;}const rows=all.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to));const income=rows.filter(x=>x.type==='income').reduce((n,x)=>n+Number(x.amount),0),expense=rows.filter(x=>x.type==='expense').reduce((n,x)=>n+Number(x.amount),0),ops=readOps(),stockValue=ops.stock.reduce((n,x)=>n+Number(x.qty)*Number(x.cost),0);$('reportIncome').textContent=money(income);$('reportExpense').textContent=money(expense);$('reportNet').textContent=money(income-expense);$('reportStockValue').textContent=money(stockValue);$('reportLowStock').textContent=ops.stock.filter(x=>Number(x.reorder)>0&&Number(x.qty)<=Number(x.reorder)).length;$('reportCount').textContent=rows.length;const groups=new Map();rows.forEach(x=>{const key=x.category||'Uncategorised',v=groups.get(key)||{count:0,income:0,expense:0};v.count++;v[x.type]+=Number(x.amount);groups.set(key,v)});$('reportCategories').innerHTML=groups.size?[...groups].sort((a,b)=>(b[1].income+b[1].expense)-(a[1].income+a[1].expense)).map(([name,v])=>'<tr><td>'+ledgerSafe(name)+'</td><td>'+v.count+'</td><td>'+money(v.income)+'</td><td>'+money(v.expense)+'</td><td>'+money(v.income-v.expense)+'</td></tr>').join(''):'<tr><td colspan="5">No transactions for this period.</td></tr>';return rows;}
 $('refreshReports')?.addEventListener('click',renderBusinessReports);['reportFrom','reportTo','reportBasis'].forEach(id=>$(id)?.addEventListener('change',renderBusinessReports));$('exportReport')?.addEventListener('click',()=>{const rows=renderBusinessReports(),groups=new Map();rows.forEach(x=>{const k=x.category||'Uncategorised',v=groups.get(k)||{count:0,income:0,expense:0};v.count++;v[x.type]+=Number(x.amount);groups.set(k,v)});const data=[['Category','Transactions','Income INR','Expense INR','Net INR'],...[...groups].map(([k,v])=>[k,v.count,v.income,v.expense,v.income-v.expense])],body=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='freekaam-business-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('reportBasis')?.addEventListener('change',renderBusinessReports);refreshPurchaseItems();renderBusinessReports();
+
+
+// Full-device backup: cashbook, stock/parties, invoice drafts and duplicate-sale guard.
+const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.invoiceDrafts.v1','freekaam.issuedInvoices.v1'];
+$('exportFullBackup')?.addEventListener('click',()=>{
+  const payload={format:'freekaam-full-backup',version:1,exportedAt:new Date().toISOString(),data:{}};
+  for(const key of fullBackupKeys){try{const raw=localStorage.getItem(key);payload.data[key]=raw===null?null:JSON.parse(raw)}catch{ return alert('A saved record is unreadable. Export individual records and check browser storage before continuing.');}}
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='freekaam-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('importFullBackup')?.addEventListener('click',()=>$('fullBackupFile')?.click());
+$('fullBackupFile')?.addEventListener('change',async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  try{
+    if(file.size>8*1024*1024)throw new Error('Backup file exceeds 8 MB.');
+    const p=JSON.parse(await file.text());
+    if(p?.format!=='freekaam-full-backup'||p.version!==1||!p.data||typeof p.data!=='object'||Array.isArray(p.data))throw new Error('This is not a supported FreeKaam full backup.');
+    const allowed=new Set(fullBackupKeys);
+    if(Object.keys(p.data).some(k=>!allowed.has(k)))throw new Error('Backup contains an unknown data section.');
+    const next={};
+    if(p.data['freekaam.cashbook.v1']!==null&&p.data['freekaam.cashbook.v1']!==undefined){
+      const v=p.data['freekaam.cashbook.v1'];if(!Array.isArray(v)||v.length>5000||v.some(x=>!x||typeof x.id!=='string'||!['income','expense'].includes(x.type)||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0))throw new Error('Cashbook data failed validation.');next['freekaam.cashbook.v1']=v;
+    }
+    if(p.data['freekaam.operations.v1']!==null&&p.data['freekaam.operations.v1']!==undefined){
+      const v=p.data['freekaam.operations.v1'];if(!v||!Array.isArray(v.stock)||!Array.isArray(v.parties)||v.stock.length>2000||v.parties.length>3000||v.stock.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'||!Number.isFinite(Number(x.qty))||Number(x.qty)<0)||v.parties.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'||!['customer','vendor'].includes(x.type)))throw new Error('Stock or party data failed validation.');next['freekaam.operations.v1']={version:1,stock:v.stock,parties:v.parties};
+    }
+    if(p.data['freekaam.invoiceDrafts.v1']!==null&&p.data['freekaam.invoiceDrafts.v1']!==undefined){
+      const v=p.data['freekaam.invoiceDrafts.v1'];if(!Array.isArray(v)||v.length>100||v.some(x=>!x||typeof x.id!=='string'||!x.fields||typeof x.fields!=='object'||Array.isArray(x.fields)))throw new Error('Invoice draft data failed validation.');next['freekaam.invoiceDrafts.v1']=v;
+    }
+    if(p.data['freekaam.issuedInvoices.v1']!==null&&p.data['freekaam.issuedInvoices.v1']!==undefined){
+      const v=p.data['freekaam.issuedInvoices.v1'];if(!Array.isArray(v)||v.length>3000||v.some(x=>typeof x!=='string'))throw new Error('Issued invoice history failed validation.');next['freekaam.issuedInvoices.v1']=v;
+    }
+    if(!confirm('Restore this backup? It will REPLACE the matching FreeKaam records currently saved in this browser. Export your current backup first.'))return;
+    const previous=Object.fromEntries(fullBackupKeys.map(k=>[k,localStorage.getItem(k)]));
+    try{for(const key of fullBackupKeys){if(Object.hasOwn(next,key))localStorage.setItem(key,JSON.stringify(next[key]));else if(Object.hasOwn(p.data,key))localStorage.removeItem(key);}}
+    catch(error){for(const [key,value] of Object.entries(previous)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}throw new Error('Restore could not be completed; previous browser data was reinstated. '+error.message);}
+    renderLedger();renderOps();refreshInvoiceDrafts();refreshInvoiceStockOptions();refreshPurchaseItems();renderBusinessReports();
+    alert('Full backup restored. Review your records before issuing new invoices.');
+  }catch(error){alert('Restore failed: '+error.message);}
+  finally{event.target.value='';}
+});

@@ -22,3 +22,6 @@ Can be deployed as a static site on GitHub Pages or Cloudflare Pages without a b
 
 ## Important
 Product costing does not guess pack sizes: bottle, bag, case, box, pan and truck units are kept separate unless the user enters a known custom conversion. GST is included in landed cost only when entered; include it only when it is a genuine non-recoverable business cost.\n\nCalculations are indicative. This app does not file GST returns, validate tax treatment, calculate statutory deductions comprehensively, or replace professional advice. No data is uploaded to a server; browser print creates the invoice PDF.
+
+
+Offline accounting release validation branch: includes the voucher, GST working, CSV reconciliation and full-backup integration smoke checks.

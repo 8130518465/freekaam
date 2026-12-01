@@ -6,6 +6,7 @@ Zero-backend, mobile-friendly toolkit for Indian small businesses. Static HTML/C
 - GST calculator (inclusive/exclusive modes)
 - Invoice preview with browser Print / Save as PDF
 - Salary take-home estimate
+- Product costing calculator with landed cost, freight, loading, wastage and compatible unit conversions (kg/g, litre/ml, length, area and capacity)
 - Downloadable CSV starter registers for sales, expenses and payroll
 - Offline income/expense cashbook with search, totals, individual deletion and CSV export
 - Stock purchase entry that increases inventory and records the purchase in the cashbook
@@ -20,4 +21,4 @@ Open `index.html` in a browser or serve this folder with any static file server.
 Can be deployed as a static site on GitHub Pages or Cloudflare Pages without a backend. No hosting or domain has been purchased/configured by this repository.
 
 ## Important
-Calculations are indicative. This app does not file GST returns, validate tax treatment, calculate statutory deductions comprehensively, or replace professional advice. No data is uploaded to a server; browser print creates the invoice PDF.
+Product costing does not guess pack sizes: bottle, bag, case, box, pan and truck units are kept separate unless the user enters a known custom conversion. GST is included in landed cost only when entered; include it only when it is a genuine non-recoverable business cost.\n\nCalculations are indicative. This app does not file GST returns, validate tax treatment, calculate statutory deductions comprehensively, or replace professional advice. No data is uploaded to a server; browser print creates the invoice PDF.

@@ -89,3 +89,51 @@ $('fullBackupFile')?.addEventListener('change',async event=>{
   }catch(error){alert('Restore failed: '+error.message);}
   finally{event.target.value='';}
 });
+
+
+/* Free browser-side bill OCR and reviewed purchase posting. */
+let billOcrWorker=null;
+function billSetStatus(message){const el=$('ocrStatus');if(el)el.textContent=message;}
+$('readBill')?.addEventListener('click',async()=>{
+ const file=$('billPhoto')?.files?.[0];if(!file)return alert('Choose a bill photo first.');
+ if(!/^image\//.test(file.type))return alert('Please choose an image file.');
+ $('readBill').disabled=true;billSetStatus('Loading free OCR engine…');
+ try{
+  if(!window.Tesseract){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('OCR engine could not load. Check your internet connection.'));document.head.appendChild(script);});}
+  if(!billOcrWorker){billOcrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status)billSetStatus('OCR: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':''));}});}
+  const result=await billOcrWorker.recognize(file);$('billText').value=result.data.text||'';billSetStatus('Text extracted. Correct it if needed, then build purchase rows. Image processing happened in this browser.');
+ }catch(error){billSetStatus('OCR failed: '+error.message);alert('Could not read this photo: '+error.message);}
+ finally{$('readBill').disabled=false;}
+});
+$('clearBill')?.addEventListener('click',()=>{['billPhoto','scanVendor','billText','billRows'].forEach(id=>$(id).value='');$('scanDate').value=new Date().toISOString().slice(0,10);billSetStatus('Ready for a bill photo.');});
+$('parseBill')?.addEventListener('click',()=>{
+ const text=$('billText').value||'';const rows=[];
+ for(const raw of text.split(/\r?\n/)){
+  const line=raw.replace(/[,₹]/g,' ').replace(/\s+/g,' ').trim();if(line.length<3)continue;
+  const nums=[...line.matchAll(/\d+(?:\.\d{1,3})?/g)].map(m=>({v:Number(m[0]),i:m.index,len:m[0].length}));
+  if(nums.length<2)continue;
+  const last=nums[nums.length-1],prev=nums[nums.length-2];
+  let qty=1,rate=last.v,amount=last.v;
+  if(nums.length>=3){qty=nums[nums.length-3].v;rate=prev.v;amount=last.v;}
+  else {qty=prev.v;rate=last.v;amount=qty*rate;}
+  let name=line.slice(0,nums[nums.length-(nums.length>=3?3:2)].i).replace(/[|:;\-]+$/,'').trim();
+  if(!name||/^(total|subtotal|tax|gst|cgst|sgst|igst|invoice|bill|date|phone|gstin)$/i.test(name))continue;
+  if(qty>0&&qty<100000&&rate>=0&&amount>=0)rows.push({name:name.slice(0,100),qty,rate,amount:Number(amount.toFixed(2))});
+ }
+ $('billRows').value=JSON.stringify(rows.slice(0,100),null,2);
+ billSetStatus(rows.length+' possible item rows found. This is a best-effort parser; verify against the original bill.');
+});
+$('saveScannedPurchase')?.addEventListener('click',()=>{
+ let rows;try{rows=JSON.parse($('billRows').value);}catch{return alert('Purchase rows are not valid JSON. Use Build purchase rows or correct the text.');}
+ if(!Array.isArray(rows)||!rows.length||rows.length>100)return alert('Add between 1 and 100 purchase rows.');
+ const clean=[];for(const r of rows){const name=String(r?.name||'').trim(),qty=Number(r?.qty),rate=Number(r?.rate),amount=Number(r?.amount);if(!name||name.length>100||![qty,rate,amount].every(Number.isFinite)||qty<=0||rate<0||amount<0)return alert('Check every row: item name, positive quantity and non-negative rate/amount are required.');clean.push({name,qty,rate,amount});}
+ const total=Number(clean.reduce((n,r)=>n+r.amount,0).toFixed(2));if(total<=0)return alert('Purchase total must be greater than zero.');
+ const vendor=$('scanVendor').value.trim(),date=$('scanDate').value||new Date().toISOString().slice(0,10);
+ if(!confirm('Save '+clean.length+' item rows and purchase expense of '+money(total)+'? Please verify the original bill first.'))return;
+ const ops=readOps(),ledger=readLedger(),now=new Date().toISOString();
+ for(const r of clean){let item=ops.stock.find(v=>v.name.trim().toLowerCase()===r.name.toLowerCase());if(!item){item={id:opsId(),name:r.name,sku:'',category:'',unit:'pcs',qty:0,reorder:0,cost:r.rate,price:0,updatedAt:now};ops.stock.push(item);}item.qty=Number((Number(item.qty)+r.qty).toFixed(3));item.cost=r.rate;item.updatedAt=now;}
+ if(vendor&&!ops.parties.some(v=>v.type==='vendor'&&v.name.trim().toLowerCase()===vendor.toLowerCase()))ops.parties.push({id:opsId(),type:'vendor',name:vendor,phone:'',gstin:'',address:'',updatedAt:now});
+ try{writeOps(ops);ledger.push({id:opsId(),type:'expense',date,category:'Stock purchase',party:vendor,amount:total,mode:'Other',note:'Photo bill purchase · '+clean.length+' item rows',createdAt:now});saveLedger(ledger);renderOps();renderLedger();refreshPurchaseItems();refreshInvoiceStockOptions();renderBusinessReports();$('clearBill').click();alert('Purchase saved. Stock and cashbook updated. Please reconcile the saved amount with the supplier bill.');}
+ catch(error){alert('Could not save purchase: '+error.message);}
+});
+$('scanDate')&&($('scanDate').value=new Date().toISOString().slice(0,10));

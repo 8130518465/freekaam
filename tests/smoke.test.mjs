@@ -46,5 +46,5 @@ test('Invoice drafts can be saved, loaded and deleted locally without a backend'
 test('Invoice draft backup export and import controls are available and schema-validated', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['exportInvoiceDrafts','importInvoiceDrafts','invoiceDraftBackupFile']) assert.ok(html.includes(marker),`missing ${marker}`);
- for(const marker of ['freekaam-invoice-drafts','payload.version!==1','payload.drafts','file.size>2*1024*1024','valid.length>100']) assert.ok(js.includes(marker),`missing ${marker}`);
+ for(const marker of ['freekaam-invoice-drafts','payload?.version!==1','payload.drafts','file.size>2*1024*1024','valid.length>100']) assert.ok(js.includes(marker),`missing ${marker}`);
 });

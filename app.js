@@ -165,8 +165,12 @@ $('piSave')?.addEventListener('click',()=>{
   for(const line of purchaseInvoiceLines){let item=ops.stock.find(x=>x.name.trim().toLowerCase()===line.name.toLowerCase());const unitCost=line.rate*(1+line.tax/100);if(!item){item={id:opsId(),name:line.name,sku:'',category:'',unit:'pcs',qty:0,reorder:0,cost:unitCost,price:0,updatedAt:now};ops.stock.push(item);}const oldQty=Number(item.qty)||0,newQty=oldQty+line.qty;item.cost=newQty>0?((oldQty*(Number(item.cost)||0))+(line.qty*unitCost))/newQty:unitCost;item.qty=Number(newQty.toFixed(3));item.updatedAt=now;}
   if(!ops.parties.some(x=>x.type==='vendor'&&x.name.trim().toLowerCase()===vendor.toLowerCase()))ops.parties.push({id:opsId(),type:'vendor',name:vendor,phone:'',gstin:$('piGstin').value.trim().toUpperCase(),address:'',updatedAt:now});
   writeOps(ops);
-  ledger.push({id:opsId(),type:'expense',date,category:'Purchase invoice',party:vendor,amount:t.total,mode:payment==='paid'?'Other':'Credit',note:'Supplier bill '+num+(payment==='credit'?' · CREDIT / PAYABLE':' · PAID')+($('piNotes').value.trim()?' · '+$('piNotes').value.trim():''),createdAt:now});
-  saveLedger(ledger);
+  // A credit purchase increases stock and supplier payable, but it is not a cash expense yet.
+  // Only paid purchases belong in the cashbook; otherwise cash-flow reports are overstated.
+  if(payment==='paid'){
+   ledger.push({id:opsId(),type:'expense',date,category:'Purchase invoice',party:vendor,amount:t.total,mode:'Other',note:'Supplier bill '+num+' · PAID'+($('piNotes').value.trim()?' · '+$('piNotes').value.trim():''),createdAt:now});
+   saveLedger(ledger);
+  }
   saved.push({id:opsId(),vendor,gstin:$('piGstin').value.trim().toUpperCase(),number:num,date,payment,lines:purchaseInvoiceLines.map(x=>({...x})),taxable:t.taxable,gst:t.gst,total:t.total,createdAt:now});
   localStorage.setItem(key,JSON.stringify(saved.slice(-2000)));
   renderOps();renderLedger();refreshPurchaseItems();refreshInvoiceStockOptions();renderBusinessReports();

@@ -54,7 +54,7 @@ $('reportBasis')?.addEventListener('change',renderBusinessReports);refreshPurcha
 
 
 // Full-device backup: only persisted modules that actually exist in this build.
-const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1','freekaam.invoiceDrafts.v1'];
+const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1','freekaam.invoiceDrafts.v1','freekaam.accounting.v1','freekaam.gstr2b.v1','freekaam.tdsImport.v1'];
 $('exportFullBackup')?.addEventListener('click',()=>{
   const payload={format:'freekaam-full-backup',version:1,exportedAt:new Date().toISOString(),data:{}};
   for(const key of fullBackupKeys){try{const raw=localStorage.getItem(key);payload.data[key]=raw===null?null:JSON.parse(raw)}catch{ return alert('A saved record is unreadable. Export individual records and check browser storage before continuing.');}}
@@ -84,6 +84,14 @@ $('fullBackupFile')?.addEventListener('change',async event=>{
     }
     if(p.data['freekaam.issuedInvoices.v1']!==null&&p.data['freekaam.issuedInvoices.v1']!==undefined){
       const v=p.data['freekaam.issuedInvoices.v1'];if(!Array.isArray(v)||v.length>3000||v.some(x=>typeof x!=='string'))throw new Error('Issued invoice history failed validation.');next['freekaam.issuedInvoices.v1']=v;
+    }
+    for(const key of ['freekaam.accounting.v1','freekaam.gstr2b.v1','freekaam.tdsImport.v1']){
+      const v=p.data[key];if(v===null||v===undefined)continue;
+      if(!Array.isArray(v)||v.length>10000)throw new Error(key+' data failed validation.');
+      if(key==='freekaam.accounting.v1'&&v.some(x=>!x||typeof x.id!=='string'||!['Sales','Purchase','Expense','Receipt','Payment','Contra','Journal','TDS Receivable','TDS Payable'].includes(x.voucherType)||!Number.isFinite(Number(x.total))))throw new Error('Accounting voucher data failed validation.');
+      if(key==='freekaam.gstr2b.v1'&&v.some(x=>!x||typeof x.gstin!=='string'||typeof x.number!=='string'||!Number.isFinite(Number(x.taxable))))throw new Error('GSTR-2B import data failed validation.');
+      if(key==='freekaam.tdsImport.v1'&&v.some(x=>!x||!Number.isFinite(Number(x.amount))||Number(x.amount)<0))throw new Error('TDS import data failed validation.');
+      next[key]=v;
     }
     if(p.data['freekaam.invoiceDrafts.v1']!==null&&p.data['freekaam.invoiceDrafts.v1']!==undefined){
       const v=p.data['freekaam.invoiceDrafts.v1'];

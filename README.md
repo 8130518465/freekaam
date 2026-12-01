@@ -8,6 +8,8 @@ Zero-backend, mobile-friendly toolkit for Indian small businesses. Static HTML/C
 - Salary take-home estimate
 - Downloadable CSV starter registers for sales, expenses and payroll
 - Offline income/expense cashbook with search, totals, individual deletion and CSV export
+- Stock purchase entry that increases inventory and records the purchase in the cashbook
+- Business reports with date filters, monthly view, income/expense/net summaries, inventory value, low-stock count and category CSV export
 - Browser-local storage only; cashbook holds up to 5,000 entries
 - Responsive layout and offline service-worker cache
 

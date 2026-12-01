@@ -11,7 +11,7 @@ Zero-backend, mobile-friendly toolkit for Indian small businesses. Static HTML/C
 - Offline income/expense cashbook with search, totals, individual deletion and CSV export
 - Stock purchase entry that increases inventory and records the purchase in the cashbook
 - Business reports with date filters, monthly view, income/expense/net summaries, inventory value, low-stock count and category CSV export
-- Browser-local storage only; cashbook holds up to 5,000 entries
+- Offline accounting voucher register: sales, purchases, expenses, receipts, payments, contra, journal and TDS entries\n- Basic GSTR-1 / GSTR-3B working summaries, GSTR-2B CSV matching and TDS CSV reconciliation\n- Local-only storage; export/restore backups, no account or cloud sync
 - Responsive layout and offline service-worker cache
 
 ## Run locally

@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v3'));
+ assert.ok(sw.includes('freekaam-v13'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -47,4 +47,12 @@ test('Invoice draft backup export and import controls are available and schema-v
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['exportInvoiceDrafts','importInvoiceDrafts','invoiceDraftBackupFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam-invoice-drafts','payload?.version!==1','payload.drafts','file.size>2*1024*1024','valid.length>100']) assert.ok(js.includes(marker),`missing ${marker}`);
+});
+
+
+test('Product costing calculator supports landed costs, wastage and unit conversions', async () => {
+ const [html,js,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../costing.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ for(const marker of ['Product Costing','costQty','costFreight','costLoading','costWaste','costTargetUnit']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['mass','volume','length','freight','waste','costPerUnit']) assert.ok(js.includes(marker),`missing ${marker}`);
+ assert.ok(sw.includes('./costing.js'));
 });

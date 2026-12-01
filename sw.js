@@ -1,4 +1,4 @@
-const CACHE = 'freekaam-v8';
+const CACHE = 'freekaam-v9';
 const CORE_FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {

@@ -71,6 +71,10 @@ test('Accounting supports balanced multi-line journals, account ledgers and prov
  for(const marker of ['journalLines','journalAddLine','journalSave','ledgerReportSelect','ledgerReportRows','statementProfit','statementPosition']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','profitLossRows','balanceSheetRows','Bank Deposit','Debit Note','Credit Note','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+test('Trial balance and ledger reports exclude malformed, unbalanced or unmapped voucher postings', async () => {
+ const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
+ for(const marker of ['function checkedPostingLines(v,knownAccounts)','invalidPostings++','invalid, unbalanced or unmapped ledger postings and are excluded','const checked=checkedPostingLines(v']) assert.ok(js.includes(marker),`missing posting integrity check: ${marker}`);
+});
 test('Accounting opening balances and audit history are stored and included in backup flows', async () => {
  const [html,js,app]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['partyOpeningSide','ledgerOpening','ledgerOpeningSide']) assert.ok(html.includes(marker),`missing ${marker}`);

@@ -245,9 +245,10 @@ function groupName(id){return readOps().groups.find(g=>g.id===id)?.name||'';}
 function subgroupName(id){return readOps().subGroups.find(g=>g.id===id)?.name||'';}
 function refreshGroupSelectors(){
  const ops=readOps(),groupOptions='<option value="">Select group</option>'+ops.groups.map(g=>'<option value="'+ledgerSafe(g.id)+'">'+ledgerSafe(g.name)+'</option>').join('');
- const stockGroup=$('stockGroup');
+ const stockGroup=$('stockGroup'),purchaseGroup=$('piGroup');
  if(stockGroup){const val=stockGroup.value;stockGroup.innerHTML=groupOptions; if(ops.groups.some(g=>g.id===val))stockGroup.value=val;}
- if(scanGroup){const val=scanGroup.value;scanGroup.innerHTML=groupOptions; if(ops.groups.some(g=>g.id===val))scanGroup.value=val;}
+ if(purchaseGroup){const val=purchaseGroup.value;purchaseGroup.innerHTML=groupOptions;if(ops.groups.some(g=>g.id===val))purchaseGroup.value=val;}
+ const purchaseSub=$('piSubGroup');if(purchaseSub){const g=purchaseGroup?.value||'',val=purchaseSub.value;purchaseSub.innerHTML='<option value="">Unassigned</option>'+ops.subGroups.filter(s=>s.groupId===g).map(s=>'<option value="'+ledgerSafe(s.id)+'">'+ledgerSafe(s.name)+'</option>').join('');if(ops.subGroups.some(s=>s.id===val&&s.groupId===g))purchaseSub.value=val;}
  const parent=$('subGroupParent');if(parent){const val=parent.value;parent.innerHTML=groupOptions;if(ops.groups.some(g=>g.id===val))parent.value=val;}
  const stockSub=$('stockSubGroup');if(stockSub){const g=$('stockGroup')?.value||'';const val=stockSub.value;stockSub.innerHTML='<option value="">Select sub-group</option>'+ops.subGroups.filter(s=>s.groupId===g).map(s=>'<option value="'+ledgerSafe(s.id)+'">'+ledgerSafe(s.name)+'</option>').join('');if(ops.subGroups.some(s=>s.id===val&&s.groupId===g))stockSub.value=val;}
  renderGroupRows();
@@ -266,41 +267,119 @@ $('addItemGroup')?.addEventListener('click',()=>{const name=$('newItemGroup').va
 $('addItemSubGroup')?.addEventListener('click',()=>{const groupId=$('subGroupParent').value,name=$('newItemSubGroup').value.trim();if(!groupId)return alert('Select a parent group first.');if(!name)return alert('Enter a sub-group name.');const ops=readOps();if(ops.subGroups.some(s=>s.groupId===groupId&&s.name.toLowerCase()===name.toLowerCase()))return alert('This sub-group already exists in that group.');ops.subGroups.push({id:opsId(),groupId,name});try{writeOps(ops);$('newItemSubGroup').value='';refreshGroupSelectors();}catch(e){alert(e.message)}});
 $('itemGroupRows')?.addEventListener('click',e=>{const sub=e.target.closest('[data-subgroup-delete]');if(sub){const ops=readOps(),id=sub.dataset.subgroupDelete;if(ops.stock.some(s=>s.subGroupId===id))return alert('This sub-group is assigned to stock items. Reassign those items first.');ops.subGroups=ops.subGroups.filter(s=>s.id!==id);writeOps(ops);refreshGroupSelectors();return;}const b=e.target.closest('[data-group-delete]');if(!b)return;const ops=readOps(),id=b.dataset.groupDelete;if(ops.stock.some(s=>s.groupId===id)||ops.subGroups.some(s=>s.groupId===id))return alert('This group is in use. Move or delete its items and sub-groups first.');ops.groups=ops.groups.filter(g=>g.id!==id);writeOps(ops);refreshGroupSelectors();});
 $('stockGroup')?.addEventListener('change',()=>refreshGroupSelectors());
+$('piGroup')?.addEventListener('change',()=>refreshGroupSelectors());
+$('piItemName')?.addEventListener('input',()=>{const item=readOps().stock.find(x=>x.name.trim().toLowerCase()===$('piItemName').value.trim().toLowerCase());if(item){if($('piGroup'))$('piGroup').value=item.groupId||'';refreshGroupSelectors();if($('piSubGroup'))$('piSubGroup').value=item.subGroupId||'';if($('piUnit'))$('piUnit').value=item.unit||'other';}});
 $('subGroupParent')?.addEventListener('change',()=>refreshGroupSelectors());
 refreshGroupSelectors();
 
-/* Multi-line purchase invoice: browser-local, no paid services. */
+/* Manual multi-line purchase invoice: GST split, stock costing, accounting and supplier balances. */
 const purchaseInvoiceLines=[];
 const piEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function piTotals(){return purchaseInvoiceLines.reduce((t,x)=>{const base=x.qty*x.rate,gst=base*x.tax/100;t.taxable+=base;t.gst+=gst;t.total+=base+gst;return t;},{taxable:0,gst:0,total:0});}
-function piRender(){const body=$('piRows');if(!body)return;body.innerHTML=purchaseInvoiceLines.length?purchaseInvoiceLines.map((x,i)=>'<tr><td>'+piEsc(x.name)+'</td><td>'+x.qty+'</td><td>'+money(x.rate)+'</td><td>'+x.tax+'% · '+money(x.qty*x.rate*x.tax/100)+'</td><td>'+money(x.qty*x.rate*(1+x.tax/100))+'</td><td><button type="button" class="outline danger" data-pi-remove="'+i+'">Remove</button></td></tr>').join(''):'<tr><td colspan="6">No items added yet.</td></tr>';const t=piTotals();$('piTaxable').textContent=money(t.taxable);$('piGst').textContent=money(t.gst);$('piTotal').textContent=money(t.total);}
+const piRound=n=>Math.round((Number(n)||0)*100)/100;
+const piRates=[0,0.5,1,2,3,5,12,18,28,40];
+function piLineValues(x){
+ const taxable=piRound(x.qty*x.rate),gst=piRound(taxable*x.tax/100),cess=piRound(taxable*(Number(x.cess)||0)/100);
+ const intra=$('piSupplyType')?.value!=='inter',cgst=intra?piRound(gst/2):0,sgst=intra?piRound(gst-cgst):0,igst=intra?0:gst;
+ return {taxable,gst,cgst,sgst,igst,cess,total:piRound(taxable+gst+cess)};
+}
+function piTotals(){
+ return purchaseInvoiceLines.reduce((t,x)=>{const v=piLineValues(x);for(const k of Object.keys(v))t[k]=piRound((t[k]||0)+v[k]);return t;},{taxable:0,gst:0,cgst:0,sgst:0,igst:0,cess:0,total:0});
+}
+function piOptions(selected=''){return '<option value="">Unassigned</option>'+readOps().groups.map(g=>'<option value="'+piEsc(g.id)+'" '+(g.id===selected?'selected':'')+'>'+piEsc(g.name)+'</option>').join('');}
+function piSubOptions(groupId='',selected=''){return '<option value="">Unassigned</option>'+readOps().subGroups.filter(s=>s.groupId===groupId).map(s=>'<option value="'+piEsc(s.id)+'" '+(s.id===selected?'selected':'')+'>'+piEsc(s.name)+'</option>').join('');}
+function piRender(){
+ const body=$('piRows');if(!body)return;
+ const ops=readOps();
+ $('piExistingItems').innerHTML=ops.stock.map(x=>'<option value="'+piEsc(x.name)+'"></option>').join('');
+ body.innerHTML=purchaseInvoiceLines.length?purchaseInvoiceLines.map((x,i)=>{const v=piLineValues(x),g=ops.groups.find(z=>z.id===x.groupId)?.name||'Unassigned',sg=ops.subGroups.find(z=>z.id===x.subGroupId)?.name||'';return '<tr><td><b>'+piEsc(x.name)+'</b><small>'+piEsc(g)+(sg?' / '+piEsc(sg):'')+'</small></td><td>'+x.qty+' '+piEsc(x.unit)+'</td><td>'+money(x.rate)+'</td><td>'+money(v.taxable)+'</td><td>'+x.tax+'% · CGST '+money(v.cgst)+' / SGST '+money(v.sgst)+' / IGST '+money(v.igst)+'</td><td>'+money(v.cess)+'</td><td>'+money(v.total)+'</td><td><button type="button" class="outline danger" data-pi-remove="'+i+'">Remove</button></td></tr>';}).join(''):'<tr><td colspan="8">No items added yet.</td></tr>';
+ const t=piTotals();for(const [id,v] of [['piTaxable',t.taxable],['piCgst',t.cgst],['piSgst',t.sgst],['piIgst',t.igst],['piCessTotal',t.cess],['piTotal',t.total]])$(id).textContent=money(v);
+ piRenderHistory();
+}
+function piRenderHistory(){
+ const target=$('piHistoryRows');if(!target)return;
+ let bills=[],vouchers=[];try{bills=JSON.parse(localStorage.getItem('freekaam.purchaseInvoices.v1')||'[]');if(!Array.isArray(bills))bills=[];vouchers=JSON.parse(localStorage.getItem('freekaam.accounting.v1')||'[]');if(!Array.isArray(vouchers))vouchers=[];}catch{}
+ const balances=new Map();
+ for(const v of vouchers){if(!v||!v.party)continue;const supplier=v.party.trim().toLowerCase();let amount=0;for(const line of Array.isArray(v.lines)?v.lines:[]){if(line.account==='Supplier Control')amount+=Number(line.credit||0)-Number(line.debit||0);}if(amount)balances.set(supplier,piRound((balances.get(supplier)||0)+amount));}
+ target.innerHTML=bills.length?bills.slice().reverse().slice(0,50).map(x=>{const balance=Math.max(0,balances.get(String(x.vendor||'').trim().toLowerCase())||0);return '<tr><td>'+piEsc(x.date)+'</td><td><b>'+piEsc(x.vendor)+'</b><small>'+piEsc(x.number)+'</small></td><td>'+money(x.total)+'</td><td>'+piEsc(x.payment==='credit'?'Credit':'Paid')+'</td><td>'+money(balance)+'</td></tr>';}).join(''):'<tr><td colspan="5">No purchase bills saved yet.</td></tr>';
+}
 $('piDate')&&($('piDate').value=new Date().toISOString().slice(0,10));
-$('piAddItem')?.addEventListener('click',()=>{const name=$('piItemName').value.trim(),qty=Number($('piQty').value),rate=Number($('piRate').value),tax=Number($('piTax').value);if(!name)return alert('Enter item name.');if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(rate)||rate<0||!Number.isFinite(tax)||tax<0)return alert('Check quantity, rate and GST.');purchaseInvoiceLines.push({name,qty,rate,tax});$('piItemName').value='';$('piQty').value='1';$('piRate').value='0';piRender();});
+$('piAddItem')?.addEventListener('click',()=>{
+ const name=$('piItemName').value.trim(),qty=Number($('piQty').value),rate=Number($('piRate').value),tax=Number($('piTax').value),cess=Number($('piCess').value),groupId=$('piGroup').value,subGroupId=$('piSubGroup').value,unit=$('piUnit').value;
+ if(!name)return alert('Enter item name.');
+ if(!Number.isFinite(qty)||qty<=0||qty>100000000||!Number.isFinite(rate)||rate<0||rate>100000000000||!piRates.includes(tax)||!Number.isFinite(cess)||cess<0||cess>100)return alert('Check quantity, rate, GST and cess.');
+ if(purchaseInvoiceLines.length>=100)return alert('A purchase bill can contain at most 100 lines.');
+ if(subGroupId&&!readOps().subGroups.some(s=>s.id===subGroupId&&s.groupId===groupId))return alert('Select a sub-group belonging to the selected group.');
+ const item=readOps().stock.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+ if(item&&item.unit&&item.unit.toLowerCase()!==unit.toLowerCase())return alert('Unit mismatch for existing stock item ('+item.unit+'). Use the same unit or correct the stock master first.');
+ if(item?.groupId&&groupId&&item.groupId!==groupId)return alert('This stock item already belongs to another group. Reassign it in Stock Register first.');
+ purchaseInvoiceLines.push({name,qty:piRound(qty*1000)/1000,rate:piRound(rate),tax,cess,groupId:groupId||item?.groupId||'',subGroupId:subGroupId||item?.subGroupId||'',unit:item?.unit||unit});
+ $('piItemName').value='';$('piQty').value='1';$('piRate').value='0';$('piTax').value='0';$('piCess').value='0';piRender();
+});
 $('piRows')?.addEventListener('click',e=>{const b=e.target.closest('[data-pi-remove]');if(!b)return;purchaseInvoiceLines.splice(Number(b.dataset.piRemove),1);piRender();});
-function piDocumentHtml(){const vendor=$('piVendor').value.trim(),num=$('piNumber').value.trim(),date=$('piDate').value||new Date().toISOString().slice(0,10),t=piTotals();return '<!doctype html><html><head><meta charset="utf-8"><title>Purchase Voucher '+piEsc(num)+'</title><style>body{font:14px Arial,sans-serif;color:#111;margin:32px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{border:1px solid #bbb;padding:9px;text-align:left}th{background:#eee}.right{text-align:right}.total{font-size:18px;font-weight:bold;text-align:right;margin-top:20px}.muted{color:#555}</style></head><body><h1>Purchase Voucher</h1><p><b>Supplier:</b> '+piEsc(vendor)+'<br><b>GSTIN:</b> '+piEsc($('piGstin').value)+'<br><b>Supplier Bill No:</b> '+piEsc(num)+'<br><b>Date:</b> '+piEsc(date)+'<br><b>Payment:</b> '+piEsc($('piPayment').selectedOptions[0].text)+'</p><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead><tbody>'+purchaseInvoiceLines.map(x=>{const b=x.qty*x.rate,g=b*x.tax/100;return '<tr><td>'+piEsc(x.name)+'</td><td>'+x.qty+'</td><td>'+money(x.rate)+'</td><td>'+money(b)+'</td><td>'+x.tax+'% · '+money(g)+'</td><td>'+money(b+g)+'</td></tr>';}).join('')+'</tbody></table><p class="total">Taxable: '+money(t.taxable)+'<br>GST: '+money(t.gst)+'<br>Grand Total: '+money(t.total)+'</p><p class="muted">Purchase voucher generated by FreeKaam. Verify supplier invoice and tax treatment before accounting.</p><p style="margin-top:60px">Authorized signatory: ____________________</p><script>window.onload=()=>window.print();<\/script></body></html>';}
+function piDocumentHtml(){
+ const vendor=$('piVendor').value.trim(),num=$('piNumber').value.trim(),date=$('piDate').value,t=piTotals();
+ return '<!doctype html><html><head><meta charset="utf-8"><title>Purchase Voucher '+piEsc(num)+'</title><style>body{font:14px Arial,sans-serif;color:#111;margin:32px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{border:1px solid #bbb;padding:9px;text-align:left}.total{font-size:18px;font-weight:bold;text-align:right;margin-top:20px}.muted{color:#555}</style></head><body><h1>Purchase Voucher</h1><p><b>Supplier:</b> '+piEsc(vendor)+'<br><b>GSTIN:</b> '+piEsc($('piGstin').value)+'<br><b>Supplier Bill No:</b> '+piEsc(num)+'<br><b>Date:</b> '+piEsc(date)+'<br><b>Supply:</b> '+piEsc($('piSupplyType').selectedOptions[0].text)+'<br><b>Payment:</b> '+piEsc($('piPayment').selectedOptions[0].text)+'</p><table><thead><tr><th>Item</th><th>Group</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Taxable</th><th>GST</th><th>Cess</th><th>Total</th></tr></thead><tbody>'+purchaseInvoiceLines.map(x=>{const v=piLineValues(x);return '<tr><td>'+piEsc(x.name)+'</td><td>'+piEsc(groupName(x.groupId))+' / '+piEsc(subgroupName(x.subGroupId))+'</td><td>'+x.qty+'</td><td>'+piEsc(x.unit)+'</td><td>'+money(x.rate)+'</td><td>'+money(v.taxable)+'</td><td>'+money(v.gst)+' ('+x.tax+'%)</td><td>'+money(v.cess)+'</td><td>'+money(v.total)+'</td></tr>';}).join('')+'</tbody></table><p class="total">Taxable: '+money(t.taxable)+'<br>CGST: '+money(t.cgst)+'<br>SGST: '+money(t.sgst)+'<br>IGST: '+money(t.igst)+'<br>Cess: '+money(t.cess)+'<br>Grand Total: '+money(t.total)+'</p><p class="muted">FreeKaam local purchase voucher. Verify tax classification and ITC eligibility against supplier invoice.</p><p style="margin-top:60px">Authorized signatory: ____________________</p><script>window.onload=()=>window.print();<\/script></body></html>';
+}
 $('piPrint')?.addEventListener('click',()=>{if(!purchaseInvoiceLines.length)return alert('Add at least one item.');const w=window.open('','_blank');if(!w)return alert('Allow pop-ups to print this purchase voucher.');w.document.open();w.document.write(piDocumentHtml());w.document.close();});
 $('piSave')?.addEventListener('click',()=>{
- const vendor=$('piVendor').value.trim(),num=$('piNumber').value.trim(),date=$('piDate').value||new Date().toISOString().slice(0,10),payment=$('piPayment').value,t=piTotals();
- if(!vendor)return alert('Enter supplier / vendor name.');if(!num)return alert('Enter supplier invoice number.');if(!purchaseInvoiceLines.length)return alert('Add at least one purchase item.');if(!(t.total>0))return alert('Purchase total must be greater than zero.');
- const key='freekaam.purchaseInvoices.v1';let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(saved))saved=[];}catch{saved=[];}
- if(saved.some(x=>x.number===num&&x.vendor.toLowerCase()===vendor.toLowerCase()))return alert('This supplier bill number is already recorded for this vendor.');
- const ops=readOps(),ledger=readLedger(),now=new Date().toISOString();
- const backupOps=JSON.stringify(ops),backupLedger=JSON.stringify(ledger),backupSaved=localStorage.getItem(key);
+ const vendor=$('piVendor').value.trim(),gstin=$('piGstin').value.trim().toUpperCase(),num=$('piNumber').value.trim(),date=$('piDate').value,payment=$('piPayment').value,paymentMode=$('piPaymentMode').value,itc=$('piItc').checked,t=piTotals();
+ if(vendor.length<2)return alert('Enter a valid supplier name.');
+ if(gstin&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))return alert('Enter a valid 15-character GSTIN or leave it blank for an unregistered supplier.');
+ if(!num)return alert('Enter supplier invoice number.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))return alert('Select a valid purchase date.');
+ if(!purchaseInvoiceLines.length)return alert('Add at least one purchase item.');
+ if(!(t.total>0))return alert('Purchase total must be greater than zero.');
+ const invoiceKey='freekaam.purchaseInvoices.v1',accountKey='freekaam.accounting.v1',partyKey='freekaam.parties.v1';
+ let saved=[],accounts=[],parties=[];
+ try{saved=JSON.parse(localStorage.getItem(invoiceKey)||'[]');accounts=JSON.parse(localStorage.getItem(accountKey)||'[]');parties=JSON.parse(localStorage.getItem(partyKey)||'[]');if(!Array.isArray(saved)||!Array.isArray(accounts)||!Array.isArray(parties))throw Error('Purchase, accounting or supplier master data is not a valid list. Export a backup before continuing.');}catch(e){return alert('Cannot safely read existing purchase/accounting data. '+e.message);}
+ if(saved.some(x=>String(x.vendor||'').trim().toLowerCase()===vendor.toLowerCase()&&String(x.number||'').trim().toLowerCase()===num.toLowerCase()))return alert('This supplier invoice number is already recorded for this supplier.');
+ if(accounts.some(x=>x.voucherType==='Purchase'&&String(x.voucherNo||'').trim().toLowerCase()===num.toLowerCase()))return alert('This purchase voucher number already exists in Accounting. Use a unique supplier bill number.');
+ const ops=readOps(),ledger=readLedger(),now=new Date().toISOString(),beforeKeys=['freekaam.operations.v1','freekaam.cashbook.v1',invoiceKey,accountKey,partyKey],before=Object.fromEntries(beforeKeys.map(k=>[k,localStorage.getItem(k)]));
+ const inventoryValue=piRound(t.taxable+(itc?0:t.gst+t.cess)),lines=[];
+ if(inventoryValue>0)lines.push({account:'Inventory',debit:inventoryValue,credit:0});
+ if(itc&&t.gst>0)lines.push({account:'Input GST',debit:t.gst,credit:0});
+ if(itc&&t.cess>0)lines.push({account:'Input Cess',debit:t.cess,credit:0});
+ const creditAccount=payment==='paid'?(paymentMode==='Bank'?'Bank':'Cash'):'Supplier Control';
+ lines.push({account:creditAccount,debit:0,credit:t.total});
+ const debits=piRound(lines.reduce((n,x)=>n+x.debit,0)),credits=piRound(lines.reduce((n,x)=>n+x.credit,0));
+ if(Math.abs(debits-credits)>0.009||debits<=0)return alert('Purchase accounting totals do not balance. No data has been changed.');
  try{
-  for(const line of purchaseInvoiceLines){let item=ops.stock.find(x=>x.name.trim().toLowerCase()===line.name.toLowerCase());const unitCost=line.rate*(1+line.tax/100);if(!item){item={id:opsId(),name:line.name,sku:'',category:'',unit:'pcs',qty:0,reorder:0,cost:unitCost,price:0,updatedAt:now};ops.stock.push(item);}const oldQty=Number(item.qty)||0,newQty=oldQty+line.qty;item.cost=newQty>0?((oldQty*(Number(item.cost)||0))+(line.qty*unitCost))/newQty:unitCost;item.qty=Number(newQty.toFixed(3));item.updatedAt=now;}
-  if(!ops.parties.some(x=>x.type==='vendor'&&x.name.trim().toLowerCase()===vendor.toLowerCase()))ops.parties.push({id:opsId(),type:'vendor',name:vendor,phone:'',gstin:$('piGstin').value.trim().toUpperCase(),address:'',updatedAt:now});
+  for(const line of purchaseInvoiceLines){
+   let item=ops.stock.find(x=>x.name.trim().toLowerCase()===line.name.toLowerCase());
+   if(!item){item={id:opsId(),name:line.name,sku:'',category:groupName(line.groupId),groupId:line.groupId||'',subGroupId:line.subGroupId||'',unit:line.unit,qty:0,reorder:0,cost:0,price:0,updatedAt:now};ops.stock.push(item);}
+   if(item.unit&&item.unit.toLowerCase()!==line.unit.toLowerCase())throw Error('Unit mismatch for '+line.name+'. Stock update cancelled.');
+   if(item.groupId&&line.groupId&&item.groupId!==line.groupId)throw Error('Group mismatch for '+line.name+'. Stock update cancelled.');
+   const v=piLineValues(line),oldQty=Number(item.qty)||0,oldCost=Number(item.cost)||0,addedCost=piRound(v.taxable+(itc?0:v.gst+v.cess)),newQty=oldQty+line.qty;
+   if(!Number.isFinite(oldQty)||oldQty<0||!Number.isFinite(oldCost)||oldCost<0||!Number.isFinite(newQty)||newQty>100000000)throw Error('Existing stock quantity or cost is invalid for '+line.name+'.');
+   item.cost=newQty>0?Math.round(((oldQty*oldCost+addedCost)/newQty)*10000)/10000:0;
+   item.qty=Math.round(newQty*1000)/1000;
+   if(!item.groupId&&line.groupId)item.groupId=line.groupId;
+   if(!item.subGroupId&&line.subGroupId)item.subGroupId=line.subGroupId;
+   item.updatedAt=now;
+  }
+  const existingVendor=ops.parties.find(x=>x.type==='vendor'&&x.name.trim().toLowerCase()===vendor.toLowerCase());
+  if(existingVendor){if(gstin)existingVendor.gstin=gstin;existingVendor.updatedAt=now;}
+  else ops.parties.push({id:opsId(),type:'vendor',name:vendor,phone:'',gstin,address:'',updatedAt:now});
   writeOps(ops);
-  // A credit purchase increases stock and supplier payable, but it is not a cash expense yet.
-  // Only paid purchases belong in the cashbook; otherwise cash-flow reports are overstated.
   if(payment==='paid'){
-   ledger.push({id:opsId(),type:'expense',date,category:'Purchase invoice',party:vendor,amount:t.total,mode:'Other',note:'Supplier bill '+num+' · PAID'+($('piNotes').value.trim()?' · '+$('piNotes').value.trim():''),createdAt:now});
+   ledger.push({id:opsId(),type:'expense',date,category:'Purchase invoice',party:vendor,amount:t.total,mode:paymentMode,note:'Supplier bill '+num+($('piNotes').value.trim()?' · '+$('piNotes').value.trim():''),createdAt:now});
    saveLedger(ledger);
   }
-  saved.push({id:opsId(),vendor,gstin:$('piGstin').value.trim().toUpperCase(),number:num,date,payment,lines:purchaseInvoiceLines.map(x=>({...x})),taxable:t.taxable,gst:t.gst,total:t.total,createdAt:now});
-  localStorage.setItem(key,JSON.stringify(saved.slice(-2000)));
-  renderOps();renderLedger();refreshPurchaseItems();refreshInvoiceStockOptions();renderBusinessReports();
-  alert('Purchase invoice saved. Stock, vendor register and cashbook updated.');
-  purchaseInvoiceLines.length=0;['piVendor','piGstin','piNumber','piNotes'].forEach(id=>$(id).value='');$('piDate').value=new Date().toISOString().slice(0,10);$('piPayment').value='paid';piRender();
- }catch(error){try{localStorage.setItem('freekaam.operations.v1',backupOps);localStorage.setItem('freekaam.cashbook.v1',backupLedger);if(backupSaved===null)localStorage.removeItem(key);else localStorage.setItem(key,backupSaved);}catch{}alert('Purchase save failed; attempted to restore previous records. '+error.message);}
+  const voucher={id:opsId(),date,voucherType:'Purchase',voucherNo:num,party:vendor,gstin,taxable:t.taxable,rate:0,gst:t.gst,igst:t.igst,cgst:t.cgst,sgst:t.sgst,cess:t.cess,itcEligible:itc,paymentMode:payment==='paid'?paymentMode:'Credit',reference:num,description:$('piNotes').value.trim(),lines,total:t.total,debit:debits,credit:credits,createdAt:now};
+  localStorage.setItem(accountKey,JSON.stringify([...accounts,voucher].slice(-10000)));
+  const master=parties.find(x=>x.name.trim().toLowerCase()===vendor.toLowerCase());
+  if(master){if(gstin)master.gstin=gstin;if(!['Supplier','Both'].includes(master.type))master.type='Both';}
+  else parties.push({id:opsId(),name:vendor,type:'Supplier',gstin,phone:'',email:'',opening:0,openingSide:'credit',createdAt:now});
+  localStorage.setItem(partyKey,JSON.stringify(parties.slice(-3000)));
+  saved.push({id:opsId(),vendor,gstin,number:num,date,payment,paymentMode,lines:purchaseInvoiceLines.map(x=>({...x})),taxable:t.taxable,gst:t.gst,igst:t.igst,cgst:t.cgst,sgst:t.sgst,cess:t.cess,itcEligible:itc,total:t.total,createdAt:now});
+  localStorage.setItem(invoiceKey,JSON.stringify(saved.slice(-3000)));
+  renderOps();renderLedger();refreshPurchaseItems();refreshInvoiceStockOptions();renderBusinessReports();window.FreeKaamAccounting?.refresh?.();piRender();
+  alert('Purchase saved. Stock, weighted-average cost, GST split, accounting voucher and supplier balance are updated.');
+  purchaseInvoiceLines.length=0;['piVendor','piGstin','piNumber','piNotes'].forEach(id=>$(id).value='');$('piDate').value=new Date().toISOString().slice(0,10);$('piPayment').value='paid';$('piPaymentMode').value='Cash';$('piItc').checked=false;piRender();
+ }catch(error){
+  let rollbackError=null;
+  for(const [key,value] of Object.entries(before)){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(e){rollbackError=e;}}
+  alert('Purchase save failed. '+(rollbackError?'Automatic rollback also failed: '+rollbackError.message+'. Stop entering transactions and export a backup immediately.':'Previous stock, cashbook, purchase, accounting and supplier records were restored.')+' '+error.message);
+ }
 });
 piRender();

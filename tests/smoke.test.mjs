@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v23'));
+ assert.ok(sw.includes('freekaam-v24'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -63,7 +63,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v23'));
+ assert.ok(sw.includes('freekaam-v24'));
 });
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
@@ -129,7 +129,7 @@ test('e-Invoice provides B2B INV-01 export, signed IRP response import and clear
  for(const marker of ['einvoiceSellerAddress','einvoiceBuyerGstin','exportEInvoiceJson','importEInvoiceResponse','einvoiceResponseFile','einvoiceResult']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['hsn:String(line.hsn','einvoiceSellerState','einvoiceBuyerState']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ["Version:version","SupTyp:supply","Typ:docType","SignedQRCode","64-character IRN","beforeprint"]) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v23'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
+ assert.ok(sw.includes('freekaam-v24'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
 });
 
 
@@ -137,7 +137,7 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v23'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
+ assert.ok(sw.includes('freekaam-v24'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });
 
 
@@ -156,9 +156,9 @@ test('e-Invoice export with payment includes IGST; export without payment exclud
 
 test('e-Invoice invoice-level discount is deducted once, not duplicated across item discounts', async () => {
  const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
- assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),ass=grossLine,tax=round(ass*x.gst/100)'));
- assert.ok(mod.includes('TotAmt:grossLine,Discount:0,AssAmt:ass'));
- assert.ok(mod.includes('const taxable=gross,cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount)'));
+ assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100)'));
+ assert.ok(mod.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
+ assert.ok(mod.includes('const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount)'));
 });
 
 
@@ -193,8 +193,8 @@ test('SEZ and export e-Invoice tax modes distinguish payment from no-payment sup
 test('Printed invoice totals include invoice-level discount, cess and other charges and match zero-rated tax modes', async () => {
  const mod=await readFile(new URL('../app.js',import.meta.url),'utf8');
  assert.ok(mod.includes("const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPNA','SEZWPA'].includes(supply)"));
- assert.ok(mod.includes("const discount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0)"));
- assert.ok(mod.includes("taxable+gst+other+cess-discount"));
+ assert.ok(mod.includes("const invoiceDiscount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0)"));
+ assert.ok(mod.includes("taxable+gst+other+cess-invoiceDiscount"));
  assert.ok(mod.includes("'einvoiceSupplyType','einvoiceIgstOnIntra','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess'"));
 });
 
@@ -208,4 +208,19 @@ test('GST rate selectors and e-Invoice validation include the live IRP tax maste
  for(const rate of ['0.5','1','2','3','40']) assert.ok(html.includes('value="'+rate+'"') || html.includes('<option>'+rate+'</option>'), 'missing GST rate '+rate);
  assert.ok(app.includes('[0,0.5,1,2,3,5,12,18,28,40]'));
  assert.ok(einvoice.includes('[0,0.5,1,2,3,5,12,18,28,40]'));
+});
+
+
+test('Sales invoice supports item-level discounts before GST and exports them separately from invoice-level discounts', async () => {
+ const [app,einvoice]=await Promise.all([
+  readFile(new URL('../app.js',import.meta.url),'utf8'),
+  readFile(new URL('../einvoice.js',import.meta.url),'utf8')
+ ]);
+ assert.ok(app.includes('data-line-field="discount"'));
+ assert.ok(app.includes('function renderInvoiceLinesSummary()'));
+ assert.ok(app.includes('taxable=invoiceRound(gross-itemDiscount)'));
+ assert.ok(app.includes('Item-level discounts: −'));
+ assert.ok(einvoice.includes("discount:round(Number(g('discount'))||0)"));
+ assert.ok(einvoice.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
+ assert.ok(einvoice.includes('items.reduce((n,x)=>n+x.AssAmt,0)'));
 });

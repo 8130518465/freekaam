@@ -59,7 +59,12 @@
     const data = {};
     for (const company of registry.companies) {
       data[company.id] = {};
-      for (const key of DATA_KEYS) data[company.id][key] = safeParse(rawGet.call(localStorage,'freekaam.company.'+company.id+'.'+key), null);
+      for (const key of DATA_KEYS) {
+        const raw=rawGet.call(localStorage,'freekaam.company.'+company.id+'.'+key);
+        if(raw===null){data[company.id][key]=null;continue;}
+        try{data[company.id][key]=JSON.parse(raw);}
+        catch{throw new Error('Saved data for '+company.name+' could not be read ('+key+'). No backup was created; do not clear browser data.');}
+      }
     }
     const payload = {format:'freekaam-all-companies-backup',version:1,exportedAt:new Date().toISOString(),registry,data};
     const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -140,17 +145,19 @@
       const company={id:makeId(),name,mailingName:String(v.mailingName||name).trim(),mobile,email:String(v.email||'').trim(),address:String(v.address||'').trim(),state:String(v.state||'').trim(),pin:String(v.pin||'').trim(),country:String(v.country||'India').trim(),gstin:String(v.gstin||'').trim().toUpperCase(),pan:String(v.pan||'').trim().toUpperCase(),financialYear:String(v.financialYear||'2026-27'),booksFrom:String(v.booksFrom||''),maintainAccounts:f.elements.maintainAccounts.checked,inventory:f.elements.inventory.checked,createdAt:new Date().toISOString()};
       registry.companies.push(company); saveRegistry(); activeId=company.id; rawSet.call(localStorage,ACTIVE_KEY,activeId); location.reload();
     });
-    section.querySelector('#companyBackupAll').addEventListener('click',backupAll);
+    section.querySelector('#companyBackupAll').addEventListener('click',()=>{try{backupAll();}catch(error){alert('Backup failed: '+error.message);}});
     section.querySelector('#companyRestoreAll').addEventListener('change',async event=>{
       const file=event.target.files?.[0]; if(!file)return;
       try{
         if(file.size>16*1024*1024)throw new Error('Backup file exceeds 16 MB.');
         const p=JSON.parse(await file.text());
-        if(p?.format!=='freekaam-all-companies-backup'||p.version!==1||!p.registry||!Array.isArray(p.registry.companies)||!p.data||typeof p.data!=='object')throw new Error('Unsupported all-companies backup.');
-        const allowed=new Set(DATA_KEYS);
+        if(p?.format!=='freekaam-all-companies-backup'||p.version!==1||!p.registry||p.registry.version!==1||!Array.isArray(p.registry.companies)||p.registry.companies.length<1||p.registry.companies.length>100||!p.data||typeof p.data!=='object'||Array.isArray(p.data))throw new Error('Unsupported or empty all-companies backup.');
+        const allowed=new Set(DATA_KEYS),ids=new Set();
         for(const c of p.registry.companies){
-          if(!c||typeof c.id!=='string'||!c.name||!p.data[c.id]||Object.keys(p.data[c.id]).some(k=>!allowed.has(k)))throw new Error('Backup contains an invalid company or data section.');
+          if(!c||typeof c.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(c.id)||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>120||!p.data[c.id]||typeof p.data[c.id]!=='object'||Array.isArray(p.data[c.id])||Object.keys(p.data[c.id]).some(k=>!allowed.has(k)))throw new Error('Backup contains an invalid or duplicate company/data section.');
+          ids.add(c.id);
         }
+        if(!confirm('Restore '+p.registry.companies.length+' company profile(s)? This will REPLACE matching company records on this device. Export your current all-company backup first.')){event.target.value='';return;}
         for(const c of p.registry.companies)for(const key of DATA_KEYS){const value=p.data[c.id][key];const storageKey='freekaam.company.'+c.id+'.'+key;if(value===null||value===undefined)rawRemove.call(localStorage,storageKey);else rawSet.call(localStorage,storageKey,JSON.stringify(value));}
         registry=p.registry; saveRegistry(); activeId=registry.companies[0].id; rawSet.call(localStorage,ACTIVE_KEY,activeId); alert('All company data restored. FreeKaam will now open the first company.'); location.reload();
       }catch(error){alert('Restore failed: '+error.message);}

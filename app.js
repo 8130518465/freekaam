@@ -54,7 +54,7 @@ $('reportBasis')?.addEventListener('change',renderBusinessReports);refreshPurcha
 
 
 // Full-device backup: only persisted modules that actually exist in this build.
-const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1','freekaam.invoiceDrafts.v1','freekaam.accounting.v1','freekaam.gstr2b.v1','freekaam.tdsImport.v1'];
+const fullBackupKeys = ['freekaam.cashbook.v1','freekaam.operations.v1','freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1','freekaam.invoiceDrafts.v1','freekaam.accounting.v1','freekaam.gstr2b.v1','freekaam.tdsImport.v1','freekaam.parties.v1','freekaam.ledgers.v1'];
 $('exportFullBackup')?.addEventListener('click',()=>{
   const payload={format:'freekaam-full-backup',version:1,exportedAt:new Date().toISOString(),data:{}};
   for(const key of fullBackupKeys){try{const raw=localStorage.getItem(key);payload.data[key]=raw===null?null:JSON.parse(raw)}catch{ return alert('A saved record is unreadable. Export individual records and check browser storage before continuing.');}}

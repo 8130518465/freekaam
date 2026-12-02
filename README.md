@@ -22,7 +22,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 - Party master and custom chart of accounts.
 - Debit/credit ledger posting, balanced multi-line journals, trial balance and account-wise ledger reports.
 - Provisional profit/loss and balance-sheet position checks.
-- GSTR-1 / GSTR-3B working summaries, GSTR-2B CSV matching and TDS CSV reconciliation.
+- GSTR-1 / GSTR-3B working summaries with IGST/CGST/SGST and unallocated-tax visibility; sales credit notes reduce output and eligible purchase debit notes reduce provisional ITC; GSTR-2B CSV matching and TDS CSV reconciliation.
 - Monthly accounting summary including sales, purchases, expenses, receipts, payments, net cash movement and party-wise receipt/payment totals.
 - Local audit history and full backup/restore.
 
@@ -52,7 +52,7 @@ The app can be hosted as a static site. The configured Render service publishes 
 ## Important limitations
 
 - Calculations are indicative. The app does not file GST returns, connect to GSTN, validate tax treatment, calculate every statutory deduction, or replace a qualified accountant/tax professional.
-- GSTR, TDS, trial balance and financial statement views are working aids and provisional bookkeeping outputs, not audited or portal-validated filings.
+- GSTR, TDS, trial balance and financial statement views are working aids and provisional bookkeeping outputs, not audited or portal-validated filings. GST summary note handling follows the app's current voucher presets (Credit Note reduces sales output; Debit Note reduces purchase ITC); review note direction and tax classification before filing.
 - Product costing does not guess pack sizes: bottle, bag, case, box, pan and truck units remain separate unless the user enters a known custom conversion.
 - GST is included in landed cost only when entered; include it only when it is a genuine non-recoverable business cost.
 - OCR quality depends on image clarity, browser capabilities and the device. Verify every extracted value before saving.

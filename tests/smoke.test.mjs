@@ -111,3 +111,8 @@ test('Balanced journal flow rejects unbalanced or malformed lines before saving'
  const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
  for(const marker of ["lines.length<2","lines.some(x=>!x.account||x.debit>0&&x.credit>0)","Math.abs(totals.debit-totals.credit)>0.009","Balanced multi-line journal saved on this device."]) assert.ok(js.includes(marker),`missing journal safeguard: ${marker}`);
 });
+
+test('Accounting backup restore accepts every supported voucher type, including bank deposit and adjustment notes', async () => {
+ const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
+ for(const type of ['Bank Deposit','Debit Note','Credit Note','Contra','Journal','TDS Receivable','TDS Payable']) assert.ok(js.includes("'"+type+"'"), 'restore allowlist missing '+type);
+});

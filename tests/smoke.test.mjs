@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
@@ -289,4 +290,20 @@ test('Photo bill purchases create accounting vouchers and use weighted-average c
  for(const id of ['scanVendorGstin','scanInvoiceNo','scanItcEligible']) assert.ok(html.includes('id="'+id+'"'), 'missing scan purchase field '+id);
  for(const marker of ['weighted-average cost','localStorage.setItem(\'freekaam.accounting.v1\'','voucherType:\'Purchase\'','itcEligible','Unit mismatch for','window.FreeKaamAccounting?.refresh?.()']) assert.ok(app.includes(marker), 'missing OCR accounting integration '+marker);
  assert.ok(acc.includes("['Inventory','Asset']"));assert.ok(acc.includes('window.FreeKaamAccounting={refresh:'));
+});
+
+
+test('OCR line parser handles qty-rate-amount rows, GST percentages and ignores totals', async () => {
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const start=app.indexOf('function parseBillRows('),end=app.indexOf("\n$('parseBill')",start);
+ assert.ok(start>=0&&end>start,'OCR parser function exists');
+ const parse=runInNewContext('('+app.slice(start,end).replace(/\n$/, '')+')');
+ const rows=parse('Milk 2 60.00 120.00\\nPaneer 1 200.00 5% 210.00\\nGrand Total 330.00','grocery');
+ assert.equal(rows.length,2);
+ assert.deepEqual(JSON.parse(JSON.stringify(rows.map(x=>[x.name,x.qty,x.rate,x.tax,x.groupId]))),[['Milk',2,60,0,'grocery'],['Paneer 1 200.00',1,210,5,'grocery']].map(x=>x));
+});
+test('OCR status warns on low recognition confidence and parser caps rows', async () => {
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ assert.ok(app.includes('confidence<75'));
+ assert.ok(app.includes('if(rows.length>=100)break'));
 });

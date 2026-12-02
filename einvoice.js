@@ -46,7 +46,9 @@ function build(){
   const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight);
   cessAllocated=round(cessAllocated+lineCess);
   cgst+=lineC;sgst+=lineS;igst+=lineI;
-  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,CesNonAdvlAmt:lineCess,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+tax+lineCess)};
+  // Keep each item total aligned with the actual tax components sent to IRP.
+  const itemTax=round(lineC+lineS+lineI);
+  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,CesNonAdvlAmt:lineCess,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+itemTax+lineCess)};
  });
  cgst=round(cgst);sgst=round(sgst);igst=round(igst);
  const taxable=round(gross-discount),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other);

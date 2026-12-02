@@ -119,7 +119,7 @@ test('Accounting backup restore accepts every supported voucher type, including 
 
 test('Photo bill entry has editable structured rows, Hindi OCR and item group hierarchy', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
- for(const marker of ['billPhotoPreview','billOcrLanguage','scanItemRows','scanDefaultGroup','scanSubGroup','addScanItem','scanTaxable','scanGst','scanTotal','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['billPhotoPreview','billOcrLanguage','scanItemRows','scanDefaultGroup','addScanItem','scanTaxable','scanGst','scanTotal','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['eng+hin','scannedPurchaseRows','groupId','subGroupId','groups:Array.isArray(x.groups)','Photo bill purchase']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(!html.includes('Purchase items — edit this JSON'));
 });

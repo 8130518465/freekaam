@@ -349,8 +349,8 @@ test('Full backup round-trips party/ledger masters, audit history and saved IRP 
 
 test('Full backup restore preserves item groups and sub-groups with valid parent references', async () => {
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
- assert.ok(app.includes('groups=v.groups:[]'));
- assert.ok(app.includes('subGroups=v.subGroups:[]'));
+ assert.ok(app.includes('Array.isArray(v?.groups)?v.groups:[]'));
+ assert.ok(app.includes('Array.isArray(v?.subGroups)?v.subGroups:[]'));
  assert.ok(app.includes('groups,subGroups};'));
  assert.ok(app.includes('item group data failed validation.'));
 });

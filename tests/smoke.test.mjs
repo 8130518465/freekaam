@@ -71,6 +71,10 @@ test('Accounting supports balanced multi-line journals, account ledgers and prov
  for(const marker of ['journalLines','journalAddLine','journalSave','ledgerReportSelect','ledgerReportRows','statementProfit','statementPosition']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','profitLossRows','balanceSheetRows','Bank Deposit','Debit Note','Credit Note','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+test('Photo purchase save snapshots and rolls back stock, accounting and cashbook together on failure', async () => {
+ const js=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ for(const marker of ['const beforePurchase={operations:localStorage.getItem(\'freekaam.operations.v1\')','automatic rollback also failed','Previous Stock, Cashbook and Accounting data was restored']) assert.ok(js.includes(marker),`missing photo purchase rollback protection: ${marker}`);
+});
 test('Trial balance and ledger reports exclude malformed, unbalanced or unmapped voucher postings', async () => {
  const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
  for(const marker of ['function checkedPostingLines(v,knownAccounts)','invalidPostings++','invalid, unbalanced or unmapped ledger postings and are excluded','const checked=checkedPostingLines(v']) assert.ok(js.includes(marker),`missing posting integrity check: ${marker}`);

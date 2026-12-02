@@ -64,7 +64,7 @@
     section.id='companyManager'; section.className='company-manager';
     section.innerHTML = `
       <div class="company-topline"><div><p class="eyebrow">BUSINESS DATA WORKSPACE</p><h2>Company Selection</h2><p class="company-note">Each company keeps its own books, parties, stock, vouchers and reports on this device.</p></div><span class="company-local-tag">LOCAL · FREE</span></div>
-      <div class="company-controls"><label>Current company<select id="companySelect"></select></label><button id="companyNewToggle" class="outline" type="button">+ Create Company</button><button id="companyBackupAll" class="outline" type="button">Backup all companies</button><label class="outline company-restore">Restore all companies<input id="companyRestoreAll" type="file" accept="application/json,.json" hidden></label></div>
+      <div class="company-controls"><label>Find companies by mobile<input id="companyMobileLookup" type="tel" inputmode="numeric" maxlength="15" placeholder="Enter registered mobile number"></label><button id="companyMobileFind" class="outline" type="button">Find my companies</button><label>Current company<select id="companySelect"></select></label><button id="companyNewToggle" class="outline" type="button">+ Create Company</button><button id="companyBackupAll" class="outline" type="button">Backup all companies</button><label class="outline company-restore">Restore all companies<input id="companyRestoreAll" type="file" accept="application/json,.json" hidden></label></div>
       <form id="companyCreateForm" class="company-create" hidden>
         <h3>Create Company</h3>
         <div class="form-grid">
@@ -89,13 +89,21 @@
       <p id="companyStatus" class="company-note" aria-live="polite"></p>`;
     nav.parentNode.insertBefore(section, nav);
     const select = section.querySelector('#companySelect');
-    const refresh = () => {
-      select.innerHTML = registry.companies.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
-      select.value=activeId;
-      section.querySelector('#companyStatus').textContent=registry.companies.length+' company profile(s) on this device.';
+    const refresh = (mobileFilter='') => {
+      const digits=String(mobileFilter||'').replace(/\\D/g,'');
+      const matches=digits?registry.companies.filter(c=>String(c.mobile||'').replace(/\\D/g,'')===digits):registry.companies;
+      select.innerHTML = matches.length ? matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('') : '<option value="">No company found for this mobile number</option>';
+      if(matches.some(c=>c.id===activeId)) select.value=activeId;
+      else if(matches.length===1) select.value=matches[0].id;
+      section.querySelector('#companyStatus').textContent=digits
+        ? matches.length+' company profile(s) match this mobile number on this device. Select a company to open it.'
+        : registry.companies.length+' company profile(s) on this device.';
     };
     refresh();
-    select.addEventListener('change',()=>{activeId=select.value;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
+    const findCompanies=()=>refresh(section.querySelector('#companyMobileLookup').value);
+    section.querySelector('#companyMobileFind').addEventListener('click',findCompanies);
+    section.querySelector('#companyMobileLookup').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCompanies();}});
+    select.addEventListener('change',()=>{if(!select.value)return;activeId=select.value;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
     section.querySelector('#companyNewToggle').addEventListener('click',()=>{const f=section.querySelector('#companyCreateForm');f.hidden=!f.hidden;if(!f.hidden){f.elements.booksFrom.value=new Date().toISOString().slice(0,10);f.elements.name.focus();}});
     section.querySelector('#companyCancel').addEventListener('click',()=>section.querySelector('#companyCreateForm').hidden=true);
     section.querySelector('#companyCreateForm').addEventListener('submit',event=>{

@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v25'));
+ assert.ok(sw.includes('freekaam-v26'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -63,7 +63,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v25'));
+ assert.ok(sw.includes('freekaam-v26'));
 });
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
@@ -129,7 +129,7 @@ test('e-Invoice provides B2B INV-01 export, signed IRP response import and clear
  for(const marker of ['einvoiceSellerAddress','einvoiceBuyerGstin','exportEInvoiceJson','importEInvoiceResponse','einvoiceResponseFile','einvoiceResult']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['hsn:String(line.hsn','einvoiceSellerState','einvoiceBuyerState']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ["Version:version","SupTyp:supply","Typ:docType","SignedQRCode","64-character IRN","beforeprint"]) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v25'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
+ assert.ok(sw.includes('freekaam-v26'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
 });
 
 
@@ -137,7 +137,7 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v25'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
+ assert.ok(sw.includes('freekaam-v26'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });
 
 
@@ -234,6 +234,14 @@ test('All-company backup refuses unreadable local data and restore requires expl
  assert.ok(manager.includes("p.registry.companies.length>100"));
  assert.ok(manager.includes("ids.has(c.id)"));
  assert.ok(manager.includes("!/^[A-Za-z0-9_-]{1,100}$/.test(c.id)"));
+});
+
+
+test('Photo bill OCR editor exposes the full IRP GST rate set, including 40 percent', async () => {
+ const js=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const start=js.indexOf('function renderScannedRows()'),end=js.indexOf('function addScannedRow',start);
+ const section=js.slice(start,end);
+ for(const rate of [0,0.5,1,2,3,5,12,18,28,40]) assert.ok(section.includes("Number(r.tax)==="+rate), 'OCR editor missing GST rate '+rate);
 });
 
 

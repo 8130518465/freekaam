@@ -164,7 +164,7 @@ test('e-Invoice invoice-level discount is deducted once, not duplicated across i
 
 test('All static HTML ids are unique; accounting party fields do not collide with operations fields', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
- const ids=[...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m=>m[1]);
+ const ids=[...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]);
  assert.equal(ids.length,new Set(ids).size,'HTML contains duplicate id attributes');
  for(const id of ['accPartyName','accPartyType','accPartyGstin','accPartyPhone','accPartyEmail']) assert.ok(ids.includes(id),`missing ${id}`);
 });

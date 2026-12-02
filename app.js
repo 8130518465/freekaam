@@ -211,25 +211,41 @@ $('readBill')?.addEventListener('click',async()=>{
  try{
   if(!window.Tesseract){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('OCR engine could not load. Check your internet connection.'));document.head.appendChild(script);});}
   if(!billOcrWorker||billOcrLanguage!==language){if(billOcrWorker)await billOcrWorker.terminate();billOcrWorker=await Tesseract.createWorker(language,1,{logger:m=>{if(m.status)billSetStatus('OCR: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':''));}});billOcrLanguage=language;}
-  const result=await billOcrWorker.recognize(file);$('billText').value=result.data.text||'';billSetStatus('OCR complete. Check supplier, date and item rows. Text is processed in this browser; no photo is uploaded to FreeKaam.');
+  const result=await billOcrWorker.recognize(file);$('billText').value=result.data.text||'';const confidence=Number(result.data.confidence)||0;billSetStatus('OCR complete · confidence '+Math.round(confidence)+'%. '+(confidence<75?'Low confidence: retake the photo in bright light, keep the bill flat and verify every digit. ':'Check supplier, date, quantities, rates and GST. ')+'Text is processed in this browser; no photo is uploaded to FreeKaam.');
  }catch(error){billSetStatus('OCR failed: '+error.message);alert('Could not read this photo: '+error.message);}
  finally{$('readBill').disabled=false;}
 });
 $('clearBill')?.addEventListener('click',()=>{['billPhoto','scanVendor','billText'].forEach(id=>$(id).value='');$('scanDate').value=new Date().toISOString().slice(0,10);scannedPurchaseRows=[];const img=$('billPhotoPreview');if(img){if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.hidden=true;img.removeAttribute('src');delete img.dataset.url;}renderScannedRows();billSetStatus('Ready for a bill photo.');});
-$('parseBill')?.addEventListener('click',()=>{
- const text=$('billText').value||'',rows=[];
- for(const raw of text.split(/\r?\n/)){
-  const line=raw.replace(/[,₹]/g,' ').replace(/\s+/g,' ').trim();if(line.length<3)continue;
+function parseBillRows(ocrText,defaultGroup=''){
+ const acceptedRates=[0,0.5,1,2,3,5,12,18,28,40],rows=[];
+ const ignored=/^(total|grand total|subtotal|taxable|tax|gst|cgst|sgst|igst|invoice|bill|date|phone|gstin|amount|discount|round off|balance|cash|change|thank you|terms|hsn|sac)$/i;
+ for(const raw of String(ocrText||'').split(/\r?\n/)){
+  let line=raw.replace(/₹|Rs\.?/gi,' ').replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1').replace(/\s+/g,' ').trim();
+  if(line.length<3)continue;
+  const rateMatch=line.match(/(\d+(?:\.\d+)?)\s*%/),tax=rateMatch?Number(rateMatch[1]):0;
+  if(rateMatch)line=line.replace(rateMatch[0],' ');
   const nums=[...line.matchAll(/\d+(?:\.\d{1,3})?/g)].map(m=>({v:Number(m[0]),i:m.index}));
-  if(nums.length<2)continue;
-  const last=nums[nums.length-1],prev=nums[nums.length-2];let qty=1,rate=last.v;
-  if(nums.length>=3){qty=nums[nums.length-3].v;rate=prev.v;}
-  else {qty=prev.v;rate=last.v;}
-  const name=line.slice(0,nums[nums.length-(nums.length>=3?3:2)].i).replace(/[|:;\-]+$/,'').trim();
-  if(!name||/^(total|subtotal|tax|gst|cgst|sgst|igst|invoice|bill|date|phone|gstin|amount|discount)$/i.test(name))continue;
-  if(qty>0&&qty<100000&&rate>=0)rows.push({name:name.slice(0,100),qty,rate,unit:'pcs',tax:0,groupId:$('scanDefaultGroup')?.value||'',subGroupId:''});
+  if(!nums.length)continue;
+  let qty=1,rate=0,nameEnd=nums[nums.length-1].i;
+  if(nums.length>=3){
+   const q=nums[nums.length-3].v,r=nums[nums.length-2].v,amount=nums[nums.length-1].v;
+   const base=q*r,gross=base*(1+(acceptedRates.includes(tax)?tax:0)/100),tol=Math.max(1,amount*0.015);
+   if(q>0&&r>=0&&Math.min(Math.abs(amount-base),Math.abs(amount-gross))<=tol){qty=q;rate=r;nameEnd=nums[nums.length-3].i;}
+   else {qty=nums[nums.length-2].v;rate=nums[nums.length-1].v;nameEnd=nums[nums.length-2].i;}
+  }else if(nums.length===2){qty=nums[0].v;rate=nums[1].v;nameEnd=nums[0].i;}
+  else {rate=nums[0].v;nameEnd=nums[0].i;}
+  const name=line.slice(0,nameEnd).replace(/[|:;\-xX]+$/,'').trim();
+  if(!name||ignored.test(name)||/^(?:\d+\s*)+$/.test(name))continue;
+  if(qty>0&&qty<100000&&rate>=0&&acceptedRates.includes(tax))rows.push({name:name.slice(0,100),qty,rate,unit:'pcs',tax,groupId:defaultGroup||'',subGroupId:''});
+  if(rows.length>=100)break;
  }
- scannedPurchaseRows=rows.slice(0,100);renderScannedRows();billSetStatus(scannedPurchaseRows.length+' possible item rows found. OCR is not accounting verification—compare every line and tax rate with the original bill.');
+ return rows;
+}
+$('parseBill')?.addEventListener('click',()=>{
+ const text=$('billText').value||'';
+ scannedPurchaseRows=parseBillRows(text,$('scanDefaultGroup')?.value||'');
+ renderScannedRows();
+ billSetStatus(scannedPurchaseRows.length+' possible item rows found. GST percentage is extracted only when OCR shows an explicit supported rate. Check every item against the original bill; uncertain layouts may need manual correction or + Add item.');
 });
 $('saveScannedPurchase')?.addEventListener('click',()=>{
  const clean=[];for(const r of scannedPurchaseRows){const name=String(r.name||'').trim(),qty=Number(r.qty),rate=Number(r.rate),tax=Number(r.tax||0),unit=String(r.unit||'pcs').trim().slice(0,20);if(!name||name.length>100||!unit||![qty,rate,tax].every(Number.isFinite)||qty<=0||rate<0||![0,0.5,1,2,3,5,12,18,28,40].includes(tax))return alert('Check every item: name, unit, positive quantity, rate and GST rate are required.');if(r.subGroupId&&!readOps().subGroups.some(s=>s.id===r.subGroupId&&s.groupId===r.groupId))return alert('A selected sub-group does not belong to its selected group.');clean.push({name,qty,unit,rate,tax,groupId:r.groupId||'',subGroupId:r.subGroupId||''});}

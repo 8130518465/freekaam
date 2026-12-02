@@ -102,10 +102,7 @@
       event.preventDefault(); const f=event.currentTarget, v=Object.fromEntries(new FormData(f).entries());
       const name=String(v.name||'').trim(); if(!name)return;
       const mobile=String(v.mobile||'').replace(/\D/g,'');
-      if(mobile && registry.companies.some(c=>c.mobile && c.mobile.replace(/\D/g,'')===mobile)) {
-        section.querySelector('#companyStatus').textContent='This mobile number is already used by another company profile on this device. You can still create another company with a different contact number.';
-        return;
-      }
+      // One owner/mobile number may manage multiple companies on this same device.
       const company={id:makeId(),name,mailingName:String(v.mailingName||name).trim(),mobile,email:String(v.email||'').trim(),address:String(v.address||'').trim(),state:String(v.state||'').trim(),pin:String(v.pin||'').trim(),country:String(v.country||'India').trim(),gstin:String(v.gstin||'').trim().toUpperCase(),pan:String(v.pan||'').trim().toUpperCase(),financialYear:String(v.financialYear||'2026-27'),booksFrom:String(v.booksFrom||''),maintainAccounts:f.elements.maintainAccounts.checked,inventory:f.elements.inventory.checked,createdAt:new Date().toISOString()};
       registry.companies.push(company); saveRegistry(); activeId=company.id; rawSet.call(localStorage,ACTIVE_KEY,activeId); location.reload();
     });

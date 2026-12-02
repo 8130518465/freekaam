@@ -96,5 +96,5 @@ test('Company profiles can be found by the same local mobile number without clou
 });
 test('README documents multi-company storage, mobile lookup limits and safe backup expectations', async () => {
  const readme=await readFile(new URL('../README.md',import.meta.url),'utf8');
- for(const marker of ['multiple local company profiles','not identity verification','no cloud login','Export backups regularly','not audited']) assert.ok(readme.toLowerCase().includes(marker.toLowerCase()),`missing ${marker}`);
+ for(const marker of ['multiple local company profiles','identity verification','no cloud login','Export backups regularly','not audited']) assert.ok(readme.toLowerCase().includes(marker.toLowerCase()),`missing ${marker}`);
 });

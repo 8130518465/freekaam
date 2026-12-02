@@ -327,3 +327,9 @@ test('Sales invoice posting includes discounts, output tax, COGS and linked stoc
  for(const marker of ['Cost of Goods Sold','Output IGST','Output CGST','Output SGST','Output Cess']) assert.ok(acc.includes(marker));
  assert.ok(sw.includes('freekaam-v34'));
 });
+
+
+test('Sales invoice save rolls back stock, accounting, cashbook and issued numbers on partial failure', async () => {
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ for(const marker of ['const beforeSale=new Map([','Automatic rollback also failed: ','Stock, Accounting, Cashbook and invoice-number data were rolled back.']) assert.ok(app.includes(marker),`missing sales rollback safeguard: ${marker}`);
+});

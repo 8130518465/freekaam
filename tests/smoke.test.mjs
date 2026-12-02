@@ -220,7 +220,7 @@ test('Sales invoice supports item-level discounts before GST and exports them se
  assert.ok(app.includes('function renderInvoiceLinesSummary()'));
  assert.ok(app.includes('taxable=invoiceRound(gross-itemDiscount)'));
  assert.ok(app.includes('Item-level discounts: −'));
- assert.ok(einvoice.includes("discount:Number(g('discount'))||0"));
+ assert.ok(einvoice.includes("discount:round(Number(g('discount'))||0)"));
  assert.ok(einvoice.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
  assert.ok(einvoice.includes('items.reduce((n,x)=>n+x.AssAmt,0)'));
 });

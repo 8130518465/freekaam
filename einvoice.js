@@ -34,7 +34,7 @@ function build(){
  const zeroRated=isExport||isSez,zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply);
  if(!zeroRated&&!specialIgst&&intra&&sellerState!==buyerState)throw Error('Different supplier/recipient states: select inter-state (IGST).');
  if(!zeroRated&&!specialIgst&&!intra&&sellerState===buyerState)throw Error('Same supplier/recipient states: select intra-state (CGST + SGST).');
- const rows=Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const g=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),desc:clean(g('description')),hsn:clean(g('hsn')),unit:clean(g('unit'))||'NOS',type:g('type'),qty:Number(g('qty')),rate:Number(g('rate')),discount:Number(g('discount'))||0,gst:Number(g('gstRate'))};});
+ const rows=Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const g=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),desc:clean(g('description')),hsn:clean(g('hsn')),unit:clean(g('unit'))||'NOS',type:g('type'),qty:Number(g('qty')),rate:Number(g('rate')),discount:round(Number(g('discount'))||0),gst:Number(g('gstRate'))};});
  if(!rows.length||rows.some(x=>!x.desc||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0||!Number.isFinite(x.discount)||x.discount<0||x.discount>round(x.qty*x.rate)||![0,0.5,1,2,3,5,12,18,28,40].includes(x.gst)))throw Error('Every invoice line needs description, HSN/SAC, positive quantity, valid item discount, rate and supported GST rate.');
  const discount=num('einvoiceDiscount'),other=num('einvoiceOtherCharges'),cess=num('einvoiceCess');
  const taxableBeforeInvoiceDiscount=round(rows.reduce((n,x)=>n+round(round(x.qty*x.rate)-x.discount),0));

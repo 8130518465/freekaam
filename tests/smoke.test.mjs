@@ -108,5 +108,5 @@ test('Company manager provides isolated local company profiles and removable sto
 
 test('Company profiles can be found by the same local mobile number without cloud login', async () => {
  const manager=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
- for(const marker of ['companyMobileLookup','companyMobileFind','replace(/\\\\D/g','matches.length','Select a company to open it','freekaam.companyRegistry.v1']) assert.ok(manager.includes(marker),`missing ${marker}`);
+ for(const marker of ['companyMobileLookup','companyMobileFind','replace(/\\D/g','matches.length','Select a company to open it','freekaam.companyRegistry.v1']) assert.ok(manager.includes(marker),`missing ${marker}`);
 });

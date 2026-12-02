@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-// GST INV-01 Schema 1.2 supply codes are selected for document dates from 01-01-2027.
+// GST INV-01 Schema 1.2 applies from 01-01-2027; RCMDOM/RCMIMP production early adoption is available from 15-12-2026.
 const $=id=>document.getElementById(id), clean=v=>String(v??'').trim(), round=v=>Math.round((Number(v)||0)*100)/100;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storeKey='freekaam.einvoice.responses.v2';
@@ -11,11 +11,14 @@ const val=id=>clean($(id)?.value), num=id=>Math.max(0,Number($(id)?.value)||0), 
 const currentNo=()=>val('invoiceNo');
 function build(){
  const docNo=currentNo(),docDate=val('invoiceDate'),date=dateOut(docDate),supply=val('einvoiceSupplyType')||'B2B',docType=val('einvoiceDocType')||'INV';
- const version=docDate>='2027-01-01'?'1.2':'1.1',newCodes=['SEZWPA','SEZWPNA','RCMDOM','RCMIMP'];
+ const newCodes=['SEZWPA','SEZWPNA','RCMDOM','RCMIMP'],earlyRcmCodes=['RCMDOM','RCMIMP'];
+ const version=docDate>='2027-01-01'||(earlyRcmCodes.includes(supply)&&docDate>='2026-12-15')?'1.2':'1.1';
  if(!docNo||docNo.length>16)throw Error('Invoice/document number must be 1–16 characters.');
  if(!date)throw Error('Enter a valid invoice date.');
  if(val('documentType')!=='invoice')throw Error('Convert the quotation to an invoice before e-Invoice JSON export.');
- if(newCodes.includes(supply)&&version!=='1.2')throw Error('This supply code is available from 01-01-2027 (Schema 1.2).');
+ if(earlyRcmCodes.includes(supply)&&docDate<'2026-12-15')throw Error('RCMDOM/RCMIMP production early adoption is available only for document dates from 15-12-2026.');
+ if(['SEZWPA','SEZWPNA'].includes(supply)&&docDate<'2027-01-01')throw Error('This SEZ supply code is available from 01-01-2027 (Schema 1.2).');
+ if(newCodes.includes(supply)&&version!=='1.2')throw Error('This supply code requires Schema 1.2.');
  const sellerGstin=val('sellerGstin').toUpperCase(),buyerGstin=val('einvoiceBuyerGstin').toUpperCase();
  const sellerState=val('einvoiceSellerState')||sellerGstin.slice(0,2),buyerState=val('einvoiceBuyerState');
  const isExport=['EXPWP','EXPWOP'].includes(supply),isSez=['SEZWP','SEZWOP','SEZWPA','SEZWPNA'].includes(supply);

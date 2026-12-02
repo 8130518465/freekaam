@@ -124,5 +124,5 @@
     });
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
-  window.FreeKaamCompanies={getCompanies:()=>registry.companies.map(c=>({...c})),getCurrentCompany:()=>({...registry.companies.find(c=>c.id===activeId})};
+  window.FreeKaamCompanies={getCompanies:()=>registry.companies.map(c=>({...c})),getCurrentCompany:()=>({...registry.companies.find(c=>c.id===activeId)})};
 })();

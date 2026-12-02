@@ -312,7 +312,7 @@ $('piAddItem')?.addEventListener('click',()=>{
  const item=readOps().stock.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
  if(item&&item.unit&&item.unit.toLowerCase()!==unit.toLowerCase())return alert('Unit mismatch for existing stock item ('+item.unit+'). Use the same unit or correct the stock master first.');
  if(item?.groupId&&groupId&&item.groupId!==groupId)return alert('This stock item already belongs to another group. Reassign it in Stock Register first.');
- purchaseInvoiceLines.push({name,qty:piRound(qty*1000)/1000,rate:piRound(rate),tax,cess,groupId:groupId||item?.groupId||'',subGroupId:subGroupId||item?.subGroupId||'',unit:item?.unit||unit});
+ purchaseInvoiceLines.push({name,qty:Math.round(qty*1000)/1000,rate:piRound(rate),tax,cess,groupId:groupId||item?.groupId||'',subGroupId:subGroupId||item?.subGroupId||'',unit:item?.unit||unit});
  $('piItemName').value='';$('piQty').value='1';$('piRate').value='0';$('piTax').value='0';$('piCess').value='0';piRender();
 });
 $('piRows')?.addEventListener('click',e=>{const b=e.target.closest('[data-pi-remove]');if(!b)return;purchaseInvoiceLines.splice(Number(b.dataset.piRemove),1);piRender();});

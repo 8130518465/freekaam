@@ -282,3 +282,11 @@ test('GST working nets sales credit notes and purchase debit notes, shows tax sp
  for(const id of ['gst1Igst','gst1Cgst','gst1Sgst','gst1Unallocated','gst3IgstItc','gst3CgstItc','gst3SgstItc','gst3UnallocatedItc']) assert.ok(html.includes('id="'+id+'"'),`missing GST breakdown ${id}`);
  assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v30'));
 });
+
+
+test('Photo bill purchases create accounting vouchers and use weighted-average cost with unit safeguards', async () => {
+ const [html,app,acc]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
+ for(const id of ['scanVendorGstin','scanInvoiceNo','scanItcEligible']) assert.ok(html.includes('id="'+id+'"'), 'missing scan purchase field '+id);
+ for(const marker of ['weighted-average cost','localStorage.setItem(\'freekaam.accounting.v1\'','voucherType:\'Purchase\'','itcEligible','Unit mismatch for','window.FreeKaamAccounting?.refresh?.()']) assert.ok(app.includes(marker), 'missing OCR accounting integration '+marker);
+ assert.ok(acc.includes("['Inventory','Asset']"));assert.ok(acc.includes('window.FreeKaamAccounting={refresh:'));
+});

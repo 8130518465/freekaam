@@ -18,13 +18,13 @@ if(from.group!==to.group){error.textContent='These units cannot be converted aut
 const total=price+gst+freight+loading+other,receivedBase=qty*from.factor,usableBase=receivedBase*(1-waste/100),targetBase=targetQty*to.factor;
 if(usableBase<=0){error.textContent='Usable quantity must be above zero.';return;}
 const costPerBase=total/usableBase,unitCost=costPerBase*targetBase;
-$('costTotal').textContent=money(total);$('costUsable').textContent=(usableBase/to.factor).toLocaleString('en-IN',{maximumFractionDigits:4})+' '+to.label;$('costPerUnit').textContent=money(unitCost);
+const selling=Number($('costSellingPrice').value)||0,unitProfit=selling-unitCost,margin=selling>0?unitProfit/selling*100:0,markup=unitCost>0?unitProfit/unitCost*100:0;$('costUnitProfit').textContent=money(unitProfit);$('costMargin').textContent=margin.toFixed(2)+'%';$('costMarkup').textContent=markup.toFixed(2)+'%';$('costTotal').textContent=money(total);$('costUsable').textContent=(usableBase/to.factor).toLocaleString('en-IN',{maximumFractionDigits:4})+' '+to.label;$('costPerUnit').textContent=money(unitCost);
 $('costResults').hidden=false;
 const name=$('costName').value.trim()||'Product',category=$('costCategory').value.trim();
 breakdown.textContent=name+(category?' · '+category:'')+': '+qty.toLocaleString('en-IN')+' '+from.label+' purchase; '+money(total)+' total landed cost ('+money(price)+' purchase + '+money(gst)+' GST + '+money(freight)+' freight + '+money(loading)+' loading + '+money(other)+' other); '+waste+'% wastage; cost = '+money(unitCost)+' per '+targetQty+' '+to.label+'.';
 }
 $('calculateCost')?.addEventListener('click',calculate);
-$('resetCost')?.addEventListener('click',()=>{['costName','costCategory','costCustomName'].forEach(id=>$(id).value='');$('costQty').value='1';['costPrice','costGst','costFreight','costLoading','costOther','costWaste'].forEach(id=>$(id).value='0');$('costUnit').value='kg';$('costTargetUnit').value='kg';$('costTargetQty').value='1';$('costCustomFactor').value='1';$('costResults').hidden=true;$('costError').textContent='';$('costBreakdown').textContent='';});
+$('resetCost')?.addEventListener('click',()=>{['costName','costCategory','costCustomName'].forEach(id=>$(id).value='');$('costSellingPrice').value='0';$('costQty').value='1';['costPrice','costGst','costFreight','costLoading','costOther','costWaste'].forEach(id=>$(id).value='0');$('costUnit').value='kg';$('costTargetUnit').value='kg';$('costTargetQty').value='1';$('costCustomFactor').value='1';$('costResults').hidden=true;$('costError').textContent='';$('costBreakdown').textContent='';});
 function syncTargetUnits(){const from=unitInfo('costUnit');const target=$('costTargetUnit');for(const o of target.options){const info=units[o.value]||(o.value==='piece'||o.value==='dozen'?{group:'count'}:(['bottle','bag','case','box','pan','truck'].includes(o.value)?{group:o.value}:null));o.hidden=!!from&&!!info&&info.group!==from.group;}if(target.selectedOptions[0]?.hidden)target.value=$('costUnit').value;}
 $('costUnit')?.addEventListener('change',syncTargetUnits);
 $('costCustomName')?.addEventListener('input',syncTargetUnits);

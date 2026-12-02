@@ -151,6 +151,7 @@
       if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin)){alert('GSTIN must contain 15 letters/numbers.');return;}
       if(pan&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){alert('Enter a valid 10-character PAN.');return;}
       if(stateCode&&!/^[0-9]{2}$/.test(stateCode)){alert('State code must contain two digits.');return;}
+      if(gstin&&stateCode&&gstin.slice(0,2)!==stateCode){alert('GSTIN first two digits must match the supplier state code.');return;}
       if(pin&&!/^[0-9]{6}$/.test(pin)){alert('PIN code must contain six digits.');return;}
       // One owner/mobile number may manage multiple companies on this same device.
       const old=editingCompanyId?registry.companies.find(c=>c.id===editingCompanyId):null;

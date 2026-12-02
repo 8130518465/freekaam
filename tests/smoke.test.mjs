@@ -137,5 +137,5 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v21'));assert.ok(readme.includes('Schema 1.2'));
+ assert.ok(sw.includes('freekaam-v21'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });

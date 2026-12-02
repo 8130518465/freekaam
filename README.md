@@ -57,3 +57,9 @@ The app can be hosted as a static site. The configured Render service publishes 
 - GST is included in landed cost only when entered; include it only when it is a genuine non-recoverable business cost.
 - OCR quality depends on image clarity, browser capabilities and the device. Verify every extracted value before saving.
 - Company separation is local browser storage isolation, not multi-user security. Anyone with access to the same unlocked browser profile may be able to access its records.
+
+### GST e-Invoicing (manual IRP workflow)
+- Creates a local Form GST INV-01 (schema 1.1) JSON request for a basic B2B tax invoice with supplier/recipient GSTIN, address/state/PIN, HSN/SAC, quantities, units and GST totals.
+- Import a successful IRP JSON response to store its IRN, acknowledgement details, signed invoice and signed QR payload against that invoice number in this browser. The QR is rendered in the print view when the free QR rendering library is available.
+- FreeKaam does **not** call an IRP, create an IRN, validate GST registrations or guarantee acceptance. Report the JSON manually at an authorised IRP. Check current schema rules, eligibility, exemptions, HSN/SAC and tax treatment before reporting.
+- Initial workflow is basic B2B tax invoices only; export/SEZ, reverse charge, e-way bill and credit/debit note cases are not covered. No paid API, cloud service or API credentials are used. Only an IRP can generate a genuine IRN and signed QR response.

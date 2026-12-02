@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v21'));
+ assert.ok(sw.includes('freekaam-v22'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -159,4 +159,25 @@ test('e-Invoice invoice-level discount is deducted once, not duplicated across i
  assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),ass=grossLine,tax=round(ass*x.gst/100)'));
  assert.ok(mod.includes('TotAmt:grossLine,Discount:0,AssAmt:ass'));
  assert.ok(mod.includes('const taxable=gross,cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount)'));
+});
+
+
+test('All static HTML ids are unique; accounting party fields do not collide with operations fields', async () => {
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const ids=[...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m=>m[1]);
+ assert.equal(ids.length,new Set(ids).size,'HTML contains duplicate id attributes');
+ for(const id of ['accPartyName','accPartyType','accPartyGstin','accPartyPhone','accPartyEmail']) assert.ok(ids.includes(id),`missing ${id}`);
+});
+
+test('e-Invoice response records are isolated per company and included in full backups', async () => {
+ const cm=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
+ assert.ok(cm.includes("'freekaam.einvoice.responses.v2'"));
+ assert.ok(cm.includes("const companyKey = 'freekaam.company.' + activeId + '.' + key"));
+ assert.ok(cm.includes("rawRemove.call(localStorage, key)"));
+});
+
+test('Accounting party form uses its own unique controls', async () => {
+ const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
+ for(const id of ['accPartyName','accPartyType','accPartyGstin','accPartyPhone','accPartyEmail']) assert.ok(html.includes('id="'+id+'"'));
+ for(const id of ['accPartyName','accPartyType','accPartyGstin','accPartyPhone','accPartyEmail']) assert.ok(js.includes("'"+id+"'"));
 });

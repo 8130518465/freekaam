@@ -274,3 +274,11 @@ test('Company profiles can be edited and prefill empty sales invoice supplier de
  for(const marker of ['companyEditToggle','Edit Company Profile','editingCompanyId','stateCode','city:String(v.city||\'\').trim()','stateCode,','gstin.slice(0,2)!==stateCode','Save changes and open company']) assert.ok(manager.includes(marker), 'missing company profile edit support: '+marker);
  for(const marker of ["window.FreeKaamCompanies?.getCurrentCompany?.()","fill('seller',companyProfile.name)","fill('sellerGstin',companyProfile.gstin)","fill('einvoiceSellerAddress',companyProfile.address)","fill('einvoiceSellerLoc',companyProfile.city)","fill('einvoiceSellerState',companyProfile.stateCode)"]) assert.ok(app.includes(marker), 'missing invoice profile prefill: '+marker);
 });
+
+
+test('GST working nets sales credit notes and purchase debit notes, shows tax splits and preserves negative net credit', async () => {
+ const [js,html,sw]=await Promise.all([readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ for(const marker of ['function gstTaxParts(v)','function buildGSTWorking(source=filtered())','salesCreditNotes','purchaseDebitNotes','window.FreeKaamGSTWorking={summarize:buildGSTWorking}','net.total']) assert.ok(js.includes(marker),`missing GST working logic: ${marker}`);
+ for(const id of ['gst1Igst','gst1Cgst','gst1Sgst','gst1Unallocated','gst3IgstItc','gst3CgstItc','gst3SgstItc','gst3UnallocatedItc']) assert.ok(html.includes('id="'+id+'"'),`missing GST breakdown ${id}`);
+ assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v30'));
+});

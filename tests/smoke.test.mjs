@@ -88,3 +88,11 @@ test('Accounting opening balances and audit history are stored and included in b
  for(const marker of ['freekaam.audit.v1','const audit=','openingSide','legacy voucher(s)','audit:read(auditKey)']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(app.includes('freekaam.audit.v1'));
 });
+
+
+test('Monthly accounting report exposes sales, purchase, expense, receipts and party-wise payments', async () => {
+ const [html,js,app]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
+ for(const marker of ['accountingReportMonth','monthlySales','monthlyPurchase','monthlyExpense','monthlyReceipt','monthlyPayment','monthlyNet','monthlyPartyPayments','monthlyPartyReceipts']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['function buildMonthlyAccountingReport','partyTable(\'Payment\'','partyTable(\'Receipt\'']) assert.ok(js.includes(marker),`missing ${marker}`);
+ for(const marker of ['freekaam-full-backup','importFullBackup','exportFullBackup','freekaam.audit.v1']) assert.ok(app.includes(marker),`missing ${marker}`);
+});

@@ -331,3 +331,12 @@ test('Full backup restore preserves item groups and sub-groups with valid parent
  assert.ok(app.includes('groups,subGroups};'));
  assert.ok(app.includes('item group data failed validation.'));
 });
+
+test('Manual purchase entry posts GST splits, cess, ITC, supplier control and item groups safely', async () => {
+ const [html,app,accounting,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ for(const marker of ['piGroup','piSubGroup','piUnit','piSupplyType','piCess','piItc','piPaymentMode','piHistoryRows','piCgst','piSgst','piIgst']) assert.ok(html.includes(marker),'missing purchase control '+marker);
+ for(const marker of ['function piLineValues','account:\'Input GST\'','account:\'Input Cess\'','account:\'Supplier Control\'','account:creditAccount','freekaam.accounting.v1','freekaam.parties.v1','weighted','supplier invoice number','Previous stock, cashbook, purchase, accounting and supplier records were restored']) assert.ok(app.includes(marker),'missing purchase accounting safeguard '+marker);
+ assert.ok(!app.includes('scanGroup'),'stale OCR group selector reference remains');
+ assert.ok(accounting.includes("['Input Cess','Asset']"));
+ assert.ok(sw.includes('freekaam-v40'));
+});

@@ -23,7 +23,7 @@ function build(){
  if(!isExport&&!isGSTIN(buyerGstin))throw Error('Enter a valid recipient GSTIN for B2B, SEZ and deemed export.');
  if(!val('seller')||!val('buyer'))throw Error('Enter supplier and recipient legal names.');
  if(!val('einvoiceSellerAddress')||!val('einvoiceSellerLoc')||!/^[0-9]{6}$/.test(val('einvoiceSellerPin'))||!/^[0-9]{2}$/.test(sellerState))throw Error('Complete supplier address, city, 6-digit PIN and 2-digit state code.');
- if(!val('einvoiceBuyerAddress')||!val('einvoiceBuyerLoc')||!/^[0-9]{6}$/.test(val('einvoiceBuyerPin')))throw Error('Complete recipient address, city and 6-digit PIN.');
+ if(!val('einvoiceBuyerAddress')||!val('einvoiceBuyerLoc')||(!isExport&&!/^[0-9]{6}$/.test(val('einvoiceBuyerPin'))))throw Error(isExport?'Complete foreign recipient address and city.':'Complete recipient address, city and 6-digit PIN.');
  if(!isExport&&!/^[0-9]{2}$/.test(buyerState))throw Error('Enter recipient state code.');
  if(sellerGstin.slice(0,2)!==sellerState)throw Error('Supplier GSTIN state prefix does not match supplier state code.');
  if(!isExport&&buyerGstin.slice(0,2)!==buyerState)throw Error('Recipient GSTIN state prefix does not match recipient state code.');
@@ -41,7 +41,9 @@ function build(){
  let cgst=0,sgst=0,igst=0,cessAllocated=0;
  const items=rows.map((x,i)=>{
   const grossLine=round(x.qty*x.rate),lineDiscount=round(gross?discount*grossLine/gross:0),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100);
-  const lineC=(!isExport&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC,lineI=(!isExport&&(!intra||specialIgst))?tax:0;
+  const lineC=(!isExport&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC;
+  // EXPWP is zero-rated export with IGST payment; EXPWOP carries no IGST.
+  const lineI=isExport?(supply==='EXPWP'?tax:0):((!intra||specialIgst)?tax:0);
   const weight=gross>0?grossLine/gross:1/rows.length;
   const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight);
   cessAllocated=round(cessAllocated+lineCess);
@@ -52,7 +54,7 @@ function build(){
  });
  cgst=round(cgst);sgst=round(sgst);igst=round(igst);
  const taxable=round(gross-discount),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other);
- const payload={Version:version,TranDtls:{TaxSch:'GST',SupTyp:supply,RegRev:val('einvoiceReverseCharge')||'N',IgstOnIntra:specialIgst?'Y':'N'},DocDtls:{Typ:docType,No:docNo,Dt:date},SellerDtls:{Gstin:sellerGstin,LglNm:val('seller').slice(0,100),TrdNm:val('seller').slice(0,100),Addr1:val('einvoiceSellerAddress').slice(0,100),Loc:val('einvoiceSellerLoc').slice(0,50),Pin:Number(val('einvoiceSellerPin')),Stcd:sellerState},BuyerDtls:{Gstin:isExport?'URP':buyerGstin,LglNm:val('buyer').slice(0,100),Pos:pos,Addr1:val('einvoiceBuyerAddress').slice(0,100),Loc:val('einvoiceBuyerLoc').slice(0,50),Pin:Number(val('einvoiceBuyerPin')),Stcd:isExport?'96':buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:discount,OthChrg:other,RndOffAmt:0,TotInvVal:total}};
+ const payload={Version:version,TranDtls:{TaxSch:'GST',SupTyp:supply,RegRev:val('einvoiceReverseCharge')||'N',IgstOnIntra:specialIgst?'Y':'N'},DocDtls:{Typ:docType,No:docNo,Dt:date},SellerDtls:{Gstin:sellerGstin,LglNm:val('seller').slice(0,100),TrdNm:val('seller').slice(0,100),Addr1:val('einvoiceSellerAddress').slice(0,100),Loc:val('einvoiceSellerLoc').slice(0,50),Pin:Number(val('einvoiceSellerPin')),Stcd:sellerState},BuyerDtls:{Gstin:isExport?'URP':buyerGstin,LglNm:val('buyer').slice(0,100),Pos:pos,Addr1:val('einvoiceBuyerAddress').slice(0,100),Loc:val('einvoiceBuyerLoc').slice(0,50),Pin:isExport?999999:Number(val('einvoiceBuyerPin')),Stcd:isExport?'96':buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:discount,OthChrg:other,RndOffAmt:0,TotInvVal:total}};
  if(isExport)payload.ExpDtls={ShipBNo:val('einvoiceShipBillNo'),ShipBDt:dateOut(val('einvoiceShipBillDate')),Port:val('einvoicePort').toUpperCase(),RefClm:val('einvoiceRefundClaim')||'N',ForCur:val('einvoiceCurrency').toUpperCase()||'INR',CntCode:val('einvoiceCountry').toUpperCase()||'IN'};
  const ewb={};
  if(val('einvoiceTransporterGstin'))ewb.TransId=val('einvoiceTransporterGstin').toUpperCase();

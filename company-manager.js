@@ -138,7 +138,8 @@
     section.querySelector('#companyMobileLookup').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCompanies();}});
     select.addEventListener('change',()=>{if(!select.value)return;activeId=select.value;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
     let editingCompanyId=null;
-    const companyForm=section.querySelector('#companyCreateForm');\n    window.FreeKaamLocations?.attach(section);
+    const companyForm=section.querySelector('#companyCreateForm');
+    window.FreeKaamLocations?.attach(section);
     const setCompanyForm=(company)=>{for(const name of ['name','mailingName','mobile','email','address','city','state','stateCode','pin','country','gstin','pan','financialYear','booksFrom'])companyForm.elements[name].value=company?.[name]??'';companyForm.elements.maintainAccounts.checked=company?.maintainAccounts!==false;companyForm.elements.inventory.checked=company?.inventory!==false;};
     section.querySelector('#companyNewToggle').addEventListener('click',()=>{if(!companyForm.hidden){companyForm.hidden=true;return;}editingCompanyId=null;companyForm.reset();companyForm.elements.country.value='India';companyForm.elements.booksFrom.value=new Date().toISOString().slice(0,10);companyForm.querySelector('h3').textContent='Create Company';companyForm.querySelector('[type="submit"]').textContent='Create and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
     section.querySelector('#companyEditToggle').addEventListener('click',()=>{const company=registry.companies.find(c=>c.id===activeId);if(!company)return;editingCompanyId=company.id;setCompanyForm(company);companyForm.querySelector('h3').textContent='Edit Company Profile';companyForm.querySelector('[type="submit"]').textContent='Save changes and open company';companyForm.hidden=false;companyForm.elements.name.focus();});

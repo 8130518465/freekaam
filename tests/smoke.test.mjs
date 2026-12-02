@@ -264,6 +264,6 @@ test('Company profiles can be edited and prefill empty sales invoice supplier de
   readFile(new URL('../company-manager.js',import.meta.url),'utf8'),
   readFile(new URL('../app.js',import.meta.url),'utf8')
  ]);
- for(const marker of ['companyEditToggle','Edit Company Profile','editingCompanyId','stateCode','city:String(v.city||\'\').trim()','stateCode,','Save changes and open company']) assert.ok(manager.includes(marker), 'missing company profile edit support: '+marker);
+ for(const marker of ['companyEditToggle','Edit Company Profile','editingCompanyId','stateCode','city:String(v.city||\'\').trim()','stateCode,','gstin.slice(0,2)!==stateCode','Save changes and open company']) assert.ok(manager.includes(marker), 'missing company profile edit support: '+marker);
  for(const marker of ["window.FreeKaamCompanies?.getCurrentCompany?.()","fill('seller',companyProfile.name)","fill('sellerGstin',companyProfile.gstin)","fill('einvoiceSellerAddress',companyProfile.address)","fill('einvoiceSellerLoc',companyProfile.city)","fill('einvoiceSellerState',companyProfile.stateCode)"]) assert.ok(app.includes(marker), 'missing invoice profile prefill: '+marker);
 });

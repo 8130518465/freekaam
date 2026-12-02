@@ -71,7 +71,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v15'));
+ assert.ok(sw.includes('freekaam-v16'));
 });
 
 

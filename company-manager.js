@@ -63,8 +63,11 @@
     const section = document.createElement('section');
     section.id='companyManager'; section.className='company-manager';
     section.innerHTML = `
-      <div class="company-topline"><div><p class="eyebrow">BUSINESS DATA WORKSPACE</p><h2>Company Selection</h2><p class="company-note">Each company keeps its own books, parties, stock, vouchers and reports on this device.</p></div><span class="company-local-tag">LOCAL · FREE</span></div>
-      <div class="company-controls"><label>Find companies by mobile<input id="companyMobileLookup" type="tel" inputmode="numeric" maxlength="15" placeholder="Enter registered mobile number"></label><button id="companyMobileFind" class="outline" type="button">Find my companies</button><label>Current company<select id="companySelect"></select></label><button id="companyNewToggle" class="outline" type="button">+ Create Company</button><button id="companyBackupAll" class="outline" type="button">Backup all companies</button><label class="outline company-restore">Restore all companies<input id="companyRestoreAll" type="file" accept="application/json,.json" hidden></label></div>
+      <div class="company-topline"><div><p class="eyebrow">WORKSPACE CONTROL CENTER</p><h2>Manage your businesses</h2><p class="company-note">Switch between business books without mixing invoices, vouchers, inventory or reports.</p></div><span class="company-local-tag">PRIVATE · ON THIS DEVICE</span></div>
+      <div class="company-dashboard">
+        <article class="company-tool-card company-search-card"><div class="company-card-heading"><span class="company-icon">⌕</span><div><h3>Find a company</h3><p>Look up business profiles linked to a mobile number</p></div></div><label class="company-field-label" for="companyMobileLookup">Registered mobile number</label><div class="company-search-row"><input id="companyMobileLookup" type="tel" inputmode="numeric" maxlength="15" placeholder="Enter mobile number"><button id="companyMobileFind" class="primary" type="button">Search companies</button></div><p class="company-helper">Searches only the company profiles saved in this browser. No OTP or online lookup.</p><div id="companySearchResult" class="company-search-result" aria-live="polite">Enter a mobile number to find matching businesses.</div></article>
+        <article class="company-tool-card company-current-card"><div class="company-card-heading"><span class="company-icon">▦</span><div><h3>Current workspace</h3><p>Choose which company's books you want to open</p></div></div><label class="company-field-label" for="companySelect">Active company</label><select id="companySelect" class="company-select"></select><div id="companyCurrentDetails" class="company-current-details"></div><div class="company-current-actions"><button id="companyNewToggle" class="outline" type="button">＋ Add company</button><button id="companyBackupAll" class="outline" type="button">↓ Backup all</button><label class="outline company-restore">↑ Restore backup<input id="companyRestoreAll" type="file" accept="application/json,.json" hidden></label></div></article>
+      </div>
       <form id="companyCreateForm" class="company-create" hidden>
         <h3>Create Company</h3>
         <div class="form-grid">
@@ -89,19 +92,32 @@
       <p id="companyStatus" class="company-note" aria-live="polite"></p>`;
     nav.parentNode.insertBefore(section, nav);
     const select = section.querySelector('#companySelect');
+    const renderCurrent = () => {
+      const company=registry.companies.find(c=>c.id===activeId);
+      const details=section.querySelector('#companyCurrentDetails');
+      if(!company){details.textContent='No active company selected.';return;}
+      details.innerHTML='<div class="company-current-name">'+esc(company.name)+'</div><div class="company-meta-grid"><span><small>FINANCIAL YEAR</small><b>'+esc(company.financialYear||'—')+'</b></span><span><small>MOBILE</small><b>'+esc(company.mobile||'Not added')+'</b></span><span><small>GSTIN</small><b>'+esc(company.gstin||'Not registered')+'</b></span><span><small>BOOKS FROM</small><b>'+esc(company.booksFrom||'—')+'</b></span></div>';
+    };
     const refresh = (mobileFilter='') => {
       const digits=String(mobileFilter||'').replace(/\D/g,'');
       const matches=digits?registry.companies.filter(c=>String(c.mobile||'').replace(/\D/g,'')===digits):registry.companies;
-      select.innerHTML = matches.length ? matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('') : '<option value="">No company found for this mobile number</option>';
-      if(matches.some(c=>c.id===activeId)) select.value=activeId;
-      else if(matches.length===1) select.value=matches[0].id;
-      section.querySelector('#companyStatus').textContent=digits
-        ? matches.length+' company profile(s) match this mobile number on this device. Select a company to open it.'
-        : registry.companies.length+' company profile(s) on this device.';
+      select.innerHTML=registry.companies.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')||'<option value="">No companies created yet</option>';
+      if(registry.companies.some(c=>c.id===activeId))select.value=activeId;
+      const result=section.querySelector('#companySearchResult');
+      if(digits){
+        result.classList.toggle('is-empty',!matches.length);
+        result.innerHTML=matches.length?'<b>'+matches.length+' matching business'+(matches.length===1?'':'es')+'</b><div class="company-match-list">'+matches.map(c=>'<button type="button" class="company-match" data-company-open="'+esc(c.id)+'"><span><b>'+esc(c.name)+'</b><small>'+esc(c.mobile||'')+'</small></span><span>Open →</span></button>').join('')+'</div>':'<b>No matching company found</b><span>Check the number or create a new company profile.</span>';
+      }else{
+        result.classList.remove('is-empty');
+        result.textContent=registry.companies.length+' business profile(s) saved on this device. Enter a mobile number to search.';
+      }
+      section.querySelector('#companyStatus').textContent=registry.companies.length+' company profile(s) available on this device.';
+      renderCurrent();
     };
     refresh();
     const findCompanies=()=>refresh(section.querySelector('#companyMobileLookup').value);
     section.querySelector('#companyMobileFind').addEventListener('click',findCompanies);
+    section.querySelector('#companySearchResult').addEventListener('click',event=>{const button=event.target.closest('[data-company-open]');if(!button)return;activeId=button.dataset.companyOpen;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
     section.querySelector('#companyMobileLookup').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCompanies();}});
     select.addEventListener('change',()=>{if(!select.value)return;activeId=select.value;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
     section.querySelector('#companyNewToggle').addEventListener('click',()=>{const f=section.querySelector('#companyCreateForm');f.hidden=!f.hidden;if(!f.hidden){f.elements.booksFrom.value=new Date().toISOString().slice(0,10);f.elements.name.focus();}});

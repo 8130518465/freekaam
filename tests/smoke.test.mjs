@@ -217,6 +217,7 @@ test('Sales invoice supports item-level discounts before GST and exports them se
   readFile(new URL('../einvoice.js',import.meta.url),'utf8')
  ]);
  assert.ok(app.includes('data-line-field="discount"'));
+ assert.ok(app.includes('function renderInvoiceLinesSummary()'));
  assert.ok(app.includes('taxable=invoiceRound(gross-itemDiscount)'));
  assert.ok(app.includes('Item-level discounts: −'));
  assert.ok(einvoice.includes("discount:Number(g('discount'))||0"));

@@ -123,3 +123,11 @@ test('Photo bill entry has editable structured rows, Hindi OCR and item group hi
  assert.ok(html.includes('eng+hin')); for(const marker of ['scannedPurchaseRows','groupId','subGroupId','groups:Array.isArray(x.groups)','Photo bill purchase']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(!html.includes('Purchase items — edit this JSON'));
 });
+
+test('e-Invoice provides B2B INV-01 export, signed IRP response import and clear manual-reporting limits', async () => {
+ const [html,js,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
+ for(const marker of ['einvoiceSellerAddress','einvoiceBuyerGstin','exportEInvoiceJson','importEInvoiceResponse','einvoiceResponseFile','einvoiceResult']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['hsn:String(line.hsn','einvoiceSellerState','einvoiceBuyerState']) assert.ok(js.includes(marker),`missing ${marker}`);
+ for(const marker of ["Version:'1.1'","SupTyp:'B2B'","Typ:'INV'","SignedQRCode","IRN must be a 64-character hexadecimal value","beforeprint"]) assert.ok(mod.includes(marker),`missing ${marker}`);
+ assert.ok(sw.includes('freekaam-v20'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
+});

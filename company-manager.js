@@ -90,8 +90,8 @@
     nav.parentNode.insertBefore(section, nav);
     const select = section.querySelector('#companySelect');
     const refresh = (mobileFilter='') => {
-      const digits=String(mobileFilter||'').replace(/\\D/g,'');
-      const matches=digits?registry.companies.filter(c=>String(c.mobile||'').replace(/\\D/g,'')===digits):registry.companies;
+      const digits=String(mobileFilter||'').replace(/\D/g,'');
+      const matches=digits?registry.companies.filter(c=>String(c.mobile||'').replace(/\D/g,'')===digits):registry.companies;
       select.innerHTML = matches.length ? matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('') : '<option value="">No company found for this mobile number</option>';
       if(matches.some(c=>c.id===activeId)) select.value=activeId;
       else if(matches.length===1) select.value=matches[0].id;

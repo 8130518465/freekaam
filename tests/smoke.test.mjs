@@ -85,14 +85,14 @@ test('Monthly accounting report exposes sales, purchase, expense, receipts and p
 test('Company manager provides isolated local company profiles and removable storage namespace', async () => {
  const [html,manager]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8')]);
  assert.ok(html.includes('company-manager.js'));
- for(const marker of ['Create Company','Company Selection','financialYear','booksFrom','gstin','maintainAccounts','inventory','freekaam-all-companies-backup','freekaam.company.']) assert.ok(manager.includes(marker),`missing ${marker}`);
+ for(const marker of ['Create Company','Manage your businesses','financialYear','booksFrom','gstin','maintainAccounts','inventory','freekaam-all-companies-backup','freekaam.company.']) assert.ok(manager.includes(marker),`missing ${marker}`);
  assert.ok(manager.includes('Storage.prototype.getItem'));
  assert.ok(manager.includes('Storage.prototype.setItem'));
  assert.ok(manager.includes('freekaam.companyRegistry.v1'));
 });
 test('Company profiles can be found by the same local mobile number without cloud login', async () => {
  const manager=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
- for(const marker of ['companyMobileLookup','companyMobileFind','replace(/\\D/g','matches.length','Select a company to open it','freekaam.companyRegistry.v1']) assert.ok(manager.includes(marker),`missing ${marker}`);
+ for(const marker of ['companyMobileLookup','companyMobileFind','replace(/\\D/g','matches.length','companySearchResult','data-company-open','companyCurrentDetails','freekaam.companyRegistry.v1']) assert.ok(manager.includes(marker),`missing ${marker}`);
 });
 test('README documents multi-company storage, mobile lookup limits and safe backup expectations', async () => {
  const readme=await readFile(new URL('../README.md',import.meta.url),'utf8');

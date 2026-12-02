@@ -29,7 +29,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 ### Multiple companies on one device
 - Create and switch between multiple local company profiles.
 - Company-specific storage namespaces keep each company's books separate in the same browser profile.
-- Company profile fields include business name, contact details, address, GSTIN, PAN, financial year and books beginning date.
+- Company profile fields include business name, contact details, address, city, state and state code, PIN, GSTIN, PAN, financial year and books beginning date. Profiles can be edited, and an active company's supplier details prefill blank invoice/e-Invoice seller fields.
 - Find company profiles by their stored mobile number on the same device. This is a local lookup convenience, **not** identity verification, OTP login or account recovery.
 - Export and restore an all-company JSON backup.
 

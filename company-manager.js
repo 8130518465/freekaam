@@ -81,7 +81,7 @@
       <div class="company-topline"><div><p class="eyebrow">WORKSPACE CONTROL CENTER</p><h2>Manage your businesses</h2><p class="company-note">Switch between business books without mixing invoices, vouchers, inventory or reports.</p></div><span class="company-local-tag">PRIVATE · ON THIS DEVICE</span></div>
       <div class="company-dashboard">
         <article class="company-tool-card company-search-card"><div class="company-card-heading"><span class="company-icon">⌕</span><div><h3>Find a company</h3><p>Look up business profiles linked to a mobile number</p></div></div><label class="company-field-label" for="companyMobileLookup">Registered mobile number</label><div class="company-search-row"><input id="companyMobileLookup" type="tel" inputmode="numeric" maxlength="15" placeholder="Enter mobile number"><button id="companyMobileFind" class="primary" type="button">Search companies</button></div><p class="company-helper">Searches only the company profiles saved in this browser. No OTP or online lookup.</p><div id="companySearchResult" class="company-search-result" aria-live="polite">Enter a mobile number to find matching businesses.</div></article>
-        <article class="company-tool-card company-current-card"><div class="company-card-heading"><span class="company-icon">▦</span><div><h3>Current workspace</h3><p>Choose which company's books you want to open</p></div></div><label class="company-field-label" for="companySelect">Active company</label><select id="companySelect" class="company-select"></select><div id="companyCurrentDetails" class="company-current-details"></div><div class="company-current-actions"><button id="companyNewToggle" class="outline" type="button">＋ Add company</button><button id="companyBackupAll" class="outline" type="button">↓ Backup all</button><label class="outline company-restore">↑ Restore backup<input id="companyRestoreAll" type="file" accept="application/json,.json" hidden></label></div></article>
+        <article class="company-tool-card company-current-card"><div class="company-card-heading"><span class="company-icon">▦</span><div><h3>Current workspace</h3><p>Choose which company's books you want to open</p></div></div><label class="company-field-label" for="companySelect">Active company</label><select id="companySelect" class="company-select"></select><div id="companyCurrentDetails" class="company-current-details"></div><div class="company-current-actions"><button id="companyEditToggle" class="outline" type="button">Edit current company</button><button id="companyNewToggle" class="outline" type="button">＋ Add company</button><button id="companyBackupAll" class="outline" type="button">↓ Backup all</button><label class="outline company-restore">↑ Restore backup<input id="companyRestoreAll" type="file" accept="application/json,.json" hidden></label></div></article>
       </div>
       <form id="companyCreateForm" class="company-create" hidden>
         <h3>Create Company</h3>
@@ -91,8 +91,10 @@
           <label>Mobile number<input name="mobile" maxlength="15" inputmode="tel" placeholder="Optional"></label>
           <label>Email<input name="email" maxlength="120" type="email"></label>
           <label class="wide">Address<textarea name="address" maxlength="500" rows="2"></textarea></label>
+          <label>City / town<input name="city" maxlength="80" placeholder="Ghaziabad"></label>
           <label>State<input name="state" maxlength="80" placeholder="Uttar Pradesh"></label>
-          <label>PIN code<input name="pin" maxlength="10" inputmode="numeric"></label>
+          <label>State code<input name="stateCode" maxlength="2" inputmode="numeric" placeholder="09"></label>
+          <label>PIN code<input name="pin" maxlength="6" inputmode="numeric" placeholder="6-digit PIN"></label>
           <label>Country<input name="country" maxlength="60" value="India"></label>
           <label>GSTIN (optional)<input name="gstin" maxlength="15"></label>
           <label>PAN (optional)<input name="pan" maxlength="10"></label>
@@ -111,7 +113,7 @@
       const company=registry.companies.find(c=>c.id===activeId);
       const details=section.querySelector('#companyCurrentDetails');
       if(!company){details.textContent='No active company selected.';return;}
-      details.innerHTML='<div class="company-current-name">'+esc(company.name)+'</div><div class="company-meta-grid"><span><small>FINANCIAL YEAR</small><b>'+esc(company.financialYear||'—')+'</b></span><span><small>MOBILE</small><b>'+esc(company.mobile||'Not added')+'</b></span><span><small>GSTIN</small><b>'+esc(company.gstin||'Not registered')+'</b></span><span><small>BOOKS FROM</small><b>'+esc(company.booksFrom||'—')+'</b></span></div>';
+      details.innerHTML='<div class="company-current-name">'+esc(company.name)+'</div><div class="company-meta-grid"><span><small>FINANCIAL YEAR</small><b>'+esc(company.financialYear||'—')+'</b></span><span><small>MOBILE</small><b>'+esc(company.mobile||'Not added')+'</b></span><span><small>GSTIN</small><b>'+esc(company.gstin||'Not registered')+'</b></span><span><small>LOCATION</small><b>'+esc([company.city,company.state,company.pin].filter(Boolean).join(', ')||'Not added')+'</b></span><span><small>BOOKS FROM</small><b>'+esc(company.booksFrom||'—')+'</b></span></div>'
     };
     const refresh = (mobileFilter='') => {
       const digits=String(mobileFilter||'').replace(/\D/g,'');
@@ -135,15 +137,28 @@
     section.querySelector('#companySearchResult').addEventListener('click',event=>{const button=event.target.closest('[data-company-open]');if(!button)return;activeId=button.dataset.companyOpen;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
     section.querySelector('#companyMobileLookup').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCompanies();}});
     select.addEventListener('change',()=>{if(!select.value)return;activeId=select.value;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
-    section.querySelector('#companyNewToggle').addEventListener('click',()=>{const f=section.querySelector('#companyCreateForm');f.hidden=!f.hidden;if(!f.hidden){f.elements.booksFrom.value=new Date().toISOString().slice(0,10);f.elements.name.focus();}});
-    section.querySelector('#companyCancel').addEventListener('click',()=>section.querySelector('#companyCreateForm').hidden=true);
-    section.querySelector('#companyCreateForm').addEventListener('submit',event=>{
+    let editingCompanyId=null;
+    const companyForm=section.querySelector('#companyCreateForm');
+    const setCompanyForm=(company)=>{for(const name of ['name','mailingName','mobile','email','address','city','state','stateCode','pin','country','gstin','pan','financialYear','booksFrom'])companyForm.elements[name].value=company?.[name]??'';companyForm.elements.maintainAccounts.checked=company?.maintainAccounts!==false;companyForm.elements.inventory.checked=company?.inventory!==false;};
+    section.querySelector('#companyNewToggle').addEventListener('click',()=>{if(!companyForm.hidden){companyForm.hidden=true;return;}editingCompanyId=null;companyForm.reset();companyForm.elements.country.value='India';companyForm.elements.booksFrom.value=new Date().toISOString().slice(0,10);companyForm.querySelector('h3').textContent='Create Company';companyForm.querySelector('[type="submit"]').textContent='Create and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
+    section.querySelector('#companyEditToggle').addEventListener('click',()=>{const company=registry.companies.find(c=>c.id===activeId);if(!company)return;editingCompanyId=company.id;setCompanyForm(company);companyForm.querySelector('h3').textContent='Edit Company Profile';companyForm.querySelector('[type="submit"]').textContent='Save changes and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
+    section.querySelector('#companyCancel').addEventListener('click',()=>{companyForm.hidden=true;editingCompanyId=null;});
+    companyForm.addEventListener('submit',event=>{
       event.preventDefault(); const f=event.currentTarget, v=Object.fromEntries(new FormData(f).entries());
       const name=String(v.name||'').trim(); if(!name)return;
       const mobile=String(v.mobile||'').replace(/\D/g,'');
+      const gstin=String(v.gstin||'').trim().toUpperCase(),pan=String(v.pan||'').trim().toUpperCase(),stateCode=String(v.stateCode||'').trim(),pin=String(v.pin||'').trim();
+      if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin)){alert('GSTIN must contain 15 letters/numbers.');return;}
+      if(pan&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){alert('Enter a valid 10-character PAN.');return;}
+      if(stateCode&&!/^[0-9]{2}$/.test(stateCode)){alert('State code must contain two digits.');return;}
+      if(gstin&&stateCode&&gstin.slice(0,2)!==stateCode){alert('GSTIN first two digits must match the supplier state code.');return;}
+      if(pin&&!/^[0-9]{6}$/.test(pin)){alert('PIN code must contain six digits.');return;}
       // One owner/mobile number may manage multiple companies on this same device.
-      const company={id:makeId(),name,mailingName:String(v.mailingName||name).trim(),mobile,email:String(v.email||'').trim(),address:String(v.address||'').trim(),state:String(v.state||'').trim(),pin:String(v.pin||'').trim(),country:String(v.country||'India').trim(),gstin:String(v.gstin||'').trim().toUpperCase(),pan:String(v.pan||'').trim().toUpperCase(),financialYear:String(v.financialYear||'2026-27'),booksFrom:String(v.booksFrom||''),maintainAccounts:f.elements.maintainAccounts.checked,inventory:f.elements.inventory.checked,createdAt:new Date().toISOString()};
-      registry.companies.push(company); saveRegistry(); activeId=company.id; rawSet.call(localStorage,ACTIVE_KEY,activeId); location.reload();
+      const old=editingCompanyId?registry.companies.find(c=>c.id===editingCompanyId):null;
+      if(editingCompanyId&&!old){alert('Company profile no longer exists. Refresh and try again.');return;}
+      const company={...(old||{}),id:old?.id||makeId(),name,mailingName:String(v.mailingName||name).trim(),mobile,email:String(v.email||'').trim(),address:String(v.address||'').trim(),city:String(v.city||'').trim(),state:String(v.state||'').trim(),stateCode,pin,country:String(v.country||'India').trim(),gstin,pan,financialYear:String(v.financialYear||'2026-27'),booksFrom:String(v.booksFrom||''),maintainAccounts:f.elements.maintainAccounts.checked,inventory:f.elements.inventory.checked,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+      if(old){const index=registry.companies.findIndex(c=>c.id===old.id);registry.companies[index]=company;}else registry.companies.push(company);
+      saveRegistry(); activeId=company.id; rawSet.call(localStorage,ACTIVE_KEY,activeId); location.reload();
     });
     section.querySelector('#companyBackupAll').addEventListener('click',()=>{try{backupAll();}catch(error){alert('Backup failed: '+error.message);}});
     section.querySelector('#companyRestoreAll').addEventListener('change',async event=>{

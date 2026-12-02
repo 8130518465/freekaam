@@ -14,12 +14,18 @@ function renderInvoiceLines(){
 }
 function invoice(){
  const supply=$('einvoiceSupplyType')?.value||'B2B';
- const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPA','SEZWPNA'].includes(supply);
+ const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPNA','SEZWPA'].includes(supply);
  const zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply);
  const intra=$('invoiceSupplyType').value==='intra',specialIgst=$('einvoiceIgstOnIntra')?.value==='Y';
- const rows=invoiceLines.map(line=>{const taxable=invoiceRound(line.qty*line.rate),rawGst=invoiceRound(taxable*line.gstRate/100),gst=zeroRated&&!zeroRatedWithPayment?0:rawGst;return {...line,taxable,gst,total:taxable+gst};});
- const taxable=invoiceRound(rows.reduce((n,x)=>n+x.taxable,0)),gst=invoiceRound(rows.reduce((n,x)=>n+x.gst,0));
- const cgst=!zeroRated&&intra&&!specialIgst?invoiceRound(gst/2):0,sgst=cgst,igst=invoiceRound(gst-cgst-sgst);
+ const rows=invoiceLines.map(line=>{
+  const taxable=invoiceRound(line.qty*line.rate),rawGst=invoiceRound(taxable*line.gstRate/100);
+  const cgst=!zeroRated&&intra&&!specialIgst?invoiceRound(rawGst/2):0,sgst=cgst;
+  const igst=zeroRated?(zeroRatedWithPayment?rawGst:0):((!intra||specialIgst)?rawGst:0);
+  return {...line,taxable,cgst,sgst,igst,gst:cgst+sgst+igst,total:taxable+cgst+sgst+igst};
+ });
+ const taxable=invoiceRound(rows.reduce((n,x)=>n+x.taxable,0));
+ const cgst=invoiceRound(rows.reduce((n,x)=>n+x.cgst,0)),sgst=invoiceRound(rows.reduce((n,x)=>n+x.sgst,0)),igst=invoiceRound(rows.reduce((n,x)=>n+x.igst,0));
+ const gst=invoiceRound(cgst+sgst+igst);
  const discount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0);
  const total=invoiceRound(taxable+gst+other+cess-discount);
  const taxRows=(cgst||sgst)?'<p class="sum">CGST: '+money(cgst)+'</p><p class="sum">SGST: '+money(sgst)+'</p>':igst?'<p class="sum">IGST: '+money(igst)+'</p>':zeroRated?'<p class="sum">Tax: Nil — zero-rated without payment</p>':'<p class="sum">GST: '+money(gst)+'</p>';

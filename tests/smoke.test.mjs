@@ -333,3 +333,9 @@ test('Sales invoice save rolls back stock, accounting, cashbook and issued numbe
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
  for(const marker of ['const beforeSale=new Map([','Automatic rollback also failed: ','Stock, Accounting, Cashbook and invoice-number data were rolled back.']) assert.ok(app.includes(marker),`missing sales rollback safeguard: ${marker}`);
 });
+
+
+test('Manual stock purchases use weighted-average cost and roll back stock/cashbook on save failure', async () => {
+ const js=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ for(const marker of ['(oldQty*oldCost+qty*cost)/newQty','Automatic rollback also failed:','Previous stock and cashbook data were restored where possible.']) assert.ok(js.includes(marker),`missing purchase costing safeguard: ${marker}`);
+});

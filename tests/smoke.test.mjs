@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v17'));
+ assert.ok(sw.includes('freekaam-v18'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -48,12 +48,12 @@ test('Invoice draft backup export and import controls are available and schema-v
 test('Product costing calculator supports landed costs, wastage and unit conversions', async () => {
  const [html,js,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../costing.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['Product Costing','costQty','costFreight','costLoading','costWaste','costTargetUnit']) assert.ok(html.includes(marker),`missing ${marker}`);
- for(const marker of ['mass','volume','length','freight','waste','costPerUnit']) assert.ok(js.includes(marker),`missing ${marker}`);
+ for(const marker of ['mass','volume','length','freight','waste','costPerUnit','costSellingPrice','costMargin','costUnitProfit']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(sw.includes('./costing.js'));
 });
 test('Offline accounting vouchers, GST working, 2B and TDS reconciliation are available', async () => {
  const [html,js,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
- for(const marker of ['Accounting Vouchers','Contra','Journal','TDS Receivable','gstBuild','twoBFile','tdsFile','accBackup']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['Accounting Vouchers','Contra','Bank Deposit','Debit Note','Credit Note','Journal','TDS Receivable','gstBuild','twoBFile','tdsFile','accBackup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.accounting.v1','localStorage.setItem','GSTR-2B','TDS','freekaam-accounting-backup']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(sw.includes('./accounting.js'));
  assert.ok(!js.includes('fetch('));
@@ -63,12 +63,12 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v17'));
+ assert.ok(sw.includes('freekaam-v18'));
 });
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
  for(const marker of ['journalLines','journalAddLine','journalSave','ledgerReportSelect','ledgerReportRows','statementProfit','statementPosition']) assert.ok(html.includes(marker),`missing ${marker}`);
- for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
+ for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','profitLossRows','balanceSheetRows','Bank Deposit','Debit Note','Credit Note','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
 test('Accounting opening balances and audit history are stored and included in backup flows', async () => {
  const [html,js,app]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);

@@ -115,6 +115,7 @@ $('recordInvoiceSale')?.addEventListener('click',()=>{
  if(cogs>0){posting.push({account:'Cost of Goods Sold',debit:invoiceRound(cogs),credit:0},{account:'Inventory',debit:0,credit:invoiceRound(cogs)});}
  const debit=invoiceRound(posting.reduce((n,x)=>n+x.debit,0)),credit=invoiceRound(posting.reduce((n,x)=>n+x.credit,0));if(Math.abs(debit-credit)>0.01)return alert('Accounting posting does not balance ('+money(debit)+' vs '+money(credit)+'). Sale was not recorded.');
  if(!confirm('Record invoice '+number+' for '+money(total)+'? This will create a Sales voucher, post GST, calculate COGS for linked stock items and deduct stock.'))return;
+ const beforeSale=new Map([['freekaam.operations.v1',localStorage.getItem('freekaam.operations.v1')],['freekaam.accounting.v1',localStorage.getItem('freekaam.accounting.v1')],[ledgerKey,localStorage.getItem(ledgerKey)],[issuedInvoiceKey,localStorage.getItem(issuedInvoiceKey)]]);
  try{
   for(const [id,qty] of demand){const item=ops.stock.find(v=>v.id===id);item.qty=Number((Number(item.qty)-qty).toFixed(3));item.updatedAt=new Date().toISOString();}
   accountRows.push({id:globalThis.crypto?.randomUUID?.()||'sales-'+Date.now(),date,voucherType:'Sales',voucherNo:number,party,gstin,description:'Sales invoice · '+computed.length+' lines',taxable,rate:taxable?Number((gst/taxable*100).toFixed(3)):0,gst,igst,cgst,sgst,cess,invoiceDiscount,other,itcEligible:false,total,debit,credit,lines:posting,createdAt:new Date().toISOString()});
@@ -124,7 +125,11 @@ $('recordInvoiceSale')?.addEventListener('click',()=>{
   issued.push(number);localStorage.setItem(issuedInvoiceKey,JSON.stringify(issued.slice(-3000)));
   renderOps();renderLedger();refreshInvoiceStockOptions();window.FreeKaamAccounting?.refresh?.();
   alert('Sale recorded in cashbook and Accounting. GST and COGS postings saved; linked stock quantities deducted.');
- }catch(error){alert('Sale save failed: '+error.message+'. Check stock, cashbook and Accounting before retrying to avoid duplicate posting.');}
+ }catch(error){
+  let rollbackError=null;
+  for(const [storageKey,previousValue] of beforeSale){try{if(previousValue===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,previousValue);}catch(restoreError){rollbackError=restoreError;}}
+  alert('Sale save failed: '+error.message+'. '+(rollbackError?'Automatic rollback also failed: '+rollbackError.message+'. Stop entering invoices and export/inspect a backup immediately.':'Stock, Accounting, Cashbook and invoice-number data were rolled back. You can safely review and retry.'));
+ }
 });
 refreshInvoiceStockOptions();
 

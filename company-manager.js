@@ -6,7 +6,7 @@
     'freekaam.invoiceDrafts.v1','freekaam.cashbook.v1','freekaam.operations.v1',
     'freekaam.issuedInvoices.v1','freekaam.purchaseInvoices.v1','freekaam.accounting.v1',
     'freekaam.gstr2b.v1','freekaam.tdsImport.v1','freekaam.parties.v1',
-    'freekaam.ledgers.v1','freekaam.audit.v1'
+    'freekaam.ledgers.v1','freekaam.audit.v1','freekaam.einvoice.responses.v2'
   ];
   const rawGet = Storage.prototype.getItem;
   const rawSet = Storage.prototype.setItem;
@@ -34,6 +34,16 @@
     if (!registry.companies.length) registry.companies.push({id:activeId,name:'My Business',mailingName:'My Business',country:'India',financialYear:'2026-27',booksFrom:new Date().toISOString().slice(0,10),maintainAccounts:true,inventory:true,createdAt:new Date().toISOString()});
     rawSet.call(localStorage, ACTIVE_KEY, activeId);
     rawSet.call(localStorage, REGISTRY_KEY, JSON.stringify(registry));
+  }
+  // Move legacy unscoped records into the currently active company once.
+  // This also preserves older e-Invoice IRP response history when upgrading.
+  for (const key of DATA_KEYS) {
+    const companyKey = 'freekaam.company.' + activeId + '.' + key;
+    const legacy = rawGet.call(localStorage, key);
+    if (rawGet.call(localStorage, companyKey) === null && legacy !== null) {
+      rawSet.call(localStorage, companyKey, legacy);
+      rawRemove.call(localStorage, key);
+    }
   }
   const scoped = key => DATA_KEYS.includes(String(key)) ? 'freekaam.company.' + activeId + '.' + key : key;
   Storage.prototype.getItem = function(key) { return rawGet.call(this, scoped(key)); };

@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+// GST INV-01 Schema 1.2 supply codes are selected for document dates from 01-01-2027.
 const $=id=>document.getElementById(id), clean=v=>String(v??'').trim(), round=v=>Math.round((Number(v)||0)*100)/100;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storeKey='freekaam.einvoice.responses.v2';

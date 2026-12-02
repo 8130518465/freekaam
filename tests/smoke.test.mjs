@@ -146,3 +146,17 @@ test('e-Invoice item totals reconcile to the exact tax components reported to IR
  assert.ok(mod.includes('const itemTax=round(lineC+lineS+lineI)'));
  assert.ok(mod.includes('TotItemVal:round(ass+itemTax+lineCess)'));
 });
+
+test('e-Invoice export with payment includes IGST; export without payment excludes it', async () => {
+ const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
+ assert.ok(mod.includes("const lineI=isExport?(supply==='EXPWP'?tax:0):((!intra||specialIgst)?tax:0)"));
+ assert.ok(mod.includes("Pin:isExport?999999:Number(val('einvoiceBuyerPin'))"));
+ assert.ok(mod.includes("(!isExport&&!/^[0-9]{6}$/.test(val('einvoiceBuyerPin')))"));
+});
+
+test('e-Invoice invoice-level discount is deducted once, not duplicated across item discounts', async () => {
+ const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
+ assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),ass=grossLine,tax=round(ass*x.gst/100)'));
+ assert.ok(mod.includes('TotAmt:grossLine,Discount:0,AssAmt:ass'));
+ assert.ok(mod.includes('const taxable=gross,cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount)'));
+});

@@ -80,3 +80,11 @@ test('Accounting supports balanced multi-line journals, account ledgers and prov
  for(const marker of ['journalLines','journalAddLine','journalSave','ledgerReportSelect','ledgerReportRows','statementProfit','statementPosition']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+
+
+test('Accounting opening balances and audit history are stored and included in backup flows', async () => {
+ const [html,js,app]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
+ for(const marker of ['partyOpeningSide','ledgerOpening','ledgerOpeningSide']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['freekaam.audit.v1','const audit=','openingSide','legacy voucher(s)','audit:read(auditKey)']) assert.ok(js.includes(marker),`missing ${marker}`);
+ assert.ok(app.includes('freekaam.audit.v1'));
+});

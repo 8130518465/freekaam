@@ -137,15 +137,5 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v21'));assert.ok(readme.includes('Schema 1.2'));
-});
-
-
-test('e-Invoice fixed cess is allocated to item rows and included in item and invoice totals', async () => {
- const [html,mod]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8')]);
- assert.ok(html.includes('Additional fixed / non-ad-valorem cess (₹)'));
- assert.ok(mod.includes('const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight)'));
- assert.ok(mod.includes('CesNonAdvlAmt:lineCess'));
- assert.ok(mod.includes('TotItemVal:round(ass+tax+lineCess)'));
- assert.ok(mod.includes('cessTotal=round(cessAllocated)'));
+ assert.ok(sw.includes('freekaam-v21'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });

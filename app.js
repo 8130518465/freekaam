@@ -15,6 +15,7 @@ function renderInvoiceLines(){
  invoice();
 }
 function invoice(){
+ syncBuyerLocation();
  const supply=$('einvoiceSupplyType')?.value||'B2B';
  const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPNA','SEZWPA'].includes(supply);
  const zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply);
@@ -42,7 +43,7 @@ $('invoiceLineList')?.addEventListener('click',event=>{const button=event.target
 ['seller','sellerGstin','buyer','buyerCity','buyerState','buyerPin','invoiceNo','invoiceDate','place','invoiceSupplyType','documentType','einvoiceSupplyType','einvoiceIgstOnIntra','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess'].forEach(id=>$(id).addEventListener('input',invoice));
 $('convertQuote')?.addEventListener('click',()=>{if($('documentType').value!=='quotation')return alert('Select Quotation / Estimate first.');$('documentType').value='invoice';const n=$('invoiceNo').value.trim();$('invoiceNo').value=n.replace(/^(QT|QUO|EST)[-\\s]*/i,'INV-')||'INV-'+new Date().getFullYear()+'-001';invoice();alert('Converted to Tax Invoice. Verify GSTIN, place of supply, invoice number and tax details before issuing.');});
 function syncBuyerLocation(){
- const city=$('buyerCity')?.value.trim()||'',state=$('buyerState')?.value.trim()||'',pin=($('buyerPin')?.value||'').replace(/\\D/g,'').slice(0,6);
+ const city=$('buyerCity')?.value.trim()||'',state=$('buyerState')?.value.trim()||'',pin=($('buyerPin')?.value||'').replace(/\D/g,'').slice(0,6);
  const code=window.FreeKaamLocations?.codeFor(state)||'';
  if($('einvoiceBuyerLoc'))$('einvoiceBuyerLoc').value=city;
  if($('einvoiceBuyerPin'))$('einvoiceBuyerPin').value=pin;
@@ -54,7 +55,7 @@ function syncBuyerLocation(){
 ['buyerCity','buyerState','buyerPin'].forEach(id=>$(id)?.addEventListener('change',syncBuyerLocation));
 window.FreeKaamLocations?.attach(document);
 const invoiceDraftKey='freekaam.invoiceDrafts.v1';
-const invoiceFieldIds=['documentType','seller','sellerGstin','buyer','invoiceNo','invoiceDate','place','invoiceSupplyType','einvoiceSellerAddress','einvoiceSellerLoc','einvoiceSellerPin','einvoiceSellerState','einvoiceBuyerGstin','einvoiceBuyerAddress','einvoiceBuyerLoc','einvoiceBuyerPin','einvoiceBuyerState','einvoiceSupplyType','einvoiceDocType','einvoiceReverseCharge','einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess','einvoiceShipBillNo','einvoiceShipBillDate','einvoicePort','einvoiceCurrency','einvoiceCountry','einvoiceRefundClaim','einvoiceTransporterGstin','einvoiceTransporterName','einvoiceDistance','einvoiceTransportDocNo','einvoiceTransportDocDate','einvoiceTransportMode','einvoiceVehicleNo','einvoiceVehicleType'];
+const invoiceFieldIds=['documentType','seller','sellerGstin','buyer','buyerCity','buyerState','buyerPin','invoiceNo','invoiceDate','place','invoiceSupplyType','einvoiceSellerAddress','einvoiceSellerLoc','einvoiceSellerPin','einvoiceSellerState','einvoiceBuyerGstin','einvoiceBuyerAddress','einvoiceBuyerLoc','einvoiceBuyerPin','einvoiceBuyerState','einvoiceSupplyType','einvoiceDocType','einvoiceReverseCharge','einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess','einvoiceShipBillNo','einvoiceShipBillDate','einvoicePort','einvoiceCurrency','einvoiceCountry','einvoiceRefundClaim','einvoiceTransporterGstin','einvoiceTransporterName','einvoiceDistance','einvoiceTransportDocNo','einvoiceTransportDocDate','einvoiceTransportMode','einvoiceVehicleNo','einvoiceVehicleType'];
 function readInvoiceDrafts(){try{const value=JSON.parse(localStorage.getItem(invoiceDraftKey)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.id==='string'&&x.fields&&typeof x.fields==='object'):[]}catch{return[]}}
 function writeInvoiceDrafts(items){localStorage.setItem(invoiceDraftKey,JSON.stringify(items));}
 function refreshInvoiceDrafts(selected=''){const select=$('savedInvoiceSelect');if(!select)return;const drafts=readInvoiceDrafts();select.replaceChildren(new Option('Select a saved invoice',''));drafts.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).forEach(d=>select.add(new Option([d.fields.invoiceNo||'Untitled invoice',d.fields.buyer||'No customer'].join(' · '),d.id)));if(selected)select.value=selected;}

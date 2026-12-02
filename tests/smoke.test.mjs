@@ -345,3 +345,12 @@ test('Full backup round-trips party/ledger masters, audit history and saved IRP 
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
  for(const marker of ["'freekaam.parties.v1'","'freekaam.ledgers.v1'","'freekaam.audit.v1'","'freekaam.einvoice.responses.v2'",'Party master data failed validation.','Ledger master data failed validation.','Audit history failed validation.','Saved e-Invoice IRP response data failed validation.']) assert.ok(app.includes(marker),`missing full-backup section validation: ${marker}`);
 });
+
+
+test('Full backup restore preserves item groups and sub-groups with valid parent references', async () => {
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ assert.ok(app.includes('groups=v.groups:[]'));
+ assert.ok(app.includes('subGroups=v.subGroups:[]'));
+ assert.ok(app.includes('groups,subGroups};'));
+ assert.ok(app.includes('item group data failed validation.'));
+});

@@ -59,7 +59,8 @@ The app can be hosted as a static site. The configured Render service publishes 
 - Company separation is local browser storage isolation, not multi-user security. Anyone with access to the same unlocked browser profile may be able to access its records.
 
 ### GST e-Invoicing (manual IRP workflow)
-- Creates a local Form GST INV-01 (schema 1.1) JSON request for a basic B2B tax invoice with supplier/recipient GSTIN, address/state/PIN, HSN/SAC, quantities, units and GST totals.
-- Import a successful IRP JSON response to store its IRN, acknowledgement details, signed invoice and signed QR payload against that invoice number in this browser. The QR is rendered in the print view when the free QR rendering library is available.
-- FreeKaam does **not** call an IRP, create an IRN, validate GST registrations or guarantee acceptance. Report the JSON manually at an authorised IRP. Check current schema rules, eligibility, exemptions, HSN/SAC and tax treatment before reporting.
-- Initial workflow is basic B2B tax invoices only; export/SEZ, reverse charge, e-way bill and credit/debit note cases are not covered. No paid API, cloud service or API credentials are used. Only an IRP can generate a genuine IRN and signed QR response.
+- Prepares GST INV-01 JSON for B2B, SEZ, exports and deemed exports, with invoice/credit-note/debit-note document types, reverse-charge and special IGST flags.
+- Supports export shipping fields, optional e-way-bill transport details, invoice-level discount/other charges/cess inputs, IRP signed-response import, IRN/acknowledgement/QR display and print, and cancellation-response import/status tracking.
+- Selects schema 1.1 for document dates before 01-01-2027 and schema 1.2 for dates from 01-01-2027, including the additional supply-type codes notified for 2027. Check the live GSTN/IRP schema before every filing; this is a JSON preparation aid, not a certified IRP validator.
+- The taxpayer reports the JSON manually at an authorised IRP. FreeKaam does not create IRNs, submit/cancel through IRP APIs, verify digital signatures cryptographically or guarantee acceptance. Actual e-way bill generation and cancellation must be completed on the authorised portal when required.
+- No paid API, cloud service or API credentials are used. Data and imported responses stay in this browser; export backups regularly.

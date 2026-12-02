@@ -44,6 +44,7 @@ function build(){
   const lineC=(!isExport&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC;
   // EXPWP is zero-rated export with IGST payment; EXPWOP carries no IGST.
   const lineI=isExport?(supply==='EXPWP'?tax:0):((!intra||specialIgst)?tax:0);
+  const weight=gross>0?grossLine/gross:1/rows.length;
   const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight);
   cessAllocated=round(cessAllocated+lineCess);
   cgst+=lineC;sgst+=lineS;igst+=lineI;

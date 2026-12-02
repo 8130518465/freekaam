@@ -1,197 +1,93 @@
 (function(){
- 'use strict';
- const $=id=>document.getElementById(id);
- const storeKey='freekaam.einvoice.responses.v1';
- const clean=v=>String(v??'').trim();
- const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>ch==='&'?'&amp;':ch==='<'?'&lt;':ch==='>'?'&gt;':ch==='"'?'&quot;':'&#39;');
- const round=v=>Math.round((Number(v)||0)*100)/100;
- const re=(pattern,value)=>new RegExp(pattern).test(String(value||''));
- const dateOut=value=>{if(!value)return '';const d=new Date(value+'T00:00:00');return Number.isNaN(d.getTime())?'':[String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()].join('/')};
- const read=()=>{try{const v=JSON.parse(localStorage.getItem(storeKey)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}};
- const write=v=>localStorage.setItem(storeKey,JSON.stringify(v));
- const getLines=()=>Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const get=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),description:clean(get('description')),hsn:clean(get('hsn')),unit:clean(get('unit'))||'NOS',type:get('type'),qty:Number(get('qty')),rate:Number(get('rate')),gstRate:Number(get('gstRate'))};});
- function build(){
-  const sellerGstin=clean($('sellerGstin').value).toUpperCase(),buyerGstin=clean($('einvoiceBuyerGstin').value).toUpperCase();
-  const sellerState=clean($('einvoiceSellerState').value),buyerState=clean($('einvoiceBuyerState').value),docNo=clean($('invoiceNo').value),dt=dateOut($('invoiceDate').value);
-  const lines=getLines(),intra=$('invoiceSupplyType').value==='intra';
-  const checks=[
-   ['Supplier legal name',!!clean($('seller').value)],['Recipient legal name',!!clean($('buyer').value)],['Supplier GSTIN',re('^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]
-   ['Recipient GSTIN',re('^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$',buyerGstin)],
-   ['Supplier address',!!clean($('einvoiceSellerAddress').value)],['Supplier city',!!clean($('einvoiceSellerLoc').value)],
-   ['Supplier PIN',re('^[0-9]{6}$',$('einvoiceSellerPin').value)],['Supplier state code',re('^[0-9]{2}$',sellerState)],
-   ['Recipient address',!!clean($('einvoiceBuyerAddress').value)],['Recipient city',!!clean($('einvoiceBuyerLoc').value)],
-   ['Recipient PIN',re('^[0-9]{6}$',$('einvoiceBuyerPin').value)],['Recipient state code',re('^[0-9]{2}$',buyerState)],
-   ['Invoice number (1–16 characters)',docNo.length>0&&docNo.length<=16],['Invoice date',!!dt],['At least one invoice line',lines.length>0]
-  ];
-  const missing=checks.filter(x=>!x[1]).map(x=>x[0]);
-  if(clean($('documentType').value)!=='invoice')missing.push('Document type must be Tax Invoice');
-  if(lines.some(x=>!x.description||!re('^(?:[0-9]{4}|[0-9]{6}|[0-9]{8})||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0))missing.push('Each line needs description, HSN/SAC, positive quantity and rate');
-  if(lines.some(x=>![0,5,12,18,28].includes(x.gstRate)))missing.push('Unsupported GST rate');
-  if(missing.length)throw new Error('Complete or correct: '+missing.join('; ')+'.');
-  if(sellerGstin.slice(0,2)!==sellerState||buyerGstin.slice(0,2)!==buyerState)throw new Error('GSTIN state prefixes must match the entered supplier and recipient state codes.');
-  if(intra&&sellerState!==buyerState)throw new Error('Supplier and recipient state codes differ. Choose inter-state supply (IGST).');
-  if(!intra&&sellerState===buyerState)throw new Error('Supplier and recipient state codes match. Choose intra-state supply (CGST + SGST).');
-  const items=lines.map(x=>{
-   const taxable=round(x.qty*x.rate),tax=round(taxable*x.gstRate/100),item={SlNo:x.SlNo,PrdDesc:x.description.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:taxable,Discount:0,AssAmt:taxable,GstRt:x.gstRate,CesRt:0,CesAmt:0,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,TotItemVal:round(taxable+tax),CgstAmt:intra?round(tax/2):0,SgstAmt:intra?round(tax/2):0,IgstAmt:intra?0:tax};
-   if(intra){item.CgstRt=x.gstRate/2;item.SgstRt=x.gstRate/2;}return item;
-  });
-  const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cgst=round(items.reduce((n,x)=>n+x.CgstAmt,0)),sgst=round(items.reduce((n,x)=>n+x.SgstAmt,0)),igst=round(items.reduce((n,x)=>n+x.IgstAmt,0)),total=round(taxable+cgst+sgst+igst);
-  return {Version:'1.1',TranDtls:{TaxSch:'GST',SupTyp:'B2B',RegRev:'N',IgstOnIntra:'N'},DocDtls:{Typ:'INV',No:docNo,Dt:dt},SellerDtls:{Gstin:sellerGstin,LglNm:clean($('seller').value).slice(0,100),TrdNm:clean($('seller').value).slice(0,100),Addr1:clean($('einvoiceSellerAddress').value).slice(0,100),Loc:clean($('einvoiceSellerLoc').value).slice(0,50),Pin:Number($('einvoiceSellerPin').value),Stcd:sellerState},BuyerDtls:{Gstin:buyerGstin,LglNm:clean($('buyer').value).slice(0,100),TrdNm:clean($('buyer').value).slice(0,100),Pos:buyerState,Addr1:clean($('einvoiceBuyerAddress').value).slice(0,100),Loc:clean($('einvoiceBuyerLoc').value).slice(0,50),Pin:Number($('einvoiceBuyerPin').value),Stcd:buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:0,StCesVal:0,Discount:0,OthChrg:0,RndOffAmt:0,TotInvVal:total}};
- }
- function download(filename,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- const currentNo=()=>clean($('invoiceNo').value);
- function activeRecord(){return read()[currentNo()]||null;}
- function render(){
-  const record=activeRecord(),el=$('einvoiceResult');if(!el)return;
-  if(!record){el.innerHTML='<p class="note">No signed IRP response saved for this invoice number.</p>';return;}
-  el.innerHTML='<div class="einvoice-success"><b>IRP response imported (not cryptographically verified by FreeKaam)</b><p>IRN: <code>'+esc(record.IRN)+'</code></p><p>Ack No: '+esc(record.AckNo)+' · Ack Date: '+esc(record.AckDt)+'</p><button id="downloadSignedEInvoice" class="outline" type="button">Download signed response backup</button></div>';
-  $('downloadSignedEInvoice').addEventListener('click',()=>download('freekaam-signed-einvoice-'+currentNo()+'.json',record.rawResponse));
- }
- $('exportEInvoiceJson').addEventListener('click',()=>{try{const payload=build();download('freekaam-INV-01-'+currentNo()+'.json',payload);$('einvoiceStatus').textContent='INV-01 JSON downloaded. Upload it manually to an authorised IRP. This export does not create an IRN.';}catch(e){alert(e.message);}});
- $('importEInvoiceResponse').addEventListener('click',()=>$('einvoiceResponseFile').click());
- $('einvoiceResponseFile').addEventListener('change',async event=>{const file=event.target.files&&event.target.files[0];if(!file)return;try{
-  if(file.size>5*1024*1024)throw new Error('File is larger than 5 MB.');
-  const raw=JSON.parse(await file.text()),d=raw?.data?.Data||raw?.Data||raw?.data||raw;
-  const irn=d?.Irn||d?.IRN||d?.irn,ack=d?.AckNo||d?.ackNo,ackDt=d?.AckDt||d?.ackDt,qr=d?.SignedQRCode||d?.signedQRCode,si=d?.SignedInvoice||d?.signedInvoice;
-  if(!irn||!ack||!qr)throw new Error('Successful IRP response must contain IRN, AckNo and SignedQRCode. Nothing was saved.');
-  if(!re('^[A-Fa-f0-9]{64}$',irn))throw new Error('IRN must be a 64-character hexadecimal value.');
-  if(!currentNo())throw new Error('Enter the invoice number before importing the response.');
-  const all=read();all[currentNo()]={IRN:String(irn),AckNo:String(ack),AckDt:String(ackDt||''),SignedQRCode:String(qr),SignedInvoice:si||null,rawResponse:raw,invoiceNo:currentNo(),importedAt:new Date().toISOString()};write(all);render();$('einvoiceStatus').textContent='IRP response stored in this browser for invoice '+currentNo()+'.';
- }catch(e){alert('Import failed: '+e.message);}finally{event.target.value='';}});
- $('invoiceNo').addEventListener('input',render);
- window.addEventListener('beforeprint',()=>{const r=activeRecord();if(!r)return;const preview=$('invoicePreview');preview.querySelector('.einvoice-print')?.remove();const section=document.createElement('section');section.className='einvoice-print';section.innerHTML='<hr><b>Imported IRP e-Invoice response — authenticity not verified by FreeKaam</b><p>IRN: '+esc(r.IRN)+'</p><p>Ack No: '+esc(r.AckNo)+' · Ack Date: '+esc(r.AckDt)+'</p><div id="einvoicePrintQr"></div><small>Use the official e-Invoice QR verifier to confirm authenticity.</small><p class="einvoice-payload"></p>';section.querySelector('.einvoice-payload').textContent=r.SignedQRCode;preview.append(section);if(window.QRCode){try{new QRCode($('einvoicePrintQr'),{text:r.SignedQRCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}}});
- window.addEventListener('afterprint',()=>$('invoicePreview').querySelector('.einvoice-print')?.remove());
- render();
-})();
-,sellerGstin)],
-   ['Recipient GSTIN',re('^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$',buyerGstin)],
-   ['Supplier address',!!clean($('einvoiceSellerAddress').value)],['Supplier city',!!clean($('einvoiceSellerLoc').value)],
-   ['Supplier PIN',re('^[0-9]{6}$',$('einvoiceSellerPin').value)],['Supplier state code',re('^[0-9]{2}$',sellerState)],
-   ['Recipient address',!!clean($('einvoiceBuyerAddress').value)],['Recipient city',!!clean($('einvoiceBuyerLoc').value)],
-   ['Recipient PIN',re('^[0-9]{6}$',$('einvoiceBuyerPin').value)],['Recipient state code',re('^[0-9]{2}$',buyerState)],
-   ['Invoice number (1–16 characters)',docNo.length>0&&docNo.length<=16],['Invoice date',!!dt],['At least one invoice line',lines.length>0]
-  ];
-  const missing=checks.filter(x=>!x[1]).map(x=>x[0]);
-  if(clean($('documentType').value)!=='invoice')missing.push('Document type must be Tax Invoice');
-  if(lines.some(x=>!x.description||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0))missing.push('Each line needs description, HSN/SAC, positive quantity and rate');
-  if(lines.some(x=>![0,5,12,18,28].includes(x.gstRate)))missing.push('Unsupported GST rate');
-  if(missing.length)throw new Error('Complete or correct: '+missing.join('; ')+'.');
-  if(intra&&sellerState!==buyerState)throw new Error('Supplier and recipient state codes differ. Choose inter-state supply (IGST).');
-  if(!intra&&sellerState===buyerState)throw new Error('Supplier and recipient state codes match. Choose intra-state supply (CGST + SGST).');
-  const items=lines.map(x=>{
-   const taxable=round(x.qty*x.rate),tax=round(taxable*x.gstRate/100),item={SlNo:x.SlNo,PrdDesc:x.description.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:taxable,Discount:0,AssAmt:taxable,GstRt:x.gstRate,CesRt:0,CesAmt:0,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,TotItemVal:round(taxable+tax),CgstAmt:intra?round(tax/2):0,SgstAmt:intra?round(tax/2):0,IgstAmt:intra?0:tax};
-   if(intra){item.CgstRt=x.gstRate/2;item.SgstRt=x.gstRate/2;}return item;
-  });
-  const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cgst=round(items.reduce((n,x)=>n+x.CgstAmt,0)),sgst=round(items.reduce((n,x)=>n+x.SgstAmt,0)),igst=round(items.reduce((n,x)=>n+x.IgstAmt,0)),total=round(taxable+cgst+sgst+igst);
-  return {Version:'1.1',TranDtls:{TaxSch:'GST',SupTyp:'B2B',RegRev:'N',IgstOnIntra:'N'},DocDtls:{Typ:'INV',No:docNo,Dt:dt},SellerDtls:{Gstin:sellerGstin,LglNm:clean($('seller').value).slice(0,100),TrdNm:clean($('seller').value).slice(0,100),Addr1:clean($('einvoiceSellerAddress').value).slice(0,100),Loc:clean($('einvoiceSellerLoc').value).slice(0,50),Pin:Number($('einvoiceSellerPin').value),Stcd:sellerState},BuyerDtls:{Gstin:buyerGstin,LglNm:clean($('buyer').value).slice(0,100),TrdNm:clean($('buyer').value).slice(0,100),Pos:buyerState,Addr1:clean($('einvoiceBuyerAddress').value).slice(0,100),Loc:clean($('einvoiceBuyerLoc').value).slice(0,50),Pin:Number($('einvoiceBuyerPin').value),Stcd:buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:0,StCesVal:0,Discount:0,OthChrg:0,TotInvVal:total}};
- }
- function download(filename,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- const currentNo=()=>clean($('invoiceNo').value);
- function activeRecord(){return read()[currentNo()]||null;}
- function render(){
-  const record=activeRecord(),el=$('einvoiceResult');if(!el)return;
-  if(!record){el.innerHTML='<p class="note">No signed IRP response saved for this invoice number.</p>';return;}
-  el.innerHTML='<div class="einvoice-success"><b>Signed IRP response saved locally</b><p>IRN: <code>'+record.IRN+'</code></p><p>Ack No: '+record.AckNo+' · Ack Date: '+record.AckDt+'</p><button id="downloadSignedEInvoice" class="outline" type="button">Download signed response backup</button></div>';
-  $('downloadSignedEInvoice').addEventListener('click',()=>download('freekaam-signed-einvoice-'+currentNo()+'.json',record.rawResponse));
- }
- $('exportEInvoiceJson').addEventListener('click',()=>{try{const payload=build();download('freekaam-INV-01-'+currentNo()+'.json',payload);$('einvoiceStatus').textContent='INV-01 JSON downloaded. Upload it manually to an authorised IRP. This export does not create an IRN.';}catch(e){alert(e.message);}});
- $('importEInvoiceResponse').addEventListener('click',()=>$('einvoiceResponseFile').click());
- $('einvoiceResponseFile').addEventListener('change',async event=>{const file=event.target.files&&event.target.files[0];if(!file)return;try{
-  if(file.size>5*1024*1024)throw new Error('File is larger than 5 MB.');
-  const raw=JSON.parse(await file.text()),d=raw?.data?.Data||raw?.Data||raw?.data||raw;
-  const irn=d?.Irn||d?.IRN||d?.irn,ack=d?.AckNo||d?.ackNo,ackDt=d?.AckDt||d?.ackDt,qr=d?.SignedQRCode||d?.signedQRCode,si=d?.SignedInvoice||d?.signedInvoice;
-  if(!irn||!ack||!qr)throw new Error('Successful IRP response must contain IRN, AckNo and SignedQRCode. Nothing was saved.');
-  if(!re('^[A-Fa-f0-9]{64}$',irn))throw new Error('IRN must be a 64-character hexadecimal value.');
-  if(!currentNo())throw new Error('Enter the invoice number before importing the response.');
-  const all=read();all[currentNo()]={IRN:String(irn),AckNo:String(ack),AckDt:String(ackDt||''),SignedQRCode:String(qr),SignedInvoice:si||null,rawResponse:raw,invoiceNo:currentNo(),importedAt:new Date().toISOString()};write(all);render();$('einvoiceStatus').textContent='IRP response stored in this browser for invoice '+currentNo()+'.';
- }catch(e){alert('Import failed: '+e.message);}finally{event.target.value='';}});
- $('invoiceNo').addEventListener('input',render);
- window.addEventListener('beforeprint',()=>{const r=activeRecord();if(!r)return;const preview=$('invoicePreview');preview.querySelector('.einvoice-print')?.remove();const section=document.createElement('section');section.className='einvoice-print';section.innerHTML='<hr><b>GST e-Invoice registration</b><p>IRN: '+r.IRN+'</p><p>Ack No: '+r.AckNo+' · Ack Date: '+r.AckDt+'</p><div id="einvoicePrintQr"></div><small>Signed QR payload is represented below if QR rendering is unavailable.</small><p class="einvoice-payload">'+r.SignedQRCode+'</p>';preview.append(section);if(window.QRCode){try{new QRCode($('einvoicePrintQr'),{text:r.SignedQRCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}}});
- window.addEventListener('afterprint',()=>$('invoicePreview').querySelector('.einvoice-print')?.remove());
- render();
-})();
-,x.hsn)||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0))missing.push('Each line needs description, HSN/SAC, positive quantity and rate');
-  if(lines.some(x=>![0,5,12,18,28].includes(x.gstRate)))missing.push('Unsupported GST rate');
-  if(missing.length)throw new Error('Complete or correct: '+missing.join('; ')+'.');
-  if(sellerGstin.slice(0,2)!==sellerState||buyerGstin.slice(0,2)!==buyerState)throw new Error('GSTIN state prefixes must match the entered supplier and recipient state codes.');
-  if(intra&&sellerState!==buyerState)throw new Error('Supplier and recipient state codes differ. Choose inter-state supply (IGST).');
-  if(!intra&&sellerState===buyerState)throw new Error('Supplier and recipient state codes match. Choose intra-state supply (CGST + SGST).');
-  const items=lines.map(x=>{
-   const taxable=round(x.qty*x.rate),tax=round(taxable*x.gstRate/100),item={SlNo:x.SlNo,PrdDesc:x.description.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:taxable,Discount:0,AssAmt:taxable,GstRt:x.gstRate,CesRt:0,CesAmt:0,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,TotItemVal:round(taxable+tax),CgstAmt:intra?round(tax/2):0,SgstAmt:intra?round(tax/2):0,IgstAmt:intra?0:tax};
-   if(intra){item.CgstRt=x.gstRate/2;item.SgstRt=x.gstRate/2;}return item;
-  });
-  const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cgst=round(items.reduce((n,x)=>n+x.CgstAmt,0)),sgst=round(items.reduce((n,x)=>n+x.SgstAmt,0)),igst=round(items.reduce((n,x)=>n+x.IgstAmt,0)),total=round(taxable+cgst+sgst+igst);
-  return {Version:'1.1',TranDtls:{TaxSch:'GST',SupTyp:'B2B',RegRev:'N',IgstOnIntra:'N'},DocDtls:{Typ:'INV',No:docNo,Dt:dt},SellerDtls:{Gstin:sellerGstin,LglNm:clean($('seller').value).slice(0,100),TrdNm:clean($('seller').value).slice(0,100),Addr1:clean($('einvoiceSellerAddress').value).slice(0,100),Loc:clean($('einvoiceSellerLoc').value).slice(0,50),Pin:Number($('einvoiceSellerPin').value),Stcd:sellerState},BuyerDtls:{Gstin:buyerGstin,LglNm:clean($('buyer').value).slice(0,100),TrdNm:clean($('buyer').value).slice(0,100),Pos:buyerState,Addr1:clean($('einvoiceBuyerAddress').value).slice(0,100),Loc:clean($('einvoiceBuyerLoc').value).slice(0,50),Pin:Number($('einvoiceBuyerPin').value),Stcd:buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:0,StCesVal:0,Discount:0,OthChrg:0,TotInvVal:total}};
- }
- function download(filename,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- const currentNo=()=>clean($('invoiceNo').value);
- function activeRecord(){return read()[currentNo()]||null;}
- function render(){
-  const record=activeRecord(),el=$('einvoiceResult');if(!el)return;
-  if(!record){el.innerHTML='<p class="note">No signed IRP response saved for this invoice number.</p>';return;}
-  el.innerHTML='<div class="einvoice-success"><b>IRP response imported (not cryptographically verified by FreeKaam)</b><p>IRN: <code>'+esc(record.IRN)+'</code></p><p>Ack No: '+esc(record.AckNo)+' · Ack Date: '+esc(record.AckDt)+'</p><button id="downloadSignedEInvoice" class="outline" type="button">Download signed response backup</button></div>';
-  $('downloadSignedEInvoice').addEventListener('click',()=>download('freekaam-signed-einvoice-'+currentNo()+'.json',record.rawResponse));
- }
- $('exportEInvoiceJson').addEventListener('click',()=>{try{const payload=build();download('freekaam-INV-01-'+currentNo()+'.json',payload);$('einvoiceStatus').textContent='INV-01 JSON downloaded. Upload it manually to an authorised IRP. This export does not create an IRN.';}catch(e){alert(e.message);}});
- $('importEInvoiceResponse').addEventListener('click',()=>$('einvoiceResponseFile').click());
- $('einvoiceResponseFile').addEventListener('change',async event=>{const file=event.target.files&&event.target.files[0];if(!file)return;try{
-  if(file.size>5*1024*1024)throw new Error('File is larger than 5 MB.');
-  const raw=JSON.parse(await file.text()),d=raw?.data?.Data||raw?.Data||raw?.data||raw;
-  const irn=d?.Irn||d?.IRN||d?.irn,ack=d?.AckNo||d?.ackNo,ackDt=d?.AckDt||d?.ackDt,qr=d?.SignedQRCode||d?.signedQRCode,si=d?.SignedInvoice||d?.signedInvoice;
-  if(!irn||!ack||!qr)throw new Error('Successful IRP response must contain IRN, AckNo and SignedQRCode. Nothing was saved.');
-  if(!re('^[A-Fa-f0-9]{64}$',irn))throw new Error('IRN must be a 64-character hexadecimal value.');
-  if(!currentNo())throw new Error('Enter the invoice number before importing the response.');
-  const all=read();all[currentNo()]={IRN:String(irn),AckNo:String(ack),AckDt:String(ackDt||''),SignedQRCode:String(qr),SignedInvoice:si||null,rawResponse:raw,invoiceNo:currentNo(),importedAt:new Date().toISOString()};write(all);render();$('einvoiceStatus').textContent='IRP response stored in this browser for invoice '+currentNo()+'.';
- }catch(e){alert('Import failed: '+e.message);}finally{event.target.value='';}});
- $('invoiceNo').addEventListener('input',render);
- window.addEventListener('beforeprint',()=>{const r=activeRecord();if(!r)return;const preview=$('invoicePreview');preview.querySelector('.einvoice-print')?.remove();const section=document.createElement('section');section.className='einvoice-print';section.innerHTML='<hr><b>Imported IRP e-Invoice response — authenticity not verified by FreeKaam</b><p>IRN: '+esc(r.IRN)+'</p><p>Ack No: '+esc(r.AckNo)+' · Ack Date: '+esc(r.AckDt)+'</p><div id="einvoicePrintQr"></div><small>Use the official e-Invoice QR verifier to confirm authenticity.</small><p class="einvoice-payload"></p>';section.querySelector('.einvoice-payload').textContent=r.SignedQRCode;preview.append(section);if(window.QRCode){try{new QRCode($('einvoicePrintQr'),{text:r.SignedQRCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}}});
- window.addEventListener('afterprint',()=>$('invoicePreview').querySelector('.einvoice-print')?.remove());
- render();
-})();
-,sellerGstin)],
-   ['Recipient GSTIN',re('^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$',buyerGstin)],
-   ['Supplier address',!!clean($('einvoiceSellerAddress').value)],['Supplier city',!!clean($('einvoiceSellerLoc').value)],
-   ['Supplier PIN',re('^[0-9]{6}$',$('einvoiceSellerPin').value)],['Supplier state code',re('^[0-9]{2}$',sellerState)],
-   ['Recipient address',!!clean($('einvoiceBuyerAddress').value)],['Recipient city',!!clean($('einvoiceBuyerLoc').value)],
-   ['Recipient PIN',re('^[0-9]{6}$',$('einvoiceBuyerPin').value)],['Recipient state code',re('^[0-9]{2}$',buyerState)],
-   ['Invoice number (1–16 characters)',docNo.length>0&&docNo.length<=16],['Invoice date',!!dt],['At least one invoice line',lines.length>0]
-  ];
-  const missing=checks.filter(x=>!x[1]).map(x=>x[0]);
-  if(clean($('documentType').value)!=='invoice')missing.push('Document type must be Tax Invoice');
-  if(lines.some(x=>!x.description||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0))missing.push('Each line needs description, HSN/SAC, positive quantity and rate');
-  if(lines.some(x=>![0,5,12,18,28].includes(x.gstRate)))missing.push('Unsupported GST rate');
-  if(missing.length)throw new Error('Complete or correct: '+missing.join('; ')+'.');
-  if(intra&&sellerState!==buyerState)throw new Error('Supplier and recipient state codes differ. Choose inter-state supply (IGST).');
-  if(!intra&&sellerState===buyerState)throw new Error('Supplier and recipient state codes match. Choose intra-state supply (CGST + SGST).');
-  const items=lines.map(x=>{
-   const taxable=round(x.qty*x.rate),tax=round(taxable*x.gstRate/100),item={SlNo:x.SlNo,PrdDesc:x.description.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:taxable,Discount:0,AssAmt:taxable,GstRt:x.gstRate,CesRt:0,CesAmt:0,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,TotItemVal:round(taxable+tax),CgstAmt:intra?round(tax/2):0,SgstAmt:intra?round(tax/2):0,IgstAmt:intra?0:tax};
-   if(intra){item.CgstRt=x.gstRate/2;item.SgstRt=x.gstRate/2;}return item;
-  });
-  const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cgst=round(items.reduce((n,x)=>n+x.CgstAmt,0)),sgst=round(items.reduce((n,x)=>n+x.SgstAmt,0)),igst=round(items.reduce((n,x)=>n+x.IgstAmt,0)),total=round(taxable+cgst+sgst+igst);
-  return {Version:'1.1',TranDtls:{TaxSch:'GST',SupTyp:'B2B',RegRev:'N',IgstOnIntra:'N'},DocDtls:{Typ:'INV',No:docNo,Dt:dt},SellerDtls:{Gstin:sellerGstin,LglNm:clean($('seller').value).slice(0,100),TrdNm:clean($('seller').value).slice(0,100),Addr1:clean($('einvoiceSellerAddress').value).slice(0,100),Loc:clean($('einvoiceSellerLoc').value).slice(0,50),Pin:Number($('einvoiceSellerPin').value),Stcd:sellerState},BuyerDtls:{Gstin:buyerGstin,LglNm:clean($('buyer').value).slice(0,100),TrdNm:clean($('buyer').value).slice(0,100),Pos:buyerState,Addr1:clean($('einvoiceBuyerAddress').value).slice(0,100),Loc:clean($('einvoiceBuyerLoc').value).slice(0,50),Pin:Number($('einvoiceBuyerPin').value),Stcd:buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:0,StCesVal:0,Discount:0,OthChrg:0,TotInvVal:total}};
- }
- function download(filename,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- const currentNo=()=>clean($('invoiceNo').value);
- function activeRecord(){return read()[currentNo()]||null;}
- function render(){
-  const record=activeRecord(),el=$('einvoiceResult');if(!el)return;
-  if(!record){el.innerHTML='<p class="note">No signed IRP response saved for this invoice number.</p>';return;}
-  el.innerHTML='<div class="einvoice-success"><b>Signed IRP response saved locally</b><p>IRN: <code>'+record.IRN+'</code></p><p>Ack No: '+record.AckNo+' · Ack Date: '+record.AckDt+'</p><button id="downloadSignedEInvoice" class="outline" type="button">Download signed response backup</button></div>';
-  $('downloadSignedEInvoice').addEventListener('click',()=>download('freekaam-signed-einvoice-'+currentNo()+'.json',record.rawResponse));
- }
- $('exportEInvoiceJson').addEventListener('click',()=>{try{const payload=build();download('freekaam-INV-01-'+currentNo()+'.json',payload);$('einvoiceStatus').textContent='INV-01 JSON downloaded. Upload it manually to an authorised IRP. This export does not create an IRN.';}catch(e){alert(e.message);}});
- $('importEInvoiceResponse').addEventListener('click',()=>$('einvoiceResponseFile').click());
- $('einvoiceResponseFile').addEventListener('change',async event=>{const file=event.target.files&&event.target.files[0];if(!file)return;try{
-  if(file.size>5*1024*1024)throw new Error('File is larger than 5 MB.');
-  const raw=JSON.parse(await file.text()),d=raw?.data?.Data||raw?.Data||raw?.data||raw;
-  const irn=d?.Irn||d?.IRN||d?.irn,ack=d?.AckNo||d?.ackNo,ackDt=d?.AckDt||d?.ackDt,qr=d?.SignedQRCode||d?.signedQRCode,si=d?.SignedInvoice||d?.signedInvoice;
-  if(!irn||!ack||!qr)throw new Error('Successful IRP response must contain IRN, AckNo and SignedQRCode. Nothing was saved.');
-  if(!re('^[A-Fa-f0-9]{64}$',irn))throw new Error('IRN must be a 64-character hexadecimal value.');
-  if(!currentNo())throw new Error('Enter the invoice number before importing the response.');
-  const all=read();all[currentNo()]={IRN:String(irn),AckNo:String(ack),AckDt:String(ackDt||''),SignedQRCode:String(qr),SignedInvoice:si||null,rawResponse:raw,invoiceNo:currentNo(),importedAt:new Date().toISOString()};write(all);render();$('einvoiceStatus').textContent='IRP response stored in this browser for invoice '+currentNo()+'.';
- }catch(e){alert('Import failed: '+e.message);}finally{event.target.value='';}});
- $('invoiceNo').addEventListener('input',render);
- window.addEventListener('beforeprint',()=>{const r=activeRecord();if(!r)return;const preview=$('invoicePreview');preview.querySelector('.einvoice-print')?.remove();const section=document.createElement('section');section.className='einvoice-print';section.innerHTML='<hr><b>GST e-Invoice registration</b><p>IRN: '+r.IRN+'</p><p>Ack No: '+r.AckNo+' · Ack Date: '+r.AckDt+'</p><div id="einvoicePrintQr"></div><small>Signed QR payload is represented below if QR rendering is unavailable.</small><p class="einvoice-payload">'+r.SignedQRCode+'</p>';preview.append(section);if(window.QRCode){try{new QRCode($('einvoicePrintQr'),{text:r.SignedQRCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}}});
- window.addEventListener('afterprint',()=>$('invoicePreview').querySelector('.einvoice-print')?.remove());
- render();
+'use strict';
+// GST INV-01 Schema 1.2 supply codes are selected for document dates from 01-01-2027.
+const $=id=>document.getElementById(id), clean=v=>String(v??'').trim(), round=v=>Math.round((Number(v)||0)*100)/100;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const storeKey='freekaam.einvoice.responses.v2';
+const read=()=>{try{const x=JSON.parse(localStorage.getItem(storeKey)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}};
+const write=x=>localStorage.setItem(storeKey,JSON.stringify(x));
+const dateOut=v=>{if(!v)return '';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())?'':[String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()].join('/')};
+const val=id=>clean($(id)?.value), num=id=>Math.max(0,Number($(id)?.value)||0), isGSTIN=v=>/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v);
+const currentNo=()=>val('invoiceNo');
+function build(){
+ const docNo=currentNo(),docDate=val('invoiceDate'),date=dateOut(docDate),supply=val('einvoiceSupplyType')||'B2B',docType=val('einvoiceDocType')||'INV';
+ const version=docDate>='2027-01-01'?'1.2':'1.1',newCodes=['SEZWPA','SEZWPNA','RCMDOM','RCMIMP'];
+ if(!docNo||docNo.length>16)throw Error('Invoice/document number must be 1–16 characters.');
+ if(!date)throw Error('Enter a valid invoice date.');
+ if(val('documentType')!=='invoice')throw Error('Convert the quotation to an invoice before e-Invoice JSON export.');
+ if(newCodes.includes(supply)&&version!=='1.2')throw Error('This supply code is available from 01-01-2027 (Schema 1.2).');
+ const sellerGstin=val('sellerGstin').toUpperCase(),buyerGstin=val('einvoiceBuyerGstin').toUpperCase();
+ const sellerState=val('einvoiceSellerState')||sellerGstin.slice(0,2),buyerState=val('einvoiceBuyerState');
+ const isExport=['EXPWP','EXPWOP'].includes(supply),isSez=['SEZWP','SEZWOP','SEZWPA','SEZWPNA'].includes(supply);
+ if(!isGSTIN(sellerGstin))throw Error('Enter a valid supplier GSTIN.');
+ if(!isExport&&!isGSTIN(buyerGstin))throw Error('Enter a valid recipient GSTIN for B2B, SEZ and deemed export.');
+ if(!val('seller')||!val('buyer'))throw Error('Enter supplier and recipient legal names.');
+ if(!val('einvoiceSellerAddress')||!val('einvoiceSellerLoc')||!/^[0-9]{6}$/.test(val('einvoiceSellerPin'))||!/^[0-9]{2}$/.test(sellerState))throw Error('Complete supplier address, city, 6-digit PIN and 2-digit state code.');
+ if(!val('einvoiceBuyerAddress')||!val('einvoiceBuyerLoc')||!/^[0-9]{6}$/.test(val('einvoiceBuyerPin')))throw Error('Complete recipient address, city and 6-digit PIN.');
+ if(!isExport&&!/^[0-9]{2}$/.test(buyerState))throw Error('Enter recipient state code.');
+ if(sellerGstin.slice(0,2)!==sellerState)throw Error('Supplier GSTIN state prefix does not match supplier state code.');
+ if(!isExport&&buyerGstin.slice(0,2)!==buyerState)throw Error('Recipient GSTIN state prefix does not match recipient state code.');
+ if(isSez&&!buyerGstin)throw Error('SEZ supply requires recipient GSTIN.');
+ const pos=val('einvoicePos')|| (isExport?'96':buyerState);
+ if(!/^[0-9]{2}$/.test(pos))throw Error('Place of supply must be a 2-digit state code.');
+ const intra=val('invoiceSupplyType')==='intra',specialIgst=val('einvoiceIgstOnIntra')==='Y';
+ if(!isExport&&!specialIgst&&intra&&sellerState!==buyerState)throw Error('Different supplier/recipient states: select inter-state (IGST).');
+ if(!isExport&&!specialIgst&&!intra&&sellerState===buyerState)throw Error('Same supplier/recipient states: select intra-state (CGST + SGST).');
+ const rows=Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const g=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),desc:clean(g('description')),hsn:clean(g('hsn')),unit:clean(g('unit'))||'NOS',type:g('type'),qty:Number(g('qty')),rate:Number(g('rate')),gst:Number(g('gstRate'))};});
+ if(!rows.length||rows.some(x=>!x.desc||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0||![0,5,12,18,28].includes(x.gst)))throw Error('Every invoice line needs description, HSN/SAC, positive quantity, rate and supported GST rate.');
+ const discount=num('einvoiceDiscount'),other=num('einvoiceOtherCharges'),cess=num('einvoiceCess');
+ const gross=round(rows.reduce((n,x)=>n+x.qty*x.rate,0));
+ if(discount>gross)throw Error('Invoice discount cannot exceed total line value.');
+ let cgst=0,sgst=0,igst=0,cessTotal=cess;
+ const items=rows.map(x=>{
+  const grossLine=round(x.qty*x.rate),lineDiscount=round(gross?discount*grossLine/gross:0),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100);
+  const lineC=(!isExport&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC,lineI=(!isExport&&(!intra||specialIgst))?tax:0;
+  cgst+=lineC;sgst+=lineS;igst+=lineI;
+  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+tax)};
+ });
+ cgst=round(cgst);sgst=round(sgst);igst=round(igst);
+ const taxable=round(gross-discount),total=round(taxable+cgst+sgst+igst+cessTotal+other);
+ const payload={Version:version,TranDtls:{TaxSch:'GST',SupTyp:supply,RegRev:val('einvoiceReverseCharge')||'N',IgstOnIntra:specialIgst?'Y':'N'},DocDtls:{Typ:docType,No:docNo,Dt:date},SellerDtls:{Gstin:sellerGstin,LglNm:val('seller').slice(0,100),TrdNm:val('seller').slice(0,100),Addr1:val('einvoiceSellerAddress').slice(0,100),Loc:val('einvoiceSellerLoc').slice(0,50),Pin:Number(val('einvoiceSellerPin')),Stcd:sellerState},BuyerDtls:{Gstin:isExport?'URP':buyerGstin,LglNm:val('buyer').slice(0,100),Pos:pos,Addr1:val('einvoiceBuyerAddress').slice(0,100),Loc:val('einvoiceBuyerLoc').slice(0,50),Pin:Number(val('einvoiceBuyerPin')),Stcd:isExport?'96':buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:discount,OthChrg:other,RndOffAmt:0,TotInvVal:total}};
+ if(isExport)payload.ExpDtls={ShipBNo:val('einvoiceShipBillNo'),ShipBDt:dateOut(val('einvoiceShipBillDate')),Port:val('einvoicePort').toUpperCase(),RefClm:val('einvoiceRefundClaim')||'N',ForCur:val('einvoiceCurrency').toUpperCase()||'INR',CntCode:val('einvoiceCountry').toUpperCase()||'IN'};
+ const ewb={};
+ if(val('einvoiceTransporterGstin'))ewb.TransId=val('einvoiceTransporterGstin').toUpperCase();
+ if(val('einvoiceTransporterName'))ewb.TransName=val('einvoiceTransporterName').slice(0,100);
+ if(num('einvoiceDistance'))ewb.Distance=Math.min(4000,num('einvoiceDistance'));
+ if(val('einvoiceTransportDocNo'))ewb.TransDocNo=val('einvoiceTransportDocNo');
+ if(val('einvoiceTransportDocDate'))ewb.TransDocDt=dateOut(val('einvoiceTransportDocDate'));
+ if(val('einvoiceTransportMode'))ewb.TransMode=val('einvoiceTransportMode');
+ if(val('einvoiceVehicleNo')){ewb.VehNo=val('einvoiceVehicleNo').toUpperCase();ewb.VehType=val('einvoiceVehicleType')||'R';}
+ if(Object.keys(ewb).length)payload.EwbDtls=ewb;
+ return payload;
+}
+function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function active(){return read()[currentNo()]||null;}
+function render(){
+ const r=active(),el=$('einvoiceResult');if(!el)return;
+ if(!r){el.innerHTML='<p class="note">No IRP response saved for this invoice number.</p>';return;}
+ el.innerHTML='<div class="einvoice-success"><b>'+ (r.cancelled?'Cancellation response imported':'IRP response imported — signature not cryptographically verified here')+'</b><p>IRN: <code>'+esc(r.IRN)+'</code></p><p>Ack No: '+esc(r.AckNo)+' · Ack Date: '+esc(r.AckDt)+'</p>'+(r.cancelled?'<p>Cancelled on: '+esc(r.CancelDate)+'</p>':'<p>Status: Active IRN record</p>')+'<button id="downloadSignedEInvoice" class="outline" type="button">Download response backup</button></div>';
+ $('downloadSignedEInvoice').addEventListener('click',()=>download('freekaam-einvoice-'+currentNo()+'.json',r.rawResponse));
+}
+$('exportEInvoiceJson').addEventListener('click',()=>{try{const p=build();download('freekaam-INV-01-'+currentNo()+'.json',p);$('einvoiceStatus').textContent='Schema '+p.Version+' JSON downloaded. Report it manually to an authorised IRP. This does not create an IRN.';}catch(e){alert(e.message);}});
+$('importEInvoiceResponse').addEventListener('click',()=>$('einvoiceResponseFile').click());
+$('einvoiceResponseFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{
+ if(file.size>5*1024*1024)throw Error('File is larger than 5 MB.');
+ const raw=JSON.parse(await file.text()),d=raw?.data?.Data||raw?.Data||raw?.data||raw,irn=d?.Irn||d?.IRN||d?.irn,ack=d?.AckNo||d?.ackNo,ackDt=d?.AckDt||d?.ackDt,qr=d?.SignedQRCode||d?.signedQRCode,si=d?.SignedInvoice||d?.signedInvoice;
+ if(!/^[A-Fa-f0-9]{64}$/.test(String(irn||''))||!ack||!qr)throw Error('Successful IRP response must contain a 64-character IRN, AckNo and SignedQRCode.');
+ if(!currentNo())throw Error('Enter invoice/document number before importing.');
+ const all=read();if(Object.values(all).some(x=>x.IRN===String(irn)&&x.invoiceNo!==currentNo()))throw Error('This IRN is already saved against another invoice number.');
+ all[currentNo()]={IRN:String(irn),AckNo:String(ack),AckDt:String(ackDt||''),SignedQRCode:String(qr),SignedInvoice:si||null,rawResponse:raw,invoiceNo:currentNo(),importedAt:new Date().toISOString(),cancelled:false};write(all);render();$('einvoiceStatus').textContent='IRP signed response stored locally. Verify QR/signature with official verifier.';
+ }catch(err){alert('Import failed: '+err.message);}finally{e.target.value='';}});
+$('importEInvoiceCancel').addEventListener('click',()=>$('einvoiceCancelFile').click());
+$('einvoiceCancelFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{
+ if(file.size>2*1024*1024)throw Error('File is larger than 2 MB.');
+ const raw=JSON.parse(await file.text()),d=raw?.data?.Data||raw?.Data||raw?.data||raw,irn=d?.Irn||d?.IRN||d?.irn,cancelDate=d?.CancelDate||d?.cancelDate||d?.CancelDt;
+ if(!/^[A-Fa-f0-9]{64}$/.test(String(irn||''))||!cancelDate)throw Error('Cancellation response must include the matching IRN and CancelDate.');
+ const all=read(),key=currentNo(),r=all[key];if(!r||r.IRN!==String(irn))throw Error('No saved IRP response for this invoice matches the cancellation IRN.');
+ r.cancelled=true;r.CancelDate=String(cancelDate);r.cancelResponse=raw;r.cancelledAt=new Date().toISOString();write(all);render();$('einvoiceStatus').textContent='Cancellation response recorded. This does not itself cancel an IRN; cancellation must first be completed on the IRP.';
+ }catch(err){alert('Cancellation import failed: '+err.message);}finally{e.target.value='';}});
+$('invoiceNo').addEventListener('input',render);
+window.addEventListener('beforeprint',()=>{const r=active(),preview=$('invoicePreview');if(!preview)return;preview.querySelector('.einvoice-print')?.remove();if(!r)return;const s=document.createElement('section');s.className='einvoice-print';s.innerHTML='<hr><b>GST e-Invoice '+(r.cancelled?'(cancelled)':'')+'</b><p>IRN: '+esc(r.IRN)+'</p><p>Ack No: '+esc(r.AckNo)+' · Ack Date: '+esc(r.AckDt)+'</p><div id="einvoicePrintQr"></div><small>Verify this signed QR using the official e-Invoice QR verifier. FreeKaam does not cryptographically verify the signature.</small>';preview.append(s);if(window.QRCode){try{new QRCode($('einvoicePrintQr'),{text:r.SignedQRCode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch{}}});
+window.addEventListener('afterprint',()=>$('invoicePreview')?.querySelector('.einvoice-print')?.remove());
+render();
 })();

@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const storeKey='freekaam.einvoice.responses.v1';
  const clean=v=>String(v??'').trim();
- const esc=v=>String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch]));
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>ch==='&'?'&amp;':ch==='<'?'&lt;':ch==='>'?'&gt;':ch==='"'?'&quot;':'&#39;');
  const round=v=>Math.round((Number(v)||0)*100)/100;
  const re=(pattern,value)=>new RegExp(pattern).test(String(value||''));
  const dateOut=value=>{if(!value)return '';const d=new Date(value+'T00:00:00');return Number.isNaN(d.getTime())?'':[String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()].join('/')};

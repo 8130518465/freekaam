@@ -98,3 +98,16 @@ test('README documents multi-company storage, mobile lookup limits and safe back
  const readme=await readFile(new URL('../README.md',import.meta.url),'utf8');
  for(const marker of ['multiple local company profiles','identity verification','no cloud login','Export backups regularly','not audited']) assert.ok(readme.toLowerCase().includes(marker.toLowerCase()),`missing ${marker}`);
 });
+
+test('Accounting voucher safeguards require dates, unique numbers, valid ledgers and purchase GSTIN', async () => {
+ const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
+ for(const marker of ["Select voucher date.","Enter a unique voucher number.","This voucher number already exists for this voucher type.","Enter supplier GSTIN for purchase register matching","Select two different ledger accounts for debit and credit."]) assert.ok(js.includes(marker),`missing safeguard: ${marker}`);
+});
+test('Accounting restore validates format, size, voucher types and asks before replacing local data', async () => {
+ const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
+ for(const marker of ["f.size>10*1024*1024","p?.format!=='freekaam-accounting-backup'","p.version!==1","p.vouchers.length>10000","Invalid accounting backup.","if(!confirm('Restore accounting backup?"]) assert.ok(js.includes(marker),`missing restore safeguard: ${marker}`);
+});
+test('Balanced journal flow rejects unbalanced or malformed lines before saving', async () => {
+ const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
+ for(const marker of ["lines.length<2","lines.some(x=>!x.account||x.debit>0&&x.credit>0)","Math.abs(totals.debit-totals.credit)>0.009","Balanced multi-line journal saved on this device."]) assert.ok(js.includes(marker),`missing journal safeguard: ${marker}`);
+});

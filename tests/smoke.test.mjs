@@ -23,41 +23,34 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v16'));
+ assert.ok(sw.includes('freekaam-v17'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
  assert.ok(sw.includes('caches.delete(key)'));
 });
-
 test('GST calculator and invoice expose CGST/SGST versus IGST split', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['gstSupplyType','invoiceSupplyType','gstBreakup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['CGST','SGST','IGST']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
-
 test('Invoice drafts can be saved, loaded and deleted locally without a backend', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['savedInvoiceSelect','saveInvoiceDraft','loadInvoiceDraft','deleteInvoiceDraft']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.invoiceDrafts.v1','localStorage.getItem','localStorage.setItem','refreshInvoiceDrafts']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(!js.includes('fetch('));
 });
-
 test('Invoice draft backup export and import controls are available and schema-validated', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['exportInvoiceDrafts','importInvoiceDrafts','invoiceDraftBackupFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam-invoice-drafts','payload?.version!==1','payload.drafts','file.size>2*1024*1024','valid.length>100']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
-
-
 test('Product costing calculator supports landed costs, wastage and unit conversions', async () => {
  const [html,js,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../costing.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['Product Costing','costQty','costFreight','costLoading','costWaste','costTargetUnit']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['mass','volume','length','freight','waste','costPerUnit']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(sw.includes('./costing.js'));
 });
-
-
 test('Offline accounting vouchers, GST working, 2B and TDS reconciliation are available', async () => {
  const [html,js,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['Accounting Vouchers','Contra','Journal','TDS Receivable','gstBuild','twoBFile','tdsFile','accBackup']) assert.ok(html.includes(marker),`missing ${marker}`);
@@ -65,38 +58,30 @@ test('Offline accounting vouchers, GST working, 2B and TDS reconciliation are av
  assert.ok(sw.includes('./accounting.js'));
  assert.ok(!js.includes('fetch('));
 });
-
 test('Accounting core includes balanced double-entry postings, parties, ledgers and trial balance', async () => {
  const [html,js,app,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v16'));
+ assert.ok(sw.includes('freekaam-v17'));
 });
-
-
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
  for(const marker of ['journalLines','journalAddLine','journalSave','ledgerReportSelect','ledgerReportRows','statementProfit','statementPosition']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
-
-
 test('Accounting opening balances and audit history are stored and included in backup flows', async () => {
  const [html,js,app]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['partyOpeningSide','ledgerOpening','ledgerOpeningSide']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.audit.v1','const audit=','openingSide','legacy voucher(s)','audit:read(auditKey)']) assert.ok(js.includes(marker),`missing ${marker}`);
  assert.ok(app.includes('freekaam.audit.v1'));
 });
-
-
 test('Monthly accounting report exposes sales, purchase, expense, receipts and party-wise payments', async () => {
  const [html,js,app]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['accountingReportMonth','monthlySales','monthlyPurchase','monthlyExpense','monthlyReceipt','monthlyPayment','monthlyNet','monthlyPartyPayments','monthlyPartyReceipts']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['function buildMonthlyAccountingReport','partyTable(\'Payment\'','partyTable(\'Receipt\'']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam-full-backup','importFullBackup','exportFullBackup','freekaam.audit.v1']) assert.ok(app.includes(marker),`missing ${marker}`);
 });
-
 test('Company manager provides isolated local company profiles and removable storage namespace', async () => {
  const [html,manager]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8')]);
  assert.ok(html.includes('company-manager.js'));
@@ -105,8 +90,11 @@ test('Company manager provides isolated local company profiles and removable sto
  assert.ok(manager.includes('Storage.prototype.setItem'));
  assert.ok(manager.includes('freekaam.companyRegistry.v1'));
 });
-
 test('Company profiles can be found by the same local mobile number without cloud login', async () => {
  const manager=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
  for(const marker of ['companyMobileLookup','companyMobileFind','replace(/\\D/g','matches.length','Select a company to open it','freekaam.companyRegistry.v1']) assert.ok(manager.includes(marker),`missing ${marker}`);
+});
+test('README documents multi-company storage, mobile lookup limits and safe backup expectations', async () => {
+ const readme=await readFile(new URL('../README.md',import.meta.url),'utf8');
+ for(const marker of ['multiple local company profiles','identity verification','no cloud login','Export backups regularly','not audited']) assert.ok(readme.toLowerCase().includes(marker.toLowerCase()),`missing ${marker}`);
 });

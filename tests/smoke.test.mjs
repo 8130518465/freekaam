@@ -73,3 +73,10 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
  assert.ok(sw.includes('freekaam-v15'));
 });
+
+
+test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
+ const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
+ for(const marker of ['journalLines','journalAddLine','journalSave','ledgerReportSelect','ledgerReportRows','statementProfit','statementPosition']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['function postingLines(v)','function addJournalLine','function buildLedgerReport','function buildStatements','Math.abs(totals.debit-totals.credit)>0.009','v.lines']) assert.ok(js.includes(marker),`missing ${marker}`);
+});

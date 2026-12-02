@@ -149,7 +149,7 @@ test('e-Invoice item totals reconcile to the exact tax components reported to IR
 
 test('e-Invoice export with payment includes IGST; export without payment excludes it', async () => {
  const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
- assert.ok(mod.includes("const lineI=isExport?(supply==='EXPWP'?tax:0):((!intra||specialIgst)?tax:0)"));
+ assert.ok(mod.includes("const lineI=zeroRated?(zeroRatedWithPayment?tax:0):((!intra||specialIgst)?tax:0)"));
  assert.ok(mod.includes("Pin:isExport?999999:Number(val('einvoiceBuyerPin'))"));
  assert.ok(mod.includes("(!isExport&&!/^[0-9]{6}$/.test(val('einvoiceBuyerPin')))"));
 });
@@ -180,4 +180,20 @@ test('Accounting party form uses its own unique controls', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
  for(const id of ['accPartyName','accPartyType','accPartyGstin','accPartyPhone','accPartyEmail']) assert.ok(html.includes('id="'+id+'"'));
  for(const id of ['accPartyName','accPartyType','accPartyGstin','accPartyPhone','accPartyEmail']) assert.ok(js.includes("'"+id+"'"));
+});
+
+
+test('SEZ and export e-Invoice tax modes distinguish payment from no-payment supplies', async () => {
+ const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
+ assert.ok(mod.includes("const zeroRated=isExport||isSez,zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply)"));
+ assert.ok(mod.includes("const lineI=zeroRated?(zeroRatedWithPayment?tax:0):((!intra||specialIgst)?tax:0)"));
+ assert.ok(mod.includes("if(!zeroRated&&!specialIgst&&intra&&sellerState!==buyerState)"));
+});
+
+test('Printed invoice totals include invoice-level discount, cess and other charges and match zero-rated tax modes', async () => {
+ const mod=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ assert.ok(mod.includes("const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPNA','SEZWPA'].includes(supply)"));
+ assert.ok(mod.includes("const discount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0)"));
+ assert.ok(mod.includes("taxable+gst+other+cess-discount"));
+ assert.ok(mod.includes("'einvoiceSupplyType','einvoiceIgstOnIntra','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess'"));
 });

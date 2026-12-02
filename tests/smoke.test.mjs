@@ -82,6 +82,13 @@ test('Monthly accounting report exposes sales, purchase, expense, receipts and p
  for(const marker of ['function buildMonthlyAccountingReport','partyTable(\'Payment\'','partyTable(\'Receipt\'']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam-full-backup','importFullBackup','exportFullBackup','freekaam.audit.v1']) assert.ok(app.includes(marker),`missing ${marker}`);
 });
+test('Indian location autocomplete and invoice customer city/state/PIN are wired offline', async () => {
+ const [html,app,locations,manager]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../india-locations.js',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8')]);
+ for(const marker of ['buyerCity','buyerState','buyerPin','data-india-city','data-india-state','einvoiceBuyerLoc','einvoiceBuyerPin','einvoiceBuyerState']) assert.ok(html.includes(marker),`missing ${marker}`);
+ for(const marker of ['syncBuyerLocation','buyerCity','buyerState','buyerPin','codeFor(state)']) assert.ok(app.includes(marker),`missing ${marker}`);
+ for(const marker of ['Maharashtra','Madhya Pradesh','Manipur','Meghalaya','Mizoram','Ghaziabad','Gurgaon','window.FreeKaamLocations']) assert.ok(locations.includes(marker),`missing ${marker}`);
+ assert.ok(manager.includes('data-india-city')&&manager.includes('data-india-state'));
+});
 test('Company manager provides isolated local company profiles and removable storage namespace', async () => {
  const [html,manager]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8')]);
  assert.ok(html.includes('company-manager.js'));

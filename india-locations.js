@@ -33,7 +33,7 @@
    if(!list){list=document.createElement('datalist');list.id=listId;(root.body||root).appendChild(list);}
    input.setAttribute('list',listId);
    const render=()=>{const q=input.value.trim().toLowerCase();list.replaceChildren(...states.filter(s=>!q||s.name.toLowerCase().startsWith(q)).map(s=>{const o=document.createElement('option');o.value=s.name;o.label=s.name+' · GST '+s.code;return o;}));};
-   input.addEventListener('input',render);input.addEventListener('focus',render);render();
+   input.addEventListener('input',render);input.addEventListener('focus',render);input.addEventListener('change',()=>{const code=codeFor(input.value);const form=input.closest('form');if(code&&form?.elements?.stateCode)form.elements.stateCode.value=code;});render();
   });
  };
  window.FreeKaamLocations={states,cities,codeFor,stateForCode,attach};

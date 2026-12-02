@@ -268,6 +268,7 @@ $('addItemSubGroup')?.addEventListener('click',()=>{const groupId=$('subGroupPar
 $('itemGroupRows')?.addEventListener('click',e=>{const sub=e.target.closest('[data-subgroup-delete]');if(sub){const ops=readOps(),id=sub.dataset.subgroupDelete;if(ops.stock.some(s=>s.subGroupId===id))return alert('This sub-group is assigned to stock items. Reassign those items first.');ops.subGroups=ops.subGroups.filter(s=>s.id!==id);writeOps(ops);refreshGroupSelectors();return;}const b=e.target.closest('[data-group-delete]');if(!b)return;const ops=readOps(),id=b.dataset.groupDelete;if(ops.stock.some(s=>s.groupId===id)||ops.subGroups.some(s=>s.groupId===id))return alert('This group is in use. Move or delete its items and sub-groups first.');ops.groups=ops.groups.filter(g=>g.id!==id);writeOps(ops);refreshGroupSelectors();});
 $('stockGroup')?.addEventListener('change',()=>refreshGroupSelectors());
 $('piGroup')?.addEventListener('change',()=>refreshGroupSelectors());
+$('piSupplyType')?.addEventListener('change',piRender);
 $('piItemName')?.addEventListener('input',()=>{const item=readOps().stock.find(x=>x.name.trim().toLowerCase()===$('piItemName').value.trim().toLowerCase());if(item){if($('piGroup'))$('piGroup').value=item.groupId||'';refreshGroupSelectors();if($('piSubGroup'))$('piSubGroup').value=item.subGroupId||'';if($('piUnit'))$('piUnit').value=item.unit||'other';}});
 $('subGroupParent')?.addEventListener('change',()=>refreshGroupSelectors());
 refreshGroupSelectors();
@@ -325,6 +326,7 @@ $('piSave')?.addEventListener('click',()=>{
  const vendor=$('piVendor').value.trim(),gstin=$('piGstin').value.trim().toUpperCase(),num=$('piNumber').value.trim(),date=$('piDate').value,payment=$('piPayment').value,paymentMode=$('piPaymentMode').value,itc=$('piItc').checked,t=piTotals();
  if(vendor.length<2)return alert('Enter a valid supplier name.');
  if(gstin&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))return alert('Enter a valid 15-character GSTIN or leave it blank for an unregistered supplier.');
+ if(itc&&!gstin)return alert('A supplier GSTIN is required before marking purchase GST as provisionally ITC eligible.');
  if(!num)return alert('Enter supplier invoice number.');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))return alert('Select a valid purchase date.');
  if(!purchaseInvoiceLines.length)return alert('Add at least one purchase item.');

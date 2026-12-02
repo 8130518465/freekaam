@@ -57,7 +57,8 @@ test('Product costing calculator supports landed costs, wastage and unit convers
  assert.ok(sw.includes('./costing.js'));
 });
 
-\ntest('Offline accounting vouchers, GST working, 2B and TDS reconciliation are available', async () => {
+
+test('Offline accounting vouchers, GST working, 2B and TDS reconciliation are available', async () => {
  const [html,js,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['Accounting Vouchers','Contra','Journal','TDS Receivable','gstBuild','twoBFile','tdsFile','accBackup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.accounting.v1','localStorage.setItem','GSTR-2B','TDS','freekaam-accounting-backup']) assert.ok(js.includes(marker),`missing ${marker}`);

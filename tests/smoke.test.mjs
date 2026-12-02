@@ -139,3 +139,10 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
  assert.ok(sw.includes('freekaam-v21'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });
+
+
+test('e-Invoice item totals reconcile to the exact tax components reported to IRP', async () => {
+ const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
+ assert.ok(mod.includes('const itemTax=round(lineC+lineS+lineI)'));
+ assert.ok(mod.includes('TotItemVal:round(ass+itemTax+lineCess)'));
+});

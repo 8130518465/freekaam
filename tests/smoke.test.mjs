@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v29'));
+ assert.ok(sw.includes('freekaam-v30'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -63,7 +63,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v29'));
+ assert.ok(sw.includes('freekaam-v30'));
 });
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
@@ -136,7 +136,7 @@ test('e-Invoice provides B2B INV-01 export, signed IRP response import and clear
  for(const marker of ['einvoiceSellerAddress','einvoiceBuyerGstin','exportEInvoiceJson','importEInvoiceResponse','einvoiceResponseFile','einvoiceResult']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['hsn:String(line.hsn','einvoiceSellerState','einvoiceBuyerState']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ["Version:version","SupTyp:supply","Typ:docType","SignedQRCode","64-character IRN","beforeprint"]) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v29'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
+ assert.ok(sw.includes('freekaam-v30'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
 });
 
 
@@ -144,7 +144,7 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v29'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
+ assert.ok(sw.includes('freekaam-v30'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });
 
 
@@ -273,4 +273,12 @@ test('Company profiles can be edited and prefill empty sales invoice supplier de
  ]);
  for(const marker of ['companyEditToggle','Edit Company Profile','editingCompanyId','stateCode','city:String(v.city||\'\').trim()','stateCode,','gstin.slice(0,2)!==stateCode','Save changes and open company']) assert.ok(manager.includes(marker), 'missing company profile edit support: '+marker);
  for(const marker of ["window.FreeKaamCompanies?.getCurrentCompany?.()","fill('seller',companyProfile.name)","fill('sellerGstin',companyProfile.gstin)","fill('einvoiceSellerAddress',companyProfile.address)","fill('einvoiceSellerLoc',companyProfile.city)","fill('einvoiceSellerState',companyProfile.stateCode)"]) assert.ok(app.includes(marker), 'missing invoice profile prefill: '+marker);
+});
+
+
+test('GST working nets sales credit notes and purchase debit notes, shows tax splits and preserves negative net credit', async () => {
+ const [js,html,sw]=await Promise.all([readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ for(const marker of ['function gstTaxParts(v)','function buildGSTWorking(source=filtered())','salesCreditNotes','purchaseDebitNotes','window.FreeKaamGSTWorking={summarize:buildGSTWorking}','net.total']) assert.ok(js.includes(marker),`missing GST working logic: ${marker}`);
+ for(const id of ['gst1Igst','gst1Cgst','gst1Sgst','gst1Unallocated','gst3IgstItc','gst3CgstItc','gst3SgstItc','gst3UnallocatedItc']) assert.ok(html.includes('id="'+id+'"'),`missing GST breakdown ${id}`);
+ assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v30'));
 });

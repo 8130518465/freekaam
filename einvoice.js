@@ -31,8 +31,9 @@ function build(){
  const pos=val('einvoicePos')|| (isExport?'96':buyerState);
  if(!/^[0-9]{2}$/.test(pos))throw Error('Place of supply must be a 2-digit state code.');
  const intra=val('invoiceSupplyType')==='intra',specialIgst=val('einvoiceIgstOnIntra')==='Y';
- if(!isExport&&!specialIgst&&intra&&sellerState!==buyerState)throw Error('Different supplier/recipient states: select inter-state (IGST).');
- if(!isExport&&!specialIgst&&!intra&&sellerState===buyerState)throw Error('Same supplier/recipient states: select intra-state (CGST + SGST).');
+ const zeroRated=isExport||isSez,zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply);
+ if(!zeroRated&&!specialIgst&&intra&&sellerState!==buyerState)throw Error('Different supplier/recipient states: select inter-state (IGST).');
+ if(!zeroRated&&!specialIgst&&!intra&&sellerState===buyerState)throw Error('Same supplier/recipient states: select intra-state (CGST + SGST).');
  const rows=Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const g=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),desc:clean(g('description')),hsn:clean(g('hsn')),unit:clean(g('unit'))||'NOS',type:g('type'),qty:Number(g('qty')),rate:Number(g('rate')),gst:Number(g('gstRate'))};});
  if(!rows.length||rows.some(x=>!x.desc||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0||![0,5,12,18,28].includes(x.gst)))throw Error('Every invoice line needs description, HSN/SAC, positive quantity, rate and supported GST rate.');
  const discount=num('einvoiceDiscount'),other=num('einvoiceOtherCharges'),cess=num('einvoiceCess');
@@ -41,9 +42,9 @@ function build(){
  let cgst=0,sgst=0,igst=0,cessAllocated=0;
  const items=rows.map((x,i)=>{
   const grossLine=round(x.qty*x.rate),ass=grossLine,tax=round(ass*x.gst/100);
-  const lineC=(!isExport&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC;
-  // EXPWP is zero-rated export with IGST payment; EXPWOP carries no IGST.
-  const lineI=isExport?(supply==='EXPWP'?tax:0):((!intra||specialIgst)?tax:0);
+  const lineC=(!zeroRated&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC;
+  // Exports and SEZ supplies are zero-rated; payment variants carry IGST only.
+  const lineI=zeroRated?(zeroRatedWithPayment?tax:0):((!intra||specialIgst)?tax:0);
   const weight=gross>0?grossLine/gross:1/rows.length;
   const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight);
   cessAllocated=round(cessAllocated+lineCess);

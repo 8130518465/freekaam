@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v15'));
+ assert.ok(sw.includes('freekaam-v16'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -71,7 +71,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v15'));
+ assert.ok(sw.includes('freekaam-v16'));
 });
 
 
@@ -95,4 +95,13 @@ test('Monthly accounting report exposes sales, purchase, expense, receipts and p
  for(const marker of ['accountingReportMonth','monthlySales','monthlyPurchase','monthlyExpense','monthlyReceipt','monthlyPayment','monthlyNet','monthlyPartyPayments','monthlyPartyReceipts']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['function buildMonthlyAccountingReport','partyTable(\'Payment\'','partyTable(\'Receipt\'']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam-full-backup','importFullBackup','exportFullBackup','freekaam.audit.v1']) assert.ok(app.includes(marker),`missing ${marker}`);
+});
+
+test('Company manager provides isolated local company profiles and removable storage namespace', async () => {
+ const [html,manager]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8')]);
+ assert.ok(html.includes('company-manager.js'));
+ for(const marker of ['Create Company','Company Selection','financialYear','booksFrom','gstin','maintainAccounts','inventory','freekaam-all-companies-backup','freekaam.company.']) assert.ok(manager.includes(marker),`missing ${marker}`);
+ assert.ok(manager.includes('Storage.prototype.getItem'));
+ assert.ok(manager.includes('Storage.prototype.setItem'));
+ assert.ok(manager.includes('freekaam.companyRegistry.v1'));
 });

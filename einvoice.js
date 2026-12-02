@@ -34,27 +34,27 @@ function build(){
  const zeroRated=isExport||isSez,zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply);
  if(!zeroRated&&!specialIgst&&intra&&sellerState!==buyerState)throw Error('Different supplier/recipient states: select inter-state (IGST).');
  if(!zeroRated&&!specialIgst&&!intra&&sellerState===buyerState)throw Error('Same supplier/recipient states: select intra-state (CGST + SGST).');
- const rows=Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const g=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),desc:clean(g('description')),hsn:clean(g('hsn')),unit:clean(g('unit'))||'NOS',type:g('type'),qty:Number(g('qty')),rate:Number(g('rate')),gst:Number(g('gstRate'))};});
- if(!rows.length||rows.some(x=>!x.desc||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0||![0,0.5,1,2,3,5,12,18,28,40].includes(x.gst)))throw Error('Every invoice line needs description, HSN/SAC, positive quantity, rate and supported GST rate.');
+ const rows=Array.from(document.querySelectorAll('[data-invoice-line]')).map((row,i)=>{const g=n=>row.querySelector('[data-line-field="'+n+'"]')?.value||'';return {SlNo:String(i+1),desc:clean(g('description')),hsn:clean(g('hsn')),unit:clean(g('unit'))||'NOS',type:g('type'),qty:Number(g('qty')),rate:Number(g('rate')),discount:Number(g('discount'))||0,gst:Number(g('gstRate'))};});
+ if(!rows.length||rows.some(x=>!x.desc||!x.hsn||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.rate)||x.rate<0||!Number.isFinite(x.discount)||x.discount<0||x.discount>round(x.qty*x.rate)||![0,0.5,1,2,3,5,12,18,28,40].includes(x.gst)))throw Error('Every invoice line needs description, HSN/SAC, positive quantity, valid item discount, rate and supported GST rate.');
  const discount=num('einvoiceDiscount'),other=num('einvoiceOtherCharges'),cess=num('einvoiceCess');
- const gross=round(rows.reduce((n,x)=>n+x.qty*x.rate,0));
- if(discount>gross)throw Error('Invoice discount cannot exceed total line value.');
+ const gross=round(rows.reduce((n,x)=>n+x.qty*x.rate,0)),taxableBeforeInvoiceDiscount=round(rows.reduce((n,x)=>n+round(x.qty*x.rate-x.discount),0));
+ if(discount>taxableBeforeInvoiceDiscount)throw Error('Invoice-level discount cannot exceed taxable value after item discounts.');
  let cgst=0,sgst=0,igst=0,cessAllocated=0;
  const items=rows.map((x,i)=>{
-  const grossLine=round(x.qty*x.rate),ass=grossLine,tax=round(ass*x.gst/100);
+  const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100);
   const lineC=(!zeroRated&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC;
   // Exports and SEZ supplies are zero-rated; payment variants carry IGST only.
   const lineI=zeroRated?(zeroRatedWithPayment?tax:0):((!intra||specialIgst)?tax:0);
-  const weight=gross>0?grossLine/gross:1/rows.length;
+  const weight=taxableBeforeInvoiceDiscount>0?ass/taxableBeforeInvoiceDiscount:1/rows.length;
   const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight);
   cessAllocated=round(cessAllocated+lineCess);
   cgst+=lineC;sgst+=lineS;igst+=lineI;
   // Keep each item total aligned with the actual tax components sent to IRP.
   const itemTax=round(lineC+lineS+lineI);
-  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:0,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,CesNonAdvlAmt:lineCess,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+itemTax+lineCess)};
+  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,CesNonAdvlAmt:lineCess,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+itemTax+lineCess)};
  });
  cgst=round(cgst);sgst=round(sgst);igst=round(igst);
- const taxable=gross,cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount);
+ const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount);
  const payload={Version:version,TranDtls:{TaxSch:'GST',SupTyp:supply,RegRev:val('einvoiceReverseCharge')||'N',IgstOnIntra:specialIgst?'Y':'N'},DocDtls:{Typ:docType,No:docNo,Dt:date},SellerDtls:{Gstin:sellerGstin,LglNm:val('seller').slice(0,100),TrdNm:val('seller').slice(0,100),Addr1:val('einvoiceSellerAddress').slice(0,100),Loc:val('einvoiceSellerLoc').slice(0,50),Pin:Number(val('einvoiceSellerPin')),Stcd:sellerState},BuyerDtls:{Gstin:isExport?'URP':buyerGstin,LglNm:val('buyer').slice(0,100),Pos:pos,Addr1:val('einvoiceBuyerAddress').slice(0,100),Loc:val('einvoiceBuyerLoc').slice(0,50),Pin:isExport?999999:Number(val('einvoiceBuyerPin')),Stcd:isExport?'96':buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:discount,OthChrg:other,RndOffAmt:0,TotInvVal:total}};
  if(isExport)payload.ExpDtls={ShipBNo:val('einvoiceShipBillNo'),ShipBDt:dateOut(val('einvoiceShipBillDate')),Port:val('einvoicePort').toUpperCase(),RefClm:val('einvoiceRefundClaim')||'N',ForCur:val('einvoiceCurrency').toUpperCase()||'INR',CntCode:val('einvoiceCountry').toUpperCase()||'IN'};
  const ewb={};

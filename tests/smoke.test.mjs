@@ -235,3 +235,17 @@ test('All-company backup refuses unreadable local data and restore requires expl
  assert.ok(manager.includes("ids.has(c.id)"));
  assert.ok(manager.includes("!/^[A-Za-z0-9_-]{1,100}$/.test(c.id)"));
 });
+
+
+test('e-Invoice schema supports notified RCM early adoption from 15 December 2026 without enabling new SEZ codes early', async () => {
+ const [mod,html,readme]=await Promise.all([
+  readFile(new URL('../einvoice.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../README.md',import.meta.url),'utf8')
+ ]);
+ assert.ok(mod.includes("docDate>='2027-01-01'||(earlyRcmCodes.includes(supply)&&docDate>='2026-12-15')"));
+ assert.ok(mod.includes("earlyRcmCodes.includes(supply)&&docDate<'2026-12-15'"));
+ assert.ok(mod.includes("['SEZWPA','SEZWPNA'].includes(supply)&&docDate<'2027-01-01'"));
+ assert.ok(html.includes('early adoption from 15 Dec 2026'));
+ assert.ok(readme.includes('15-12-2026'));
+});

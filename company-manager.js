@@ -91,8 +91,8 @@
           <label>Mobile number<input name="mobile" maxlength="15" inputmode="tel" placeholder="Optional"></label>
           <label>Email<input name="email" maxlength="120" type="email"></label>
           <label class="wide">Address<textarea name="address" maxlength="500" rows="2"></textarea></label>
-          <label>City / town<input name="city" maxlength="80" placeholder="Ghaziabad"></label>
-          <label>State<input name="state" maxlength="80" placeholder="Uttar Pradesh"></label>
+          <label>City / town<input name="city" maxlength="80" data-india-city data-state-target="[name=state]" placeholder="Type city, e.g. Ghaziabad" autocomplete="off"></label>
+          <label>State<input name="state" maxlength="80" data-india-state placeholder="Type state, e.g. Uttar Pradesh" autocomplete="off"></label>
           <label>State code<input name="stateCode" maxlength="2" inputmode="numeric" placeholder="09"></label>
           <label>PIN code<input name="pin" maxlength="6" inputmode="numeric" placeholder="6-digit PIN"></label>
           <label>Country<input name="country" maxlength="60" value="India"></label>
@@ -139,6 +139,7 @@
     select.addEventListener('change',()=>{if(!select.value)return;activeId=select.value;rawSet.call(localStorage,ACTIVE_KEY,activeId);location.reload();});
     let editingCompanyId=null;
     const companyForm=section.querySelector('#companyCreateForm');
+    window.FreeKaamLocations?.attach(section);
     const setCompanyForm=(company)=>{for(const name of ['name','mailingName','mobile','email','address','city','state','stateCode','pin','country','gstin','pan','financialYear','booksFrom'])companyForm.elements[name].value=company?.[name]??'';companyForm.elements.maintainAccounts.checked=company?.maintainAccounts!==false;companyForm.elements.inventory.checked=company?.inventory!==false;};
     section.querySelector('#companyNewToggle').addEventListener('click',()=>{if(!companyForm.hidden){companyForm.hidden=true;return;}editingCompanyId=null;companyForm.reset();companyForm.elements.country.value='India';companyForm.elements.booksFrom.value=new Date().toISOString().slice(0,10);companyForm.querySelector('h3').textContent='Create Company';companyForm.querySelector('[type="submit"]').textContent='Create and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
     section.querySelector('#companyEditToggle').addEventListener('click',()=>{const company=registry.companies.find(c=>c.id===activeId);if(!company)return;editingCompanyId=company.id;setCompanyForm(company);companyForm.querySelector('h3').textContent='Edit Company Profile';companyForm.querySelector('[type="submit"]').textContent='Save changes and open company';companyForm.hidden=false;companyForm.elements.name.focus();});

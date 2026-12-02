@@ -23,7 +23,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v23'));
+ assert.ok(sw.includes('freekaam-v24'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -208,4 +208,18 @@ test('GST rate selectors and e-Invoice validation include the live IRP tax maste
  for(const rate of ['0.5','1','2','3','40']) assert.ok(html.includes('value="'+rate+'"') || html.includes('<option>'+rate+'</option>'), 'missing GST rate '+rate);
  assert.ok(app.includes('[0,0.5,1,2,3,5,12,18,28,40]'));
  assert.ok(einvoice.includes('[0,0.5,1,2,3,5,12,18,28,40]'));
+});
+
+
+test('Sales invoice supports item-level discounts before GST and exports them separately from invoice-level discounts', async () => {
+ const [app,einvoice]=await Promise.all([
+  readFile(new URL('../app.js',import.meta.url),'utf8'),
+  readFile(new URL('../einvoice.js',import.meta.url),'utf8')
+ ]);
+ assert.ok(app.includes('data-line-field="discount"'));
+ assert.ok(app.includes('taxable=invoiceRound(gross-itemDiscount)'));
+ assert.ok(app.includes('Item-level discounts: −'));
+ assert.ok(einvoice.includes("discount:Number(g('discount'))||0"));
+ assert.ok(einvoice.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
+ assert.ok(einvoice.includes('items.reduce((n,x)=>n+x.AssAmt,0)'));
 });

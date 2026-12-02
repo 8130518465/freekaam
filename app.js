@@ -240,15 +240,12 @@ $('fullBackupFile')?.addEventListener('change',async event=>{
 });
 
 
-/* Photo invoice capture, editable item rows and hierarchical item groups. */
-let billOcrWorker=null,billOcrLanguage='';
-let scannedPurchaseRows=[];
-function billSetStatus(message){const el=$('ocrStatus');if(el)el.textContent=message;}
+/* Item group and sub-group management for stock and manual purchase entry. */
 function groupName(id){return readOps().groups.find(g=>g.id===id)?.name||'';}
 function subgroupName(id){return readOps().subGroups.find(g=>g.id===id)?.name||'';}
 function refreshGroupSelectors(){
  const ops=readOps(),groupOptions='<option value="">Select group</option>'+ops.groups.map(g=>'<option value="'+ledgerSafe(g.id)+'">'+ledgerSafe(g.name)+'</option>').join('');
- const stockGroup=$('stockGroup'),scanGroup=$('scanDefaultGroup');
+ const stockGroup=$('stockGroup');
  if(stockGroup){const val=stockGroup.value;stockGroup.innerHTML=groupOptions; if(ops.groups.some(g=>g.id===val))stockGroup.value=val;}
  if(scanGroup){const val=scanGroup.value;scanGroup.innerHTML=groupOptions; if(ops.groups.some(g=>g.id===val))scanGroup.value=val;}
  const parent=$('subGroupParent');if(parent){const val=parent.value;parent.innerHTML=groupOptions;if(ops.groups.some(g=>g.id===val))parent.value=val;}
@@ -270,87 +267,7 @@ $('addItemSubGroup')?.addEventListener('click',()=>{const groupId=$('subGroupPar
 $('itemGroupRows')?.addEventListener('click',e=>{const sub=e.target.closest('[data-subgroup-delete]');if(sub){const ops=readOps(),id=sub.dataset.subgroupDelete;if(ops.stock.some(s=>s.subGroupId===id))return alert('This sub-group is assigned to stock items. Reassign those items first.');ops.subGroups=ops.subGroups.filter(s=>s.id!==id);writeOps(ops);refreshGroupSelectors();return;}const b=e.target.closest('[data-group-delete]');if(!b)return;const ops=readOps(),id=b.dataset.groupDelete;if(ops.stock.some(s=>s.groupId===id)||ops.subGroups.some(s=>s.groupId===id))return alert('This group is in use. Move or delete its items and sub-groups first.');ops.groups=ops.groups.filter(g=>g.id!==id);writeOps(ops);refreshGroupSelectors();});
 $('stockGroup')?.addEventListener('change',()=>refreshGroupSelectors());
 $('subGroupParent')?.addEventListener('change',()=>refreshGroupSelectors());
-$('scanDefaultGroup')?.addEventListener('change',()=>renderScannedRows());
-function renderScannedRows(){
- const body=$('scanItemRows');if(!body)return;
- body.innerHTML=scannedPurchaseRows.length?scannedPurchaseRows.map((r,i)=>'<tr data-scan-row="'+i+'"><td><input data-field="name" value="'+ledgerSafe(r.name)+'" maxlength="100" aria-label="Item name"></td><td><select data-field="groupId">'+groupSelectMarkup(r.groupId)+'</select></td><td><select data-field="subGroupId">'+subgroupSelectMarkup(r.groupId,r.subGroupId)+'</select></td><td><input data-field="qty" type="number" min="0.001" step="0.001" value="'+Number(r.qty||1)+'"></td><td><input data-field="unit" value="'+ledgerSafe(r.unit||'pcs')+'" maxlength="20"></td><td><input data-field="rate" type="number" min="0" step="0.01" value="'+Number(r.rate||0)+'"></td><td><select data-field="tax"><option value="0" '+(Number(r.tax)===0?'selected':'')+'>0%</option><option value="0.5" '+(Number(r.tax)===0.5?'selected':'')+'>0.5%</option><option value="1" '+(Number(r.tax)===1?'selected':'')+'>1%</option><option value="2" '+(Number(r.tax)===2?'selected':'')+'>2%</option><option value="3" '+(Number(r.tax)===3?'selected':'')+'>3%</option><option value="5" '+(Number(r.tax)===5?'selected':'')+'>5%</option><option value="12" '+(Number(r.tax)===12?'selected':'')+'>12%</option><option value="18" '+(Number(r.tax)===18?'selected':'')+'>18%</option><option value="28" '+(Number(r.tax)===28?'selected':'')+'>28%</option><option value="40" '+(Number(r.tax)===40?'selected':'')+'>40%</option></select></td><td class="scan-row-total">'+money(Number(r.qty||0)*Number(r.rate||0)*(1+Number(r.tax||0)/100))+'</td><td><button class="outline danger" type="button" data-remove-scan-row="'+i+'">×</button></td></tr>').join(''):'<tr><td colspan="9">No items yet. Read a bill photo or add an item manually.</td></tr>';
- const totals=scannedPurchaseRows.reduce((a,r)=>{const base=Number(r.qty||0)*Number(r.rate||0);a.taxable+=base;a.gst+=base*Number(r.tax||0)/100;a.total+=base*(1+Number(r.tax||0)/100);return a;},{taxable:0,gst:0,total:0});
- $('scanTaxable').textContent=money(totals.taxable);$('scanGst').textContent=money(totals.gst);$('scanTotal').textContent=money(totals.total);
-}
-function addScannedRow(row={}){scannedPurchaseRows.push({name:String(row.name||''),qty:Number(row.qty||1),unit:String(row.unit||'pcs'),rate:Number(row.rate||0),tax:Number(row.tax||0),groupId:row.groupId||$('scanDefaultGroup')?.value||'',subGroupId:row.subGroupId||''});renderScannedRows();}
-function updateScanTotals(){const totals=scannedPurchaseRows.reduce((a,r)=>{const base=Number(r.qty||0)*Number(r.rate||0);a.taxable+=base;a.gst+=base*Number(r.tax||0)/100;a.total+=base*(1+Number(r.tax||0)/100);return a;},{taxable:0,gst:0,total:0});$('scanTaxable').textContent=money(totals.taxable);$('scanGst').textContent=money(totals.gst);$('scanTotal').textContent=money(totals.total);scannedPurchaseRows.forEach((r,i)=>{const cell=$('scanItemRows')?.querySelector('[data-scan-row="'+i+'"] .scan-row-total');if(cell)cell.textContent=money(Number(r.qty||0)*Number(r.rate||0)*(1+Number(r.tax||0)/100));});}
-$('scanItemRows')?.addEventListener('input',e=>{const tr=e.target.closest('[data-scan-row]');if(!tr)return;const i=Number(tr.dataset.scanRow),field=e.target.dataset.field;if(!scannedPurchaseRows[i]||!field)return;scannedPurchaseRows[i][field]=['qty','rate','tax'].includes(field)?Number(e.target.value):e.target.value;if(['qty','rate','tax'].includes(field))updateScanTotals();});
-$('scanItemRows')?.addEventListener('change',e=>{const tr=e.target.closest('[data-scan-row]');if(!tr)return;const i=Number(tr.dataset.scanRow),field=e.target.dataset.field;if(!scannedPurchaseRows[i]||!field)return;scannedPurchaseRows[i][field]=['qty','rate','tax'].includes(field)?Number(e.target.value):e.target.value;if(field==='groupId'){scannedPurchaseRows[i].subGroupId='';renderScannedRows();}else if(field==='subGroupId')renderScannedRows();});
-$('scanItemRows')?.addEventListener('click',e=>{const b=e.target.closest('[data-remove-scan-row]');if(!b)return;scannedPurchaseRows.splice(Number(b.dataset.removeScanRow),1);renderScannedRows();});
-$('addScanItem')?.addEventListener('click',()=>addScannedRow());
-$('billPhoto')?.addEventListener('change',()=>{const f=$('billPhoto').files?.[0],img=$('billPhotoPreview');if(!img)return;if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);if(f){const url=URL.createObjectURL(f);img.src=url;img.dataset.url=url;img.hidden=false;}else{img.removeAttribute('src');img.hidden=true;}});
-$('readBill')?.addEventListener('click',async()=>{
- const file=$('billPhoto')?.files?.[0];if(!file)return alert('Choose or click a bill photo first.');
- if(!/^image\//.test(file.type))return alert('Please choose an image file.');
- const language=$('billOcrLanguage')?.value||'eng';$('readBill').disabled=true;billSetStatus('Loading OCR language data…');
- try{
-  if(!window.Tesseract){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('OCR engine could not load. Check your internet connection.'));document.head.appendChild(script);});}
-  if(!billOcrWorker||billOcrLanguage!==language){if(billOcrWorker)await billOcrWorker.terminate();billOcrWorker=await Tesseract.createWorker(language,1,{logger:m=>{if(m.status)billSetStatus('OCR: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':''));}});billOcrLanguage=language;}
-  const result=await billOcrWorker.recognize(file);$('billText').value=result.data.text||'';const confidence=Number(result.data.confidence)||0;billSetStatus('OCR complete · confidence '+Math.round(confidence)+'%. '+(confidence<75?'Low confidence: retake the photo in bright light, keep the bill flat and verify every digit. ':'Check supplier, date, quantities, rates and GST. ')+'Text is processed in this browser; no photo is uploaded to FreeKaam.');
- }catch(error){billSetStatus('OCR failed: '+error.message);alert('Could not read this photo: '+error.message);}
- finally{$('readBill').disabled=false;}
-});
-$('clearBill')?.addEventListener('click',()=>{['billPhoto','scanVendor','billText'].forEach(id=>$(id).value='');$('scanDate').value=new Date().toISOString().slice(0,10);scannedPurchaseRows=[];const img=$('billPhotoPreview');if(img){if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.hidden=true;img.removeAttribute('src');delete img.dataset.url;}renderScannedRows();billSetStatus('Ready for a bill photo.');});
-function parseBillRows(ocrText,defaultGroup=''){
- const acceptedRates=[0,0.5,1,2,3,5,12,18,28,40],rows=[];
- const ignored=/^(total|grand total|subtotal|taxable|tax|gst|cgst|sgst|igst|invoice|bill|date|phone|gstin|amount|discount|round off|balance|cash|change|thank you|terms|hsn|sac)$/i;
- for(const raw of String(ocrText||'').split(/\r?\n/)){
-  let line=raw.replace(/₹|Rs\.?/gi,' ').replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1').replace(/\s+/g,' ').trim();
-  if(line.length<3)continue;
-  const rateMatch=line.match(/(\d+(?:\.\d+)?)\s*%/),tax=rateMatch?Number(rateMatch[1]):0;
-  if(rateMatch)line=line.replace(rateMatch[0],' ');
-  const nums=[...line.matchAll(/\d+(?:\.\d{1,3})?/g)].map(m=>({v:Number(m[0]),i:m.index}));
-  if(!nums.length)continue;
-  let qty=1,rate=0,nameEnd=nums[nums.length-1].i;
-  if(nums.length>=3){
-   const q=nums[nums.length-3].v,r=nums[nums.length-2].v,amount=nums[nums.length-1].v;
-   const base=q*r,gross=base*(1+(acceptedRates.includes(tax)?tax:0)/100),tol=Math.max(1,amount*0.015);
-   if(q>0&&r>=0&&Math.min(Math.abs(amount-base),Math.abs(amount-gross))<=tol){qty=q;rate=r;nameEnd=nums[nums.length-3].i;}
-   else {qty=nums[nums.length-2].v;rate=nums[nums.length-1].v;nameEnd=nums[nums.length-2].i;}
-  }else if(nums.length===2){qty=nums[0].v;rate=nums[1].v;nameEnd=nums[0].i;}
-  else {rate=nums[0].v;nameEnd=nums[0].i;}
-  const name=line.slice(0,nameEnd).replace(/[|:;\-xX]+$/,'').trim();
-  if(!name||ignored.test(name)||/^(?:\d+\s*)+$/.test(name))continue;
-  if(qty>0&&qty<100000&&rate>=0&&acceptedRates.includes(tax))rows.push({name:name.slice(0,100),qty,rate,unit:'pcs',tax,groupId:defaultGroup||'',subGroupId:''});
-  if(rows.length>=100)break;
- }
- return rows;
-}
-$('parseBill')?.addEventListener('click',()=>{
- const text=$('billText').value||'';
- scannedPurchaseRows=parseBillRows(text,$('scanDefaultGroup')?.value||'');
- renderScannedRows();
- billSetStatus(scannedPurchaseRows.length+' possible item rows found. GST percentage is extracted only when OCR shows an explicit supported rate. Check every item against the original bill; uncertain layouts may need manual correction or + Add item.');
-});
-$('saveScannedPurchase')?.addEventListener('click',()=>{
- const clean=[];for(const r of scannedPurchaseRows){const name=String(r.name||'').trim(),qty=Number(r.qty),rate=Number(r.rate),tax=Number(r.tax||0),unit=String(r.unit||'pcs').trim().slice(0,20);if(!name||name.length>100||!unit||![qty,rate,tax].every(Number.isFinite)||qty<=0||rate<0||![0,0.5,1,2,3,5,12,18,28,40].includes(tax))return alert('Check every item: name, unit, positive quantity, rate and GST rate are required.');if(r.subGroupId&&!readOps().subGroups.some(s=>s.id===r.subGroupId&&s.groupId===r.groupId))return alert('A selected sub-group does not belong to its selected group.');clean.push({name,qty,unit,rate,tax,groupId:r.groupId||'',subGroupId:r.subGroupId||''});}
- if(!clean.length||clean.length>100)return alert('Add between 1 and 100 purchase rows.');
- const taxable=Number(clean.reduce((n,r)=>n+r.qty*r.rate,0).toFixed(2)),gst=Number(clean.reduce((n,r)=>n+r.qty*r.rate*r.tax/100,0).toFixed(2)),total=Number((taxable+gst).toFixed(2));if(total<=0)return alert('Purchase total must be greater than zero.');
- const vendor=$('scanVendor').value.trim(),supplierGstin=String($('scanVendorGstin')?.value||'').trim().toUpperCase(),invoiceNo=String($('scanInvoiceNo')?.value||'').trim()||'PHOTO-'+Date.now(),date=$('scanDate').value||new Date().toISOString().slice(0,10),itcEligible=!!$('scanItcEligible')?.checked;
- if(supplierGstin&&!/^[0-9A-Z]{15}$/.test(supplierGstin))return alert('Supplier GSTIN should contain 15 letters/numbers.');
- let accountRows=[];try{const raw=localStorage.getItem('freekaam.accounting.v1');accountRows=raw?JSON.parse(raw):[];if(!Array.isArray(accountRows))throw Error('Accounting voucher data is not a list.');}catch(e){return alert('Cannot safely create the accounting voucher: '+e.message+' Export a backup and repair the accounting data first.');}
- if(accountRows.some(v=>v&&v.voucherType==='Purchase'&&String(v.voucherNo||'').toLowerCase()===invoiceNo.toLowerCase()&&(!supplierGstin||String(v.gstin||'').toUpperCase()===supplierGstin)))return alert('This supplier invoice number already exists in Accounting. Check the invoice number or supplier GSTIN.');
- const ops=readOps(),ledger=readLedger(),now=new Date().toISOString(),plans=[];
- for(const r of clean){let item=ops.stock.find(v=>String(v.name||'').trim().toLowerCase()===r.name.toLowerCase()&&(r.groupId?String(v.groupId||'')===r.groupId:!v.groupId));if(item&&String(item.unit||'pcs').trim().toLowerCase()!==r.unit.toLowerCase())return alert('Unit mismatch for "'+r.name+'": existing stock uses '+(item.unit||'pcs')+' but this bill uses '+r.unit+'. Convert units manually before saving; quantities will not be mixed.');plans.push({r,item});}
- if(!confirm('Save '+clean.length+' item rows? Taxable '+money(taxable)+' + GST '+money(gst)+' = '+money(total)+'. This will update stock, weighted-average cost, cashbook and create a Purchase voucher in Accounting. Verify against the original bill.'))return;
- const beforePurchase={operations:localStorage.getItem('freekaam.operations.v1'),accounting:localStorage.getItem('freekaam.accounting.v1'),cashbook:localStorage.getItem('freekaam.cashbook.v1')};
- try{
-  for(const {r,item:existing} of plans){let item=existing;if(!item){item={id:opsId(),name:r.name,sku:'',category:groupName(r.groupId),groupId:r.groupId,subGroupId:r.subGroupId,unit:r.unit,qty:0,reorder:0,cost:r.rate,price:0,updatedAt:now};ops.stock.push(item);}const oldQty=Math.max(0,Number(item.qty)||0),oldCost=Math.max(0,Number(item.cost)||0),newQty=oldQty+r.qty;item.cost=Number(((oldQty*oldCost)+(r.qty*r.rate))/newQty||0).toFixed(2)*1;item.qty=Number(newQty.toFixed(3));item.unit=r.unit;if(r.groupId)item.groupId=r.groupId;if(r.subGroupId)item.subGroupId=r.subGroupId;item.category=groupName(item.groupId)||item.category;item.updatedAt=now;}
-  if(vendor&&!ops.parties.some(v=>v.type==='vendor'&&v.name.trim().toLowerCase()===vendor.toLowerCase()))ops.parties.push({id:opsId(),type:'vendor',name:vendor,phone:'',gstin:supplierGstin,address:'',updatedAt:now});
-  const purchaseLines=itcEligible?[{account:'Inventory',debit:taxable,credit:0},{account:'Input GST',debit:gst,credit:0},{account:'Supplier Control',debit:0,credit:total}]:[{account:'Inventory',debit:total,credit:0},{account:'Supplier Control',debit:0,credit:total}];
-  accountRows.push({id:globalThis.crypto?.randomUUID?.()||'photo-purchase-'+Date.now(),date,voucherType:'Purchase',voucherNo:invoiceNo,party:vendor,gstin:supplierGstin,description:'Photo bill purchase · '+clean.length+' item rows',taxable,rate:taxable?Number((gst/taxable*100).toFixed(3)):0,gst,igst:0,cgst:0,sgst:0,itcEligible,tds:0,total,debit:total,credit:total,debitAccount:'Inventory',creditAccount:'Supplier Control',lines:purchaseLines,createdAt:now});
-  localStorage.setItem('freekaam.accounting.v1',JSON.stringify(accountRows.slice(-10000)));
-  writeOps(ops);ledger.push({id:opsId(),type:'expense',date,category:'Stock purchase',party:vendor,amount:total,mode:'Other',note:'Photo bill purchase · '+clean.length+' rows · GST '+money(gst),createdAt:now});saveLedger(ledger);
-  renderOps();renderLedger();refreshPurchaseItems();refreshInvoiceStockOptions();renderBusinessReports();window.FreeKaamAccounting?.refresh?.();$('clearBill').click();alert('Purchase saved. Stock, weighted-average cost, cashbook and Accounting Purchase voucher updated. Reconcile the invoice and GST treatment before relying on the figures.');
- }catch(error){try{for(const [key,value] of Object.entries(beforePurchase)){const storageKey='freekaam.'+key+'.v1';if(value===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,value);}}catch(rollbackError){alert('Purchase failed and automatic rollback also failed: '+rollbackError.message+'. Stop entering new vouchers and export any recoverable records immediately.');}alert('Purchase was not completed. Previous Stock, Cashbook and Accounting data was restored where possible. '+error.message);}
-});
-$('scanDate')&&($('scanDate').value=new Date().toISOString().slice(0,10));
-refreshGroupSelectors();renderScannedRows();
+refreshGroupSelectors();
 
 /* Multi-line purchase invoice: browser-local, no paid services. */
 const purchaseInvoiceLines=[];

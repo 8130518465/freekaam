@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
+test('Photo Bill and OCR feature are removed while manual purchase entry and item groups remain', async () => {
+ const [html,app,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ for(const marker of ['billPhoto','billOcrLanguage','readBill','parseBill','saveScannedPurchase','scanItemRows','ocrStatus']) assert.ok(!html.includes(marker), 'Photo Bill UI should be removed: '+marker);
+ for(const marker of ['Tesseract','billOcrWorker','parseBillRows','saveScannedPurchase','scannedPurchaseRows']) assert.ok(!app.includes(marker), 'Photo Bill code should be removed: '+marker);
+ for(const marker of ['piSave','piAddItem','piRows','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker), 'manual purchase or item group feature missing: '+marker);
+ assert.ok(sw.includes('freekaam-v39'));
+});
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  for(const text of ['GST Calculator','Invoice Maker','Salary Calculator','Accounting Excel Toolkit','printInvoice','gstAmount','takehome','data-csv','gstSupplyType','invoiceSupplyType']) assert.ok(html.includes(text),`missing ${text}`);
@@ -24,7 +31,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v38'));
+ assert.ok(sw.includes('freekaam-v39'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -64,7 +71,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v38'));
+ assert.ok(sw.includes('freekaam-v39'));
 });
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
@@ -75,10 +82,7 @@ test('Accounting backup restore validates balanced voucher lines and rolls back 
  const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
  for(const marker of ['including ledger lines and debit/credit balance','const previous=new Map([[key,localStorage.getItem(key)]','Restore failed; previous data ','Math.abs(d-c)>0.009']) assert.ok(js.includes(marker),`missing accounting restore safeguard: ${marker}`);
 });
-test('Photo purchase save snapshots and rolls back stock, accounting and cashbook together on failure', async () => {
- const js=await readFile(new URL('../app.js',import.meta.url),'utf8');
- for(const marker of ['const beforePurchase={operations:localStorage.getItem(\'freekaam.operations.v1\')','automatic rollback also failed','Previous Stock, Cashbook and Accounting data was restored']) assert.ok(js.includes(marker),`missing photo purchase rollback protection: ${marker}`);
-});
+
 test('Trial balance and ledger reports exclude malformed, unbalanced or unmapped voucher postings', async () => {
  const js=await readFile(new URL('../accounting.js',import.meta.url),'utf8');
  for(const marker of ['function checkedPostingLines(v,knownAccounts)','invalidPostings++','invalid, unbalanced or unmapped ledger postings and are excluded','const checked=checkedPostingLines(v']) assert.ok(js.includes(marker),`missing posting integrity check: ${marker}`);
@@ -137,19 +141,14 @@ test('Accounting backup restore accepts every supported voucher type, including 
  for(const type of ['Bank Deposit','Debit Note','Credit Note','Contra','Journal','TDS Receivable','TDS Payable']) assert.ok(js.includes("'"+type+"'"), 'restore allowlist missing '+type);
 });
 
-test('Photo bill entry has editable structured rows, Hindi OCR and item group hierarchy', async () => {
- const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
- for(const marker of ['billPhotoPreview','billOcrLanguage','scanItemRows','scanDefaultGroup','addScanItem','scanTaxable','scanGst','scanTotal','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker),`missing ${marker}`);
- assert.ok(html.includes('eng+hin')); for(const marker of ['scannedPurchaseRows','groupId','subGroupId','groups:Array.isArray(x.groups)','Photo bill purchase']) assert.ok(js.includes(marker),`missing ${marker}`);
- assert.ok(!html.includes('Purchase items — edit this JSON'));
-});
+
 
 test('e-Invoice provides B2B INV-01 export, signed IRP response import and clear manual-reporting limits', async () => {
  const [html,js,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSellerAddress','einvoiceBuyerGstin','exportEInvoiceJson','importEInvoiceResponse','einvoiceResponseFile','einvoiceResult']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['hsn:String(line.hsn','einvoiceSellerState','einvoiceBuyerState']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ["Version:version","SupTyp:supply","Typ:docType","SignedQRCode","64-character IRN","beforeprint"]) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v38'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
+ assert.ok(sw.includes('freekaam-v39'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
 });
 
 
@@ -157,7 +156,7 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v38'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
+ assert.ok(sw.includes('freekaam-v39'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });
 
 
@@ -257,12 +256,7 @@ test('All-company backup refuses unreadable local data and restore requires expl
 });
 
 
-test('Photo bill OCR editor exposes the full IRP GST rate set, including 40 percent', async () => {
- const js=await readFile(new URL('../app.js',import.meta.url),'utf8');
- const start=js.indexOf('function renderScannedRows()'),end=js.indexOf('function addScannedRow',start);
- const section=js.slice(start,end);
- for(const rate of [0,0.5,1,2,3,5,12,18,28,40]) assert.ok(section.includes("Number(r.tax)==="+rate), 'OCR editor missing GST rate '+rate);
-});
+
 
 
 test('e-Invoice schema supports notified RCM early adoption from 15 December 2026 without enabling new SEZ codes early', async () => {
@@ -293,39 +287,22 @@ test('GST working nets sales credit notes and purchase debit notes, shows tax sp
  const [js,html,sw]=await Promise.all([readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['function gstTaxParts(v)','function buildGSTWorking(source=filtered())','salesCreditNotes','purchaseDebitNotes','window.FreeKaamGSTWorking={summarize:buildGSTWorking}','net.total']) assert.ok(js.includes(marker),`missing GST working logic: ${marker}`);
  for(const id of ['gst1Igst','gst1Cgst','gst1Sgst','gst1Unallocated','gst3IgstItc','gst3CgstItc','gst3SgstItc','gst3UnallocatedItc']) assert.ok(html.includes('id="'+id+'"'),`missing GST breakdown ${id}`);
- assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v38'));
+ assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v39'));
 });
 
 
-test('Photo bill purchases create accounting vouchers and use weighted-average cost with unit safeguards', async () => {
- const [html,app,acc]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
- for(const id of ['scanVendorGstin','scanInvoiceNo','scanItcEligible']) assert.ok(html.includes('id="'+id+'"'), 'missing scan purchase field '+id);
- for(const marker of ['weighted-average cost','localStorage.setItem(\'freekaam.accounting.v1\'','voucherType:\'Purchase\'','itcEligible','Unit mismatch for','window.FreeKaamAccounting?.refresh?.()']) assert.ok(app.includes(marker), 'missing OCR accounting integration '+marker);
- assert.ok(acc.includes("['Inventory','Asset']"));assert.ok(acc.includes('window.FreeKaamAccounting={refresh:'));
-});
 
 
-test('OCR line parser handles qty-rate-amount rows, GST percentages and ignores totals', async () => {
- const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
- const start=app.indexOf('function parseBillRows('),end=app.indexOf("\n$('parseBill')",start);
- assert.ok(start>=0&&end>start,'OCR parser function exists');
- const parse=runInNewContext('('+app.slice(start,end).replace(/\n$/, '')+')');
- const rows=parse('Milk 2 60.00 120.00\nPaneer 1 200.00 5% 210.00\nGrand Total 330.00','grocery');
- assert.equal(rows.length,2);
- assert.deepEqual(JSON.parse(JSON.stringify(rows.map(x=>[x.name,x.qty,x.rate,x.tax,x.groupId]))),[['Milk',2,60,0,'grocery'],['Paneer',1,200,5,'grocery']]);
-});
-test('OCR status warns on low recognition confidence and parser caps rows', async () => {
- const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
- assert.ok(app.includes('confidence<75'));
- assert.ok(app.includes('if(rows.length>=100)break'));
-});
+
+
+
 
 
 test('Sales invoice posting includes discounts, output tax, COGS and linked stock deductions', async () => {
  const [app,acc,sw]=await Promise.all([readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['voucherType:\'Sales\'','account:\'Customer Control\'','account:\'Output IGST\'','account:\'Output CGST\'','account:\'Output SGST\'','account:\'Cost of Goods Sold\'','account:\'Inventory\'','invoiceDiscount>taxable','Unit mismatch for','demand.set(item.id']) assert.ok(app.includes(marker),'missing sales accounting posting '+marker);
  for(const marker of ['Cost of Goods Sold','Output IGST','Output CGST','Output SGST','Output Cess']) assert.ok(acc.includes(marker));
- assert.ok(sw.includes('freekaam-v38'));
+ assert.ok(sw.includes('freekaam-v39'));
 });
 
 

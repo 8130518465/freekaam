@@ -15,7 +15,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 - Offline income/expense cashbook with search, totals, individual deletion and CSV export.
 - Stock and party registers, purchase invoice entry and stock updates.
 - Business reports with date filters, monthly view, income/expense/net summaries, inventory value, low-stock count and category CSV export.
-- Bill photo entry (OCR-assisted workflow where browser/device support is available), with editable item rows, group/sub-group assignment, unit mismatch safeguards, weighted-average stock cost and a linked local Purchase voucher.
+- Manual Purchase Entry with editable item rows, group/sub-group assignment, unit mismatch safeguards, weighted-average stock cost and a linked local Purchase voucher. Photo/OCR entry has been removed to avoid unreliable automated extraction.
 
 ### Accounting
 - Sales, purchase, expense, receipt, payment, contra, journal and TDS voucher registers.
@@ -55,7 +55,7 @@ The app can be hosted as a static site. The configured Render service publishes 
 - GSTR, TDS, trial balance and financial statement views are working aids and provisional bookkeeping outputs, not audited or portal-validated filings. GST summary note handling follows the app's current voucher presets (Credit Note reduces sales output; Debit Note reduces purchase ITC); review note direction and tax classification before filing.
 - Product costing does not guess pack sizes: bottle, bag, case, box, pan and truck units remain separate unless the user enters a known custom conversion.
 - GST is included in landed cost only when entered; include it only when it is a genuine non-recoverable business cost.
-- OCR quality depends on image clarity, browser capabilities and the device. Verify every extracted value before saving. Photo-purchase entries use a weighted-average cost only when the existing stock unit matches; OCR purchase GST is unallocated between IGST/CGST/SGST until reviewed, and ITC is excluded unless the user explicitly marks it provisionally eligible.
+- Purchase entries are manual and must be checked against the supplier invoice. Weighted-average stock cost is updated only when the existing stock unit matches. GST classification and ITC eligibility must be verified against source documents and applicable rules.
 - Company separation is local browser storage isolation, not multi-user security. Anyone with access to the same unlocked browser profile may be able to access its records.
 
 ### GST e-Invoicing (manual IRP workflow)

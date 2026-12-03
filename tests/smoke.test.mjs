@@ -5,10 +5,10 @@ import { runInNewContext } from 'node:vm';
 
 test('Photo Bill and OCR feature are removed while manual purchase entry and item groups remain', async () => {
  const [html,app,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
- for(const marker of ['billPhoto','billOcrLanguage','readBill','parseBill','saveScannedPurchase','scanItemRows','ocrStatus']) assert.ok(!html.includes(marker), 'Photo Bill UI should be removed: '+marker);
+ for(const marker of ['billPhoto','billOcrLanguage','readBill','parseBill','saveScannedPurchase','scanItemRows','ocrStatus','data-tab="scan"','Bill Photo Entry']) assert.ok(!html.includes(marker), 'Photo Bill UI should be removed: '+marker);
  for(const marker of ['Tesseract','billOcrWorker','parseBillRows','saveScannedPurchase','scannedPurchaseRows']) assert.ok(!app.includes(marker), 'Photo Bill code should be removed: '+marker);
  for(const marker of ['piSave','piAddItem','piRows','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker), 'manual purchase or item group feature missing: '+marker);
- assert.ok(sw.includes('freekaam-v40'));
+ assert.ok(sw.includes('freekaam-v41'));
 });
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
@@ -339,4 +339,10 @@ test('Manual purchase entry posts GST splits, cess, ITC, supplier control and it
  assert.ok(!app.includes('scanGroup'),'stale OCR group selector reference remains');
  assert.ok(accounting.includes("['Input Cess','Asset']"));
  assert.ok(sw.includes('freekaam-v40'));
+});
+
+test('Every visible navigation tab points to an existing panel', async () => {
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const tabs=[...html.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]);
+ for(const id of tabs) assert.ok(html.includes('id="'+id+'"'), 'navigation tab has no panel: '+id);
 });

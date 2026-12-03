@@ -181,6 +181,17 @@ test('e-Invoice invoice-level discount is deducted once, not duplicated across i
 });
 
 
+test('e-Invoice print remains informative offline when the QR image library is unavailable', async () => {
+ const [mod,sw]=await Promise.all([
+  readFile(new URL('../einvoice.js',import.meta.url),'utf8'),
+  readFile(new URL('../sw.js',import.meta.url),'utf8')
+ ]);
+ assert.ok(mod.includes("QR image library is unavailable offline; use the signed payload below."));
+ assert.ok(mod.includes("QR image could not be generated; use the signed payload below."));
+ assert.ok(mod.includes("s.querySelector('.einvoice-payload').textContent=r.SignedQRCode"));
+ assert.ok(sw.includes('freekaam-v42'));
+});
+
 test('All static HTML ids are unique; accounting party fields do not collide with operations fields', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const ids=[...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]);

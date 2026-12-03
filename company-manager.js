@@ -190,7 +190,8 @@
           rawSet.call(localStorage,ACTIVE_KEY,nextActiveId);
         }catch(writeError){
           let rollbackError=null;
-          for(const [key,value] of before){try{if(value===null)rawRemove.call(localStorage,key);else rawSet.call(localStorage,key,value);}catch(error){rollbackError=error;}}
+          for(const key of touchedKeys){try{rawRemove.call(localStorage,key);}catch(error){rollbackError=error;}}
+          for(const [key,value] of before){if(value===null)continue;try{rawSet.call(localStorage,key,value);}catch(error){rollbackError=error;}}
           registry=safeParse(rawGet.call(localStorage,REGISTRY_KEY),registry);
           activeId=rawGet.call(localStorage,ACTIVE_KEY)||activeId;
           throw new Error('Restore failed; previous company data '+(rollbackError?'could not be fully restored: '+rollbackError.message:'was restored')+'. '+writeError.message);

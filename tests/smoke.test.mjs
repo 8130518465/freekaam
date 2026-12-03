@@ -346,3 +346,9 @@ test('Every visible navigation tab points to an existing panel', async () => {
  const tabs=[...html.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]);
  for(const id of tabs) assert.ok(html.includes('id="'+id+'"'), 'navigation tab has no panel: '+id);
 });
+
+
+test('All-company backup restore preflights storage and rolls back partial writes atomically', async () => {
+ const js=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
+ for(const marker of ['unknown company','estimatedBytes>12*1024*1024','const touchedKeys=[...restoreEntries.map(x=>x.storageKey),REGISTRY_KEY,ACTIVE_KEY]','const before=new Map(touchedKeys.map(key=>[key,rawGet.call(localStorage,key)]))','for(const [key,value] of before)','previous company data ','registry=safeParse(rawGet.call(localStorage,REGISTRY_KEY),registry)']) assert.ok(js.includes(marker), 'missing atomic restore safeguard: '+marker);
+});

@@ -173,9 +173,31 @@
           if(!c||typeof c.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(c.id)||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>120||!p.data[c.id]||typeof p.data[c.id]!=='object'||Array.isArray(p.data[c.id])||Object.keys(p.data[c.id]).some(k=>!allowed.has(k)))throw new Error('Backup contains an invalid or duplicate company/data section.');
           ids.add(c.id);
         }
+        if(Object.keys(p.data).some(id=>!ids.has(id)))throw new Error('Backup contains data for an unknown company.');
+        const restoreEntries=[];
+        for(const c of p.registry.companies)for(const key of DATA_KEYS){
+          const storageKey='freekaam.company.'+c.id+'.'+key,value=p.data[c.id][key];
+          restoreEntries.push({storageKey,value:value===null||value===undefined?null:JSON.stringify(value)});
+        }
+        const registryJson=JSON.stringify(p.registry),nextActiveId=p.registry.companies[0].id;
+        const estimatedBytes=restoreEntries.reduce((n,x)=>n+(x.value?.length||0)*2,registryJson.length*2+nextActiveId.length*2);
+        if(estimatedBytes>12*1024*1024)throw new Error('Backup is too large for a safe browser restore. Keep the JSON backup and use a browser profile with sufficient storage.');
         if(!confirm('Restore '+p.registry.companies.length+' company profile(s)? This will REPLACE matching company records on this device. Export your current all-company backup first.')){event.target.value='';return;}
-        for(const c of p.registry.companies)for(const key of DATA_KEYS){const value=p.data[c.id][key];const storageKey='freekaam.company.'+c.id+'.'+key;if(value===null||value===undefined)rawRemove.call(localStorage,storageKey);else rawSet.call(localStorage,storageKey,JSON.stringify(value));}
-        registry=p.registry; saveRegistry(); activeId=registry.companies[0].id; rawSet.call(localStorage,ACTIVE_KEY,activeId); alert('All company data restored. FreeKaam will now open the first company.'); location.reload();
+        const touchedKeys=[...restoreEntries.map(x=>x.storageKey),REGISTRY_KEY,ACTIVE_KEY],before=new Map(touchedKeys.map(key=>[key,rawGet.call(localStorage,key)]));
+        try{
+          for(const entry of restoreEntries){if(entry.value===null)rawRemove.call(localStorage,entry.storageKey);else rawSet.call(localStorage,entry.storageKey,entry.value);}
+          rawSet.call(localStorage,REGISTRY_KEY,registryJson);
+          rawSet.call(localStorage,ACTIVE_KEY,nextActiveId);
+        }catch(writeError){
+          let rollbackError=null;
+          for(const key of touchedKeys){try{rawRemove.call(localStorage,key);}catch(error){rollbackError=error;}}
+          for(const [key,value] of before){if(value===null)continue;try{rawSet.call(localStorage,key,value);}catch(error){rollbackError=error;}}
+          registry=safeParse(rawGet.call(localStorage,REGISTRY_KEY),registry);
+          activeId=rawGet.call(localStorage,ACTIVE_KEY)||activeId;
+          throw new Error('Restore failed; previous company data '+(rollbackError?'could not be fully restored: '+rollbackError.message:'was restored')+'. '+writeError.message);
+        }
+        registry=p.registry;activeId=nextActiveId;
+        alert('All company data restored. FreeKaam will now open the first company.'); location.reload();
       }catch(error){alert('Restore failed: '+error.message);}
       event.target.value='';
     });

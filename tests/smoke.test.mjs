@@ -367,7 +367,7 @@ test('All-company backup restore preflights storage and rolls back partial write
 
 test('e-Invoice allocates invoice-level discount to item taxable values and reconciles final totals', async () => {
  const source=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
- const instrumented=source.replace(/\\nrender\\(\\);\\n\\}\\)\\(\\);\\s*$/, '\\nglobalThis.__buildPayload=build;\\nrender();\\n})();');
+ const instrumented=source.replace('render();\\n})();', 'globalThis.__buildPayload=build;\\nrender();\\n})();');
  assert.notEqual(instrumented,source,'test harness must expose the production payload builder');
  const values={
   invoiceNo:'INV-1',invoiceDate:'2026-12-04',documentType:'invoice',einvoiceSupplyType:'B2B',einvoiceDocType:'INV',
@@ -375,7 +375,6 @@ test('e-Invoice allocates invoice-level discount to item taxable values and reco
   einvoiceBuyerGstin:'09FGHIJ5678K1Z2',einvoiceBuyerState:'09',buyer:'Buyer Pvt Ltd',einvoiceBuyerAddress:'Market Road',einvoiceBuyerLoc:'Ghaziabad',einvoiceBuyerPin:'201002',
   einvoicePos:'09',invoiceSupplyType:'intra',einvoiceIgstOnIntra:'N',einvoiceReverseCharge:'N',einvoiceDiscount:'150',einvoiceOtherCharges:'20',einvoiceCess:'0'
  };
- const fields={description:'description',hsn:'hsn',unit:'unit',type:'type',qty:'qty',rate:'rate',discount:'discount',gstRate:'gstRate'};
  const rows=[
   {description:'Consulting service',hsn:'9983',unit:'NOS',type:'service',qty:'1',rate:'1000',discount:'0',gstRate:'18'},
   {description:'Printed material',hsn:'4911',unit:'NOS',type:'goods',qty:'1',rate:'500',discount:'0',gstRate:'5'}

@@ -42,33 +42,23 @@ function build(){
  const discount=num('einvoiceDiscount'),other=num('einvoiceOtherCharges'),cess=num('einvoiceCess');
  const taxableBeforeInvoiceDiscount=round(rows.reduce((n,x)=>n+round(round(x.qty*x.rate)-x.discount),0));
  if(discount>taxableBeforeInvoiceDiscount)throw Error('Invoice-level discount cannot exceed taxable value after item discounts.');
- const taxableAfterInvoiceDiscount=round(taxableBeforeInvoiceDiscount-discount);
- let cgst=0,sgst=0,igst=0,cessAllocated=0,invoiceDiscountAllocated=0;
+ let cgst=0,sgst=0,igst=0,cessAllocated=0;
  const items=rows.map((x,i)=>{
-  const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount);
-  // Allocate the invoice-level discount proportionally to each item's post-line-discount assessable value.
-  // The final row absorbs rounding residue so item discounts reconcile exactly to the invoice discount.
-  const lineBase=round(grossLine-lineDiscount);
-  const invoiceDiscountLine=i===rows.length-1
-   ? round(discount-invoiceDiscountAllocated)
-   : taxableBeforeInvoiceDiscount>0?round(discount*lineBase/taxableBeforeInvoiceDiscount):0;
-  invoiceDiscountAllocated=round(invoiceDiscountAllocated+invoiceDiscountLine);
-  const totalLineDiscount=round(lineDiscount+invoiceDiscountLine);
-  const ass=round(grossLine-totalLineDiscount),tax=round(ass*x.gst/100);
+  const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100);
   const lineC=(!zeroRated&&intra&&!specialIgst)?round(tax/2):0,lineS=lineC;
   // Exports and SEZ supplies are zero-rated; payment variants carry IGST only.
   const lineI=zeroRated?(zeroRatedWithPayment?tax:0):((!intra||specialIgst)?tax:0);
-  const weight=taxableAfterInvoiceDiscount>0?ass/taxableAfterInvoiceDiscount:1/rows.length;
+  const weight=taxableBeforeInvoiceDiscount>0?ass/taxableBeforeInvoiceDiscount:1/rows.length;
   const lineCess=i===rows.length-1?round(cess-cessAllocated):round(cess*weight);
   cessAllocated=round(cessAllocated+lineCess);
   cgst+=lineC;sgst+=lineS;igst+=lineI;
   // Keep each item total aligned with the actual tax components sent to IRP.
   const itemTax=round(lineC+lineS+lineI);
-  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:totalLineDiscount,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,CesNonAdvlAmt:lineCess,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+itemTax+lineCess)};
+  return {SlNo:x.SlNo,PrdDesc:x.desc.slice(0,300),IsServc:x.type==='service'?'Y':'N',HsnCd:x.hsn,Qty:round(x.qty),Unit:x.unit,UnitPrice:round(x.rate),TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass,GstRt:x.gst,CesRt:0,CesAmt:0,CesNonAdvlAmt:lineCess,StateCesRt:0,StateCesAmt:0,StateCesNonAdvlAmt:0,OthChrg:0,CgstRt:lineC?x.gst/2:0,SgstRt:lineS?x.gst/2:0,IgstAmt:lineI,CgstAmt:lineC,SgstAmt:lineS,TotItemVal:round(ass+itemTax+lineCess)};
  });
  cgst=round(cgst);sgst=round(sgst);igst=round(igst);
- const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other);
- const payload={Version:version,TranDtls:{TaxSch:'GST',SupTyp:supply,RegRev:val('einvoiceReverseCharge')||'N',IgstOnIntra:specialIgst?'Y':'N'},DocDtls:{Typ:docType,No:docNo,Dt:date},SellerDtls:{Gstin:sellerGstin,LglNm:val('seller').slice(0,100),TrdNm:val('seller').slice(0,100),Addr1:val('einvoiceSellerAddress').slice(0,100),Loc:val('einvoiceSellerLoc').slice(0,50),Pin:Number(val('einvoiceSellerPin')),Stcd:sellerState},BuyerDtls:{Gstin:isExport?'URP':buyerGstin,LglNm:val('buyer').slice(0,100),Pos:pos,Addr1:val('einvoiceBuyerAddress').slice(0,100),Loc:val('einvoiceBuyerLoc').slice(0,50),Pin:isExport?999999:Number(val('einvoiceBuyerPin')),Stcd:isExport?'96':buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:0,OthChrg:other,RndOffAmt:0,TotInvVal:total}};
+ const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount);
+ const payload={Version:version,TranDtls:{TaxSch:'GST',SupTyp:supply,RegRev:val('einvoiceReverseCharge')||'N',IgstOnIntra:specialIgst?'Y':'N'},DocDtls:{Typ:docType,No:docNo,Dt:date},SellerDtls:{Gstin:sellerGstin,LglNm:val('seller').slice(0,100),TrdNm:val('seller').slice(0,100),Addr1:val('einvoiceSellerAddress').slice(0,100),Loc:val('einvoiceSellerLoc').slice(0,50),Pin:Number(val('einvoiceSellerPin')),Stcd:sellerState},BuyerDtls:{Gstin:isExport?'URP':buyerGstin,LglNm:val('buyer').slice(0,100),Pos:pos,Addr1:val('einvoiceBuyerAddress').slice(0,100),Loc:val('einvoiceBuyerLoc').slice(0,50),Pin:isExport?999999:Number(val('einvoiceBuyerPin')),Stcd:isExport?'96':buyerState},ItemList:items,ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:discount,OthChrg:other,RndOffAmt:0,TotInvVal:total}};
  if(isExport)payload.ExpDtls={ShipBNo:val('einvoiceShipBillNo'),ShipBDt:dateOut(val('einvoiceShipBillDate')),Port:val('einvoicePort').toUpperCase(),RefClm:val('einvoiceRefundClaim')||'N',ForCur:val('einvoiceCurrency').toUpperCase()||'INR',CntCode:val('einvoiceCountry').toUpperCase()||'IN'};
  const ewb={};
  if(val('einvoiceTransporterGstin'))ewb.TransId=val('einvoiceTransporterGstin').toUpperCase();

@@ -175,9 +175,11 @@ test('e-Invoice export with payment includes IGST; export without payment exclud
 
 test('e-Invoice invoice-level discount is deducted once, not duplicated across item discounts', async () => {
  const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
- assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100)'));
- assert.ok(mod.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
- assert.ok(mod.includes('const taxable=round(items.reduce((n,x)=>n+x.AssAmt,0)),cessTotal=round(cessAllocated),total=round(taxable+cgst+sgst+igst+cessTotal+other-discount)'));
+ assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount)'));
+ assert.ok(mod.includes('const totalLineDiscount=round(lineDiscount+invoiceDiscountLine)'));
+ assert.ok(mod.includes('TotAmt:grossLine,Discount:totalLineDiscount,AssAmt:ass'));
+ assert.ok(mod.includes('total=round(taxable+cgst+sgst+igst+cessTotal+other)'));
+ assert.ok(mod.includes('ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:0'));
 });
 
 
@@ -251,7 +253,7 @@ test('Sales invoice supports item-level discounts before GST and exports them se
  assert.ok(app.includes('taxable=invoiceRound(gross-itemDiscount)'));
  assert.ok(app.includes('Item-level discounts: −'));
  assert.ok(einvoice.includes("discount:round(Number(g('discount'))||0)"));
- assert.ok(einvoice.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
+ assert.ok(einvoice.includes('TotAmt:grossLine,Discount:totalLineDiscount,AssAmt:ass'));
  assert.ok(einvoice.includes('items.reduce((n,x)=>n+x.AssAmt,0)'));
 });
 
@@ -367,8 +369,10 @@ test('All-company backup restore preflights storage and rolls back partial write
 
 test('e-Invoice allocates invoice-level discount to item taxable values and reconciles final totals', async () => {
  const source=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
- const instrumented=source.replace('render();\\n})();', 'globalThis.__buildPayload=build;\\nrender();\\n})();');
- assert.notEqual(instrumented,source,'test harness must expose the production payload builder');
+ const marker='render();'+String.fromCharCode(10)+'})();';
+ const position=source.lastIndexOf(marker);
+ assert.notEqual(position,-1,'test harness must find the production initialization tail');
+ const instrumented=source.slice(0,position)+'globalThis.__buildPayload=build;'+String.fromCharCode(10)+source.slice(position);
  const values={
   invoiceNo:'INV-1',invoiceDate:'2026-12-04',documentType:'invoice',einvoiceSupplyType:'B2B',einvoiceDocType:'INV',
   sellerGstin:'09ABCDE1234F1Z5',einvoiceSellerState:'09',seller:'Seller Pvt Ltd',einvoiceSellerAddress:'Main Road',einvoiceSellerLoc:'Ghaziabad',einvoiceSellerPin:'201001',

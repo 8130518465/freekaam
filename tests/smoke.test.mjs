@@ -363,3 +363,34 @@ test('All-company backup restore preflights storage and rolls back partial write
  const js=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
  for(const marker of ['unknown company','estimatedBytes>12*1024*1024','const touchedKeys=[...restoreEntries.map(x=>x.storageKey),REGISTRY_KEY,ACTIVE_KEY]','before=new Map(touchedKeys.map(key=>[key,rawGet.call(localStorage,key)]))','for(const [key,value] of before)','previous company data ','registry=safeParse(rawGet.call(localStorage,REGISTRY_KEY),registry)']) assert.ok(js.includes(marker), 'missing atomic restore safeguard: '+marker);
 });
+
+
+test('e-Invoice allocates invoice-level discount to item taxable values and reconciles final totals', async () => {
+ const source=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
+ const instrumented=source.replace(/\\nrender\\(\\);\\n\\}\\)\\(\\);\\s*$/, '\\nglobalThis.__buildPayload=build;\\nrender();\\n})();');
+ assert.notEqual(instrumented,source,'test harness must expose the production payload builder');
+ const values={
+  invoiceNo:'INV-1',invoiceDate:'2026-12-04',documentType:'invoice',einvoiceSupplyType:'B2B',einvoiceDocType:'INV',
+  sellerGstin:'09ABCDE1234F1Z5',einvoiceSellerState:'09',seller:'Seller Pvt Ltd',einvoiceSellerAddress:'Main Road',einvoiceSellerLoc:'Ghaziabad',einvoiceSellerPin:'201001',
+  einvoiceBuyerGstin:'09FGHIJ5678K1Z2',einvoiceBuyerState:'09',buyer:'Buyer Pvt Ltd',einvoiceBuyerAddress:'Market Road',einvoiceBuyerLoc:'Ghaziabad',einvoiceBuyerPin:'201002',
+  einvoicePos:'09',invoiceSupplyType:'intra',einvoiceIgstOnIntra:'N',einvoiceReverseCharge:'N',einvoiceDiscount:'150',einvoiceOtherCharges:'20',einvoiceCess:'0'
+ };
+ const fields={description:'description',hsn:'hsn',unit:'unit',type:'type',qty:'qty',rate:'rate',discount:'discount',gstRate:'gstRate'};
+ const rows=[
+  {description:'Consulting service',hsn:'9983',unit:'NOS',type:'service',qty:'1',rate:'1000',discount:'0',gstRate:'18'},
+  {description:'Printed material',hsn:'4911',unit:'NOS',type:'goods',qty:'1',rate:'500',discount:'0',gstRate:'5'}
+ ].map(values=>({querySelector(selector){const key=selector.match(/data-line-field="([^"]+)"/)?.[1];return key?{value:values[key]??''}:null;}}));
+ const elements=new Map();
+ const getElementById=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:'',innerHTML:'',addEventListener(){},click(){},querySelector(){return null;}});return elements.get(id);};
+ const context={document:{getElementById,querySelectorAll(selector){return selector==='[data-invoice-line]'?rows:[];},createElement(){return {addEventListener(){}};}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},Date,Number,Math,JSON,Array,String,Error,Blob:class{},URL:{}};
+ runInNewContext(instrumented,context);
+ const payload=context.__buildPayload();
+ const sum=(key)=>payload.ItemList.reduce((total,item)=>total+Number(item[key]||0),0);
+ assert.equal(sum('Discount'),150);
+ assert.equal(sum('AssAmt'),1350);
+ assert.equal(payload.ValDtls.AssVal,1350);
+ assert.equal(payload.ValDtls.CgstVal+payload.ValDtls.SgstVal,184.5);
+ assert.equal(payload.ValDtls.Discount,0);
+ assert.equal(payload.ValDtls.TotInvVal,1554.5);
+ assert.equal(sum('TotItemVal')+payload.ValDtls.OthChrg,payload.ValDtls.TotInvVal);
+});

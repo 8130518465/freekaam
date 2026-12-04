@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://freekaam.onrender.com/sitemap.xml

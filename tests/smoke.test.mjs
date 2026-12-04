@@ -396,3 +396,9 @@ test('e-Invoice keeps item discounts in item lines and invoice discount at ValDt
  assert.equal(payload.ValDtls.TotInvVal,1457);
  assert.equal(sum('TotItemVal')+payload.ValDtls.OthChrg-payload.ValDtls.Discount,payload.ValDtls.TotInvVal);
 });
+
+
+test('Public launch metadata clearly presents FreeKaam as free and discoverable', async () => {
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ for(const marker of ['name="robots" content="index,follow','rel="canonical" href="https://freekaam.onrender.com/"','property="og:title"','name="twitter:card"','"@type":"WebApplication"','"price":"0"','No signup or subscription']) assert.ok(html.includes(marker),'missing public launch metadata: '+marker);
+});

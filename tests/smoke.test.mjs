@@ -175,11 +175,10 @@ test('e-Invoice export with payment includes IGST; export without payment exclud
 
 test('e-Invoice invoice-level discount is deducted once, not duplicated across item discounts', async () => {
  const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
- assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount)'));
- assert.ok(mod.includes('const totalLineDiscount=round(lineDiscount+invoiceDiscountLine)'));
- assert.ok(mod.includes('TotAmt:grossLine,Discount:totalLineDiscount,AssAmt:ass'));
- assert.ok(mod.includes('total=round(taxable+cgst+sgst+igst+cessTotal+other)'));
- assert.ok(mod.includes('ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:0'));
+ assert.ok(mod.includes('const grossLine=round(x.qty*x.rate),lineDiscount=round(x.discount),ass=round(grossLine-lineDiscount),tax=round(ass*x.gst/100)'));
+ assert.ok(mod.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
+ assert.ok(mod.includes('total=round(taxable+cgst+sgst+igst+cessTotal+other-discount)'));
+ assert.ok(mod.includes('ValDtls:{AssVal:taxable,CgstVal:cgst,SgstVal:sgst,IgstVal:igst,CesVal:cessTotal,StCesVal:0,Discount:discount'));
 });
 
 
@@ -253,7 +252,7 @@ test('Sales invoice supports item-level discounts before GST and exports them se
  assert.ok(app.includes('taxable=invoiceRound(gross-itemDiscount)'));
  assert.ok(app.includes('Item-level discounts: −'));
  assert.ok(einvoice.includes("discount:round(Number(g('discount'))||0)"));
- assert.ok(einvoice.includes('TotAmt:grossLine,Discount:totalLineDiscount,AssAmt:ass'));
+ assert.ok(einvoice.includes('TotAmt:grossLine,Discount:lineDiscount,AssAmt:ass'));
  assert.ok(einvoice.includes('items.reduce((n,x)=>n+x.AssAmt,0)'));
 });
 
@@ -367,7 +366,7 @@ test('All-company backup restore preflights storage and rolls back partial write
 });
 
 
-test('e-Invoice allocates invoice-level discount to item taxable values and reconciles final totals', async () => {
+test('e-Invoice keeps item discounts in item lines and invoice discount at ValDtls level', async () => {
  const source=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
  const marker='render();'+String.fromCharCode(10)+'})();';
  const position=source.lastIndexOf(marker);
@@ -380,20 +379,20 @@ test('e-Invoice allocates invoice-level discount to item taxable values and reco
   einvoicePos:'09',invoiceSupplyType:'intra',einvoiceIgstOnIntra:'N',einvoiceReverseCharge:'N',einvoiceDiscount:'150',einvoiceOtherCharges:'20',einvoiceCess:'0'
  };
  const rows=[
-  {description:'Consulting service',hsn:'9983',unit:'NOS',type:'service',qty:'1',rate:'1000',discount:'0',gstRate:'18'},
+  {description:'Consulting service',hsn:'9983',unit:'NOS',type:'service',qty:'1',rate:'1000',discount:'100',gstRate:'18'},
   {description:'Printed material',hsn:'4911',unit:'NOS',type:'goods',qty:'1',rate:'500',discount:'0',gstRate:'5'}
- ].map(values=>({querySelector(selector){const key=selector.match(/data-line-field="([^"]+)"/)?.[1];return key?{value:values[key]??''}:null;}}));
+ ].map(row=>({querySelector(selector){const key=selector.match(/data-line-field="([^"]+)"/)?.[1];return key?{value:row[key]??''}:null;}}));
  const elements=new Map();
  const getElementById=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:'',innerHTML:'',addEventListener(){},click(){},querySelector(){return null;}});return elements.get(id);};
  const context={document:{getElementById,querySelectorAll(selector){return selector==='[data-invoice-line]'?rows:[];},createElement(){return {addEventListener(){}};}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},Date,Number,Math,JSON,Array,String,Error,Blob:class{},URL:{}};
  runInNewContext(instrumented,context);
  const payload=context.__buildPayload();
- const sum=(key)=>payload.ItemList.reduce((total,item)=>total+Number(item[key]||0),0);
- assert.equal(sum('Discount'),150);
- assert.equal(sum('AssAmt'),1350);
- assert.equal(payload.ValDtls.AssVal,1350);
- assert.equal(payload.ValDtls.CgstVal+payload.ValDtls.SgstVal,184.5);
- assert.equal(payload.ValDtls.Discount,0);
- assert.equal(payload.ValDtls.TotInvVal,1554.5);
- assert.equal(sum('TotItemVal')+payload.ValDtls.OthChrg,payload.ValDtls.TotInvVal);
+ const sum=key=>payload.ItemList.reduce((total,item)=>total+Number(item[key]||0),0);
+ assert.equal(sum('Discount'),100,'only item-level discount belongs in ItemList');
+ assert.equal(sum('AssAmt'),1400,'taxable value reflects the item-level discount only');
+ assert.equal(payload.ValDtls.AssVal,1400);
+ assert.equal(payload.ValDtls.CgstVal+payload.ValDtls.SgstVal,187);
+ assert.equal(payload.ValDtls.Discount,150,'invoice-level discount remains in ValDtls');
+ assert.equal(payload.ValDtls.TotInvVal,1457);
+ assert.equal(sum('TotItemVal')+payload.ValDtls.OthChrg-payload.ValDtls.Discount,payload.ValDtls.TotInvVal);
 });

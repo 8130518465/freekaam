@@ -1,5 +1,5 @@
-const CACHE = 'freekaam-v43';
-const CORE_FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './costing.js', './accounting.js', './einvoice.js', './company-manager.js', './india-locations.js'];
+const CACHE = 'freekaam-v44';
+const CORE_FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './costing.js', './accounting.js', './einvoice.js', './company-manager.js', './india-locations.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

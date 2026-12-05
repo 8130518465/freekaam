@@ -416,3 +416,14 @@ test('PWA manifest declares an app identity and an install icon cached for offli
  assert.ok(sw.includes("'./icon.svg'"));
  assert.ok(sw.includes('freekaam-v44'));
 });
+
+test('All-company restore rejects incomplete data and malformed company settings before writing', async () => {
+ const manager=await readFile(new URL('../company-manager.js',import.meta.url),'utf8');
+ for(const marker of [
+  "Object.prototype.hasOwnProperty.call(p.data[c.id],key)",
+  "Backup is incomplete: a company data section is missing. No data was changed.",
+  "typeof c[field]!=='string'||c[field].length>500",
+  "typeof c[field]!=='boolean'",
+  "Backup contains data that cannot be restored"
+ ]) assert.ok(manager.includes(marker),`missing all-company restore safeguard: ${marker}`);
+});

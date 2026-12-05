@@ -43,7 +43,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 
 ## Run locally
 
-Open `index.html` in a modern browser, or serve this folder with any static file server. Install the PWA from the browser menu when available.
+Open `index.html` in a modern browser, or serve this folder with any static file server. Install the PWA from the browser menu when available; the app includes its own FreeKaam install icon.
 
 ## Hosting
 

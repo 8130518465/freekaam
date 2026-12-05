@@ -171,13 +171,22 @@
         const allowed=new Set(DATA_KEYS),ids=new Set();
         for(const c of p.registry.companies){
           if(!c||typeof c.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(c.id)||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>120||!p.data[c.id]||typeof p.data[c.id]!=='object'||Array.isArray(p.data[c.id])||Object.keys(p.data[c.id]).some(k=>!allowed.has(k)))throw new Error('Backup contains an invalid or duplicate company/data section.');
+          for(const field of ['mailingName','address','city','state','stateCode','pin','country','mobile','email','gstin','pan','financialYear','booksFrom']){
+            if(c[field]!==undefined&&(typeof c[field]!=='string'||c[field].length>500))throw new Error('Backup contains invalid company profile details ('+field+').');
+          }
+          for(const field of ['maintainAccounts','inventory']){
+            if(c[field]!==undefined&&typeof c[field]!=='boolean')throw new Error('Backup contains an invalid company setting ('+field+').');
+          }
+          if(DATA_KEYS.some(key=>!Object.prototype.hasOwnProperty.call(p.data[c.id],key)))throw new Error('Backup is incomplete: a company data section is missing. No data was changed.');
           ids.add(c.id);
         }
         if(Object.keys(p.data).some(id=>!ids.has(id)))throw new Error('Backup contains data for an unknown company.');
         const restoreEntries=[];
         for(const c of p.registry.companies)for(const key of DATA_KEYS){
           const storageKey='freekaam.company.'+c.id+'.'+key,value=p.data[c.id][key];
-          restoreEntries.push({storageKey,value:value===null||value===undefined?null:JSON.stringify(value)});
+          let serialized=null;
+          if(value!==null){serialized=JSON.stringify(value);if(typeof serialized!=='string')throw new Error('Backup contains data that cannot be restored ('+key+').');}
+          restoreEntries.push({storageKey,value:serialized});
         }
         const registryJson=JSON.stringify(p.registry),nextActiveId=p.registry.companies[0].id;
         const estimatedBytes=restoreEntries.reduce((n,x)=>n+(x.value?.length||0)*2,registryJson.length*2+nextActiveId.length*2);

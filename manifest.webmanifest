@@ -1,1 +1,20 @@
-{"name":"FreeKaam Business Tools","short_name":"FreeKaam","start_url":"./","display":"standalone","background_color":"#0b1220","theme_color":"#0b1220","description":"Free GST, invoice and salary tools for small businesses."}
+{
+  "id": "./",
+  "name": "FreeKaam Business Tools",
+  "short_name": "FreeKaam",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "description": "Free GST, invoice, costing and accounting tools for Indian small businesses.",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

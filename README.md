@@ -64,3 +64,10 @@ The app can be hosted as a static site. The configured Render service publishes 
 - Selects schema 1.1 before 01-01-2027 and schema 1.2 from 01-01-2027; RCMDOM/RCMIMP may use schema 1.2 for eligible voluntary production early adoption from 15-12-2026, as per the GSTN advisory. SEZWPA/SEZWPNA remain available from 01-01-2027. Check the live GSTN/IRP schema before every filing; this is a JSON preparation aid, not a certified IRP validator.
 - The taxpayer reports the JSON manually at an authorised IRP. FreeKaam does not create IRNs, submit/cancel through IRP APIs, verify digital signatures cryptographically or guarantee acceptance. Actual e-way bill generation and cancellation must be completed on the authorised portal when required.
 - No paid API, cloud service or API credentials are used. Data and imported responses stay in this browser; export backups regularly.
+
+
+## Encrypted company backups
+
+- The all-company backup control creates a password-protected AES-256-GCM encrypted JSON backup. A fresh random salt and nonce are used for each export, with PBKDF2-SHA-256 (310,000 iterations) to derive the encryption key.
+- Restore asks for the backup password and decrypts in the browser before validating the backup. A wrong password or damaged file is rejected before any company data is changed.
+- The password is not stored or recoverable. If it is lost, the encrypted backup cannot be restored. This protects exported backup files; it does **not** encrypt live browser storage, so use a device screen lock and a trusted browser profile.

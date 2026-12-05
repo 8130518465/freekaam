@@ -55,7 +55,17 @@
   };
   const saveRegistry = () => rawSet.call(localStorage, REGISTRY_KEY, JSON.stringify(registry));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const backupAll = () => {
+  const BACKUP_ITERATIONS = 310000;
+  const bytesToBase64 = bytes => {
+    let binary=''; for(let i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  };
+  const base64ToBytes = value => Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+  const deriveBackupKey = async (password,salt) => {
+    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:BACKUP_ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  };
+  const backupAll = async password => {
     const data = {};
     for (const company of registry.companies) {
       data[company.id] = {};
@@ -67,9 +77,13 @@
       }
     }
     const payload = {format:'freekaam-all-companies-backup',version:1,exportedAt:new Date().toISOString(),registry,data};
-    const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await deriveBackupKey(password,salt);
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+    const envelope={format:'freekaam-encrypted-all-companies-backup',version:1,algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA256',iterations:BACKUP_ITERATIONS,salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(encrypted))};
+    const blob = new Blob([JSON.stringify(envelope)],{type:'application/json'});
     const url = URL.createObjectURL(blob), a=document.createElement('a');
-    a.href=url; a.download='freekaam-all-companies-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+    a.href=url; a.download='freekaam-encrypted-companies-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   const mount = () => {
@@ -161,12 +175,18 @@
       if(old){const index=registry.companies.findIndex(c=>c.id===old.id);registry.companies[index]=company;}else registry.companies.push(company);
       saveRegistry(); activeId=company.id; rawSet.call(localStorage,ACTIVE_KEY,activeId); location.reload();
     });
-    section.querySelector('#companyBackupAll').addEventListener('click',()=>{try{backupAll();}catch(error){alert('Backup failed: '+error.message);}});
+    section.querySelector('#companyBackupAll').addEventListener('click',async()=>{try{const password=prompt('Create a password for this encrypted backup (minimum 12 characters). Keep it safe; it cannot be recovered.');if(password===null)return;if(password.length<12)throw new Error('Use a backup password of at least 12 characters.');const confirmPassword=prompt('Re-enter the backup password.');if(confirmPassword===null)return;if(password!==confirmPassword)throw new Error('Passwords do not match.');await backupAll(password);alert('Encrypted all-company backup downloaded. Keep the password separately; it cannot be reset.');}catch(error){alert('Backup failed: '+error.message);}});
     section.querySelector('#companyRestoreAll').addEventListener('change',async event=>{
       const file=event.target.files?.[0]; if(!file)return;
       try{
         if(file.size>16*1024*1024)throw new Error('Backup file exceeds 16 MB.');
-        const p=JSON.parse(await file.text());
+        let p=JSON.parse(await file.text());
+        if(p?.format==='freekaam-encrypted-all-companies-backup'){
+          if(p.version!==1||p.algorithm!=='AES-256-GCM'||p.kdf!=='PBKDF2-SHA256'||p.iterations!==BACKUP_ITERATIONS||typeof p.salt!=='string'||typeof p.iv!=='string'||typeof p.ciphertext!=='string')throw new Error('Unsupported encrypted backup format.');
+          const password=prompt('Enter the password used when this backup was created.');if(password===null){event.target.value='';return;}
+          try{const key=await deriveBackupKey(password,base64ToBytes(p.salt));const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(p.iv)},key,base64ToBytes(p.ciphertext));p=JSON.parse(new TextDecoder().decode(clear));}
+          catch{throw new Error('Wrong password or damaged backup. No company data was changed.');}
+        }
         if(p?.format!=='freekaam-all-companies-backup'||p.version!==1||!p.registry||p.registry.version!==1||!Array.isArray(p.registry.companies)||p.registry.companies.length<1||p.registry.companies.length>100||!p.data||typeof p.data!=='object'||Array.isArray(p.data))throw new Error('Unsupported or empty all-companies backup.');
         const allowed=new Set(DATA_KEYS),ids=new Set();
         for(const c of p.registry.companies){

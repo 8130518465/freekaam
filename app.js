@@ -45,14 +45,20 @@ $('convertQuote')?.addEventListener('click',()=>{if($('documentType').value!=='q
 function syncBuyerLocation(){
  const city=$('buyerCity')?.value.trim()||'',state=$('buyerState')?.value.trim()||'',pin=($('buyerPin')?.value||'').replace(/\D/g,'').slice(0,6);
  const code=window.FreeKaamLocations?.codeFor(state)||'';
+ const isRcm=['RCMDOM','RCMIMP'].includes($('einvoiceSupplyType')?.value);
+ const defaultPos=isRcm?($('sellerGstin')?.value||'').slice(0,2):code;
  if($('einvoiceBuyerLoc'))$('einvoiceBuyerLoc').value=city;
  if($('einvoiceBuyerPin'))$('einvoiceBuyerPin').value=pin;
  if($('einvoiceBuyerState'))$('einvoiceBuyerState').value=code;
  if($('place'))$('place').value=state;
- if($('einvoicePos')&&code&&!$('einvoicePos').value)$('einvoicePos').value=code;
+ if($('einvoicePos')&&defaultPos&&!$('einvoicePos').dataset.userEdited)$('einvoicePos').value=defaultPos;
 }
 ['buyerCity','buyerState','buyerPin'].forEach(id=>$(id)?.addEventListener('input',syncBuyerLocation));
 ['buyerCity','buyerState','buyerPin'].forEach(id=>$(id)?.addEventListener('change',syncBuyerLocation));
+$('einvoicePos')?.addEventListener('input',()=>{$('einvoicePos').dataset.userEdited='1';});
+$('einvoiceSupplyType')?.addEventListener('change',syncBuyerLocation);
+$('sellerGstin')?.addEventListener('input',syncBuyerLocation);
+$('sellerGstin')?.addEventListener('change',syncBuyerLocation);
 window.FreeKaamLocations?.attach(document);
 const invoiceDraftKey='freekaam.invoiceDrafts.v1';
 const invoiceFieldIds=['documentType','seller','sellerGstin','buyer','buyerCity','buyerState','buyerPin','invoiceNo','invoiceDate','place','invoiceSupplyType','einvoiceSellerAddress','einvoiceSellerLoc','einvoiceSellerPin','einvoiceSellerState','einvoiceBuyerGstin','einvoiceBuyerAddress','einvoiceBuyerLoc','einvoiceBuyerPin','einvoiceBuyerState','einvoiceSupplyType','einvoiceDocType','einvoiceReverseCharge','einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess','einvoiceShipBillNo','einvoiceShipBillDate','einvoicePort','einvoiceCurrency','einvoiceCountry','einvoiceRcmOriginCountry','einvoiceRefundClaim','einvoiceTransporterGstin','einvoiceTransporterName','einvoiceDistance','einvoiceTransportDocNo','einvoiceTransportDocDate','einvoiceTransportMode','einvoiceVehicleNo','einvoiceVehicleType'];

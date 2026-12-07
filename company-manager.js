@@ -17,7 +17,7 @@
   let registry = safeParse(rawGet.call(localStorage, REGISTRY_KEY), null);
   if (!registry || registry.version !== 1 || !Array.isArray(registry.companies)) {
     const id = makeId();
-    registry = {version:1, companies:[{id,name:'My Business',mailingName:'My Business',address:'',state:'',pin:'',country:'India',mobile:'',email:'',gstin:'',pan:'',financialYear:'2026-27',booksFrom:new Date().toISOString().slice(0,10),maintainAccounts:true,inventory:true,createdAt:new Date().toISOString()}]};
+    registry = {version:1, companies:[{id,name:'My Business',mailingName:'My Business',address:'',state:'',pin:'',country:'India',mobile:'',email:'',gstin:'',pan:'',financialYear:'2026-27',booksFrom:(window.FreeKaamDates?.today?.()||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()),maintainAccounts:true,inventory:true,createdAt:new Date().toISOString()}]};
     rawSet.call(localStorage, REGISTRY_KEY, JSON.stringify(registry));
     rawSet.call(localStorage, ACTIVE_KEY, id);
     for (const key of DATA_KEYS) {
@@ -31,7 +31,7 @@
   let activeId = rawGet.call(localStorage, ACTIVE_KEY);
   if (!registry.companies.some(c => c.id === activeId)) {
     activeId = registry.companies[0]?.id || makeId();
-    if (!registry.companies.length) registry.companies.push({id:activeId,name:'My Business',mailingName:'My Business',country:'India',financialYear:'2026-27',booksFrom:new Date().toISOString().slice(0,10),maintainAccounts:true,inventory:true,createdAt:new Date().toISOString()});
+    if (!registry.companies.length) registry.companies.push({id:activeId,name:'My Business',mailingName:'My Business',country:'India',financialYear:'2026-27',booksFrom:(window.FreeKaamDates?.today?.()||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()),maintainAccounts:true,inventory:true,createdAt:new Date().toISOString()});
     rawSet.call(localStorage, ACTIVE_KEY, activeId);
     rawSet.call(localStorage, REGISTRY_KEY, JSON.stringify(registry));
   }
@@ -83,7 +83,7 @@
     const envelope={format:'freekaam-encrypted-all-companies-backup',version:1,algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA256',iterations:BACKUP_ITERATIONS,salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(encrypted))};
     const blob = new Blob([JSON.stringify(envelope)],{type:'application/json'});
     const url = URL.createObjectURL(blob), a=document.createElement('a');
-    a.href=url; a.download='freekaam-encrypted-companies-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+    a.href=url; a.download='freekaam-encrypted-companies-'+(window.FreeKaamDates?.today?.()||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})())+'.json'; a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   const mount = () => {
@@ -155,7 +155,7 @@
     const companyForm=section.querySelector('#companyCreateForm');
     window.FreeKaamLocations?.attach(section);
     const setCompanyForm=(company)=>{for(const name of ['name','mailingName','mobile','email','address','city','state','stateCode','pin','country','gstin','pan','financialYear','booksFrom'])companyForm.elements[name].value=company?.[name]??'';companyForm.elements.maintainAccounts.checked=company?.maintainAccounts!==false;companyForm.elements.inventory.checked=company?.inventory!==false;};
-    section.querySelector('#companyNewToggle').addEventListener('click',()=>{if(!companyForm.hidden){companyForm.hidden=true;return;}editingCompanyId=null;companyForm.reset();companyForm.elements.country.value='India';companyForm.elements.booksFrom.value=new Date().toISOString().slice(0,10);companyForm.querySelector('h3').textContent='Create Company';companyForm.querySelector('[type="submit"]').textContent='Create and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
+    section.querySelector('#companyNewToggle').addEventListener('click',()=>{if(!companyForm.hidden){companyForm.hidden=true;return;}editingCompanyId=null;companyForm.reset();companyForm.elements.country.value='India';companyForm.elements.booksFrom.value=(window.FreeKaamDates?.today?.()||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})());companyForm.querySelector('h3').textContent='Create Company';companyForm.querySelector('[type="submit"]').textContent='Create and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
     section.querySelector('#companyEditToggle').addEventListener('click',()=>{const company=registry.companies.find(c=>c.id===activeId);if(!company)return;editingCompanyId=company.id;setCompanyForm(company);companyForm.querySelector('h3').textContent='Edit Company Profile';companyForm.querySelector('[type="submit"]').textContent='Save changes and open company';companyForm.hidden=false;companyForm.elements.name.focus();});
     section.querySelector('#companyCancel').addEventListener('click',()=>{companyForm.hidden=true;editingCompanyId=null;});
     companyForm.addEventListener('submit',event=>{

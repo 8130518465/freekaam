@@ -15,7 +15,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 - Offline income/expense cashbook with search, totals, add/edit/delete, and CSV export.
 - Editable stock and customer/vendor registers, purchase invoice entry and stock updates. Stock quantity stays locked while editing an item master; use purchase/sales entries to change quantities.
 - Business reports with date filters, monthly view, income/expense/net summaries, inventory value, low-stock count and category CSV export.
-- Manual Purchase Entry with editable item rows, group/sub-group assignment, unit mismatch safeguards, weighted-average stock cost and a linked local Purchase voucher. Photo/OCR entry has been removed to avoid unreliable automated extraction.
+- Manual Purchase Entry with editable item rows, group/sub-group assignment, unit mismatch safeguards, weighted-average stock cost and a linked local Purchase voucher. Stock/group deletion is blocked while saved purchase or invoice-draft references exist. Photo/OCR entry has been removed to avoid unreliable automated extraction.
 
 ### Accounting
 - Sales, purchase, expense, receipt, payment, contra, journal and TDS voucher registers. Standalone two-ledger vouchers can be edited; linked sales/purchase postings and multi-line journals remain protected from form-based edits.
@@ -35,7 +35,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 
 ## Data, privacy and backup
 
-- Core app data stays in the browser's local storage; the app does not sync it to a server.
+- Core app data stays in the browser's local storage; the app does not sync it to a server. Date-only defaults use the device's local calendar date (not UTC).
 - There is no cloud login, OTP, cross-device sync or online password recovery.
 - Clearing browser/site data, losing the device or changing browser profiles can make local records unavailable. Export backups regularly and keep copies in more than one safe place (for example, phone plus USB/external drive).
 - The all-company backup contains business records. Store it securely and do not share it publicly.

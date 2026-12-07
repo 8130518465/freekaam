@@ -12,8 +12,8 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 - Downloadable CSV starter registers for sales, expenses and payroll.
 
 ### Day-to-day operations
-- Offline income/expense cashbook with search, totals, individual deletion and CSV export.
-- Stock and party registers, purchase invoice entry and stock updates.
+- Offline income/expense cashbook with search, totals, add/edit/delete, and CSV export.
+- Editable stock and customer/vendor registers, purchase invoice entry and stock updates. Stock quantity stays locked while editing an item master; use purchase/sales entries to change quantities.
 - Business reports with date filters, monthly view, income/expense/net summaries, inventory value, low-stock count and category CSV export.
 - Manual Purchase Entry with editable item rows, group/sub-group assignment, unit mismatch safeguards, weighted-average stock cost and a linked local Purchase voucher. Photo/OCR entry has been removed to avoid unreliable automated extraction.
 

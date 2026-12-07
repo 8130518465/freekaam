@@ -18,7 +18,7 @@ FreeKaam is a zero-backend, mobile-friendly toolkit for Indian small businesses.
 - Manual Purchase Entry with editable item rows, group/sub-group assignment, unit mismatch safeguards, weighted-average stock cost and a linked local Purchase voucher. Photo/OCR entry has been removed to avoid unreliable automated extraction.
 
 ### Accounting
-- Sales, purchase, expense, receipt, payment, contra, journal and TDS voucher registers.
+- Sales, purchase, expense, receipt, payment, contra, journal and TDS voucher registers. Standalone two-ledger vouchers can be edited; linked sales/purchase postings and multi-line journals remain protected from form-based edits.
 - Party master and custom chart of accounts.
 - Debit/credit ledger posting, balanced multi-line journals, trial balance and account-wise ledger reports.
 - Provisional profit/loss and balance-sheet position checks.

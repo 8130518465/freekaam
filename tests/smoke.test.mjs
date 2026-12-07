@@ -218,7 +218,8 @@ test('SEZ and export e-Invoice tax modes distinguish payment from no-payment sup
  const mod=await readFile(new URL('../einvoice.js',import.meta.url),'utf8');
  assert.ok(mod.includes("const zeroRated=isExport||isSez,zeroRatedWithPayment=['EXPWP','SEZWP','SEZWPA','SEZWPNA'].includes(supply)"));
  assert.ok(mod.includes("const lineI=zeroRated?(zeroRatedWithPayment?tax:0):((!intra||specialIgst)?tax:0)"));
- assert.ok(mod.includes("if(!zeroRated&&!specialIgst&&intra&&sellerState!==buyerState)"));
+ assert.ok(mod.includes("const taxSupplierState=rcmSelf?rcmSupplierState:sellerState,taxPosState=rcmSelf?pos:buyerState;"));
+ assert.ok(mod.includes("if(!zeroRated&&!specialIgst&&intra&&taxSupplierState!==taxPosState)"));
 });
 
 test('Printed invoice totals include invoice-level discount, cess and other charges and match zero-rated tax modes', async () => {

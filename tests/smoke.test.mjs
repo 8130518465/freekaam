@@ -476,5 +476,17 @@ test('Date defaults use the device local calendar rather than UTC date slicing',
  assert.ok(dates.includes('getFullYear()')&&dates.includes('getMonth()')&&dates.includes('getDate()'));
  assert.ok(app.includes('const localToday=')&&app.includes('localMonthStart(now)'));
  assert.ok(accounting.includes('window.FreeKaamDates?.today?.()'));assert.ok(manager.includes('window.FreeKaamDates?.today?.()'));
- assert.ok(!app.includes("new Date().toISOString().slice(0,10)"));
+ assert.ok(!app.includes("new Date().toISOString().slice(0,10)"));assert.ok(!app.includes("now.toISOString().slice(0,10)"));
+ const code=dates;
+ class SimulatedLocalDate extends Date {
+  constructor(...args){super(...(args.length?args:['2026-12-06T18:30:00.000Z']))}
+  getFullYear(){return this.getTime()===new Date('2026-12-06T18:30:00.000Z').getTime()?2026:super.getFullYear()}
+  getMonth(){return this.getTime()===new Date('2026-12-06T18:30:00.000Z').getTime()?11:super.getMonth()}
+  getDate(){return this.getTime()===new Date('2026-12-06T18:30:00.000Z').getTime()?7:super.getDate()}
+ }
+ const context={window:{},Date:SimulatedLocalDate};
+ runInNewContext(code,context);
+ assert.equal(context.window.FreeKaamDates.today(),'2026-12-07');
+ assert.equal(context.window.FreeKaamDates.monthStart(),'2026-12-01');
+ assert.equal(context.window.FreeKaamDates.monthEnd('2026-02'),'2026-02-28');
 });

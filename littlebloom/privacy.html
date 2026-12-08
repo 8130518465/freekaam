@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8fe">
+<meta name="description" content="LittleBloom privacy and child safety information for parents and teachers.">
+<title>Privacy & Child Safety — LittleBloom</title>
+<style>
+:root{--ink:#202447;--muted:#626983;--purple:#625bd5;--line:#eceef8;--bg:#f7f8fe}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}.top{background:#fff;border-bottom:1px solid var(--line);padding:18px max(18px,calc((100vw - 900px)/2));display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;font-size:20px;letter-spacing:-.6px;color:var(--ink);text-decoration:none}.brand span{color:var(--purple)}.back{font-size:12px;color:var(--purple);font-weight:800;text-decoration:none}.wrap{max-width:860px;margin:36px auto;padding:0 20px 70px}.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(22px,4vw,42px);box-shadow:0 15px 42px #31386b0b}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:900;color:#625bd5}.intro{font-size:16px;color:#565c7b;max-width:720px}.updated{font-size:11px;color:var(--muted);margin-top:7px}h1{font-size:34px;line-height:1.15;letter-spacing:-1.4px;margin:9px 0}h2{font-size:18px;letter-spacing:-.3px;margin:26px 0 8px}p,li{color:#565c7b;font-size:13px}ul{padding-left:21px}a{color:#5148bf}.note{background:#f0efff;border:1px solid #dedbff;border-radius:15px;padding:15px;color:#45416e;font-size:12px;margin:20px 0}.foot{font-size:11px;color:var(--muted);text-align:center;margin-top:22px}@media(max-width:560px){h1{font-size:28px}.top{padding:16px 18px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="./">✿ <span>littlebloom</span></a><a class="back" href="./">← Back to learning</a></header>
+<main class="wrap">
+<article class="card">
+<p class="eyebrow">FOR PARENTS & EDUCATORS</p>
+<h1>Privacy & child safety</h1>
+<p class="intro">LittleBloom is a learning activity app for children. An adult manages the account and any child profile. This page explains what the current version stores and when a teacher can see learning progress.</p>
+<p class="updated">Last updated: 8 December 2026 · Product version: LittleBloom MVP</p>
+
+<div class="note"><strong>Parent-first design.</strong> Children do not create accounts or sign in. Use a nickname rather than a child's full name, and do not enter a child's address, phone number, school, exact date of birth or photo.</div>
+
+<h2>1. Information stored</h2>
+<ul>
+<li><strong>Adult account:</strong> email address, authentication details managed by Supabase Auth, and the name you choose for your adult account.</li>
+<li><strong>Child profile:</strong> a nickname/first name, an age band (3–4, 5–6 or 7–8), and a default illustrated avatar.</li>
+<li><strong>Learning progress:</strong> activity identifiers, broad subject, score, stars earned, estimated practice minutes and completion time.</li>
+<li><strong>Teacher classroom:</strong> classroom name, a private joining code and enrolment/consent status when a parent chooses to join.</li>
+</ul>
+
+<h2>2. Where information is stored</h2>
+<p>Without sign-in and a cloud child profile, learning progress stays in this browser's local storage on this device. When an adult signs in and selects a child profile, completed activities can be synced to the dedicated LittleBloom Supabase project in the Asia-Pacific (Mumbai) region. Supabase Auth stores the adult account and session. The browser also stores the sign-in session so it can keep the adult signed in.</p>
+
+<h2>3. When a teacher can see a child</h2>
+<p>A teacher cannot browse all LittleBloom children. A parent must select their own child, enter the teacher's private 10-character classroom code and tick the explicit progress-sharing consent. The database checks the signed-in parent's ownership and the consent flag before adding the enrolment. The teacher can then see the child's nickname, age band and learning summaries only while the classroom is active and the enrolment remains approved. A parent can stop sharing by removing the classroom enrolment.</p>
+
+<h2>4. How information is used</h2>
+<p>Information is used to provide sign-in, child profiles, saved learning progress and parent-approved classroom summaries. LittleBloom does not currently run advertising, sell personal information, build advertising profiles, or send child learning records to generative AI services. No payment details are collected in this version.</p>
+
+<h2>5. Audio stories and external services</h2>
+<p>Story read-aloud uses the browser/device speech synthesis capability when available. Voice availability and processing can depend on the operating system and browser. The Supabase JavaScript client is loaded from a public package CDN to enable secure account and database access.</p>
+
+<h2>6. Parent controls and deletion</h2>
+<ul>
+<li>Parents can add or remove child profiles from the Parent Dashboard.</li>
+<li>Parents can stop classroom progress sharing from the Parent Dashboard.</li>
+<li>An adult account can be permanently deleted from the Parent Dashboard. Deleting the account removes its profile, child profiles, classroom enrolments and associated cloud learning records.</li>
+<li>Local learning information on a particular device can be cleared by clearing this site's browser storage.</li>
+</ul>
+
+<h2>7. Security</h2>
+<p>All LittleBloom data tables have Row Level Security enabled. The browser uses a publishable key, not a database secret. Access to child profiles and progress is limited by account ownership and parent-approved classroom enrolment. No app can promise absolute security; do not enter information that is not needed for learning.</p>
+
+<h2>8. Free service limits</h2>
+<p>LittleBloom currently uses the Supabase Free plan and free static hosting. This service may be temporarily unavailable if a free-plan project is paused for inactivity or reaches a free-tier limit. No automatic paid upgrade is enabled. If a paid service becomes necessary, the owner must decide whether to proceed.</p>
+
+<h2>9. Important scope note</h2>
+<p>This page describes the actual MVP data flows; it is not a legal certification or a promise of compliance with every child-privacy law in every country. Before a large public or school-wide launch, the owner should obtain a jurisdiction-specific legal review and publish a verified support/contact channel.</p>
+
+<div class="note"><strong>Keep child information minimal.</strong> A nickname and age band are enough for the current learning features. Never enter passwords or private family information into a child's profile.</div>
+<p class="foot">LittleBloom · Big little discoveries · <a href="./">Return to the app</a></p>
+</article>
+</main>
+</body>
+</html>

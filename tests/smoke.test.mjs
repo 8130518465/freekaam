@@ -42,6 +42,20 @@ test('GST calculator and invoice expose CGST/SGST versus IGST split', async () =
  for(const marker of ['gstSupplyType','invoiceSupplyType','gstBreakup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['CGST','SGST','IGST']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+test('RCM printable invoice uses supplier as Seller, business as Buyer and correct tax split; sale posting is blocked', async () => {
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ for(const marker of [
+  "const rcmDom=supply==='RCMDOM',rcmImp=supply==='RCMIMP',rcmSelf=rcmDom||rcmImp;",
+  "const intra=rcmDom?supplierState===posState:(!rcmSelf&&$('invoiceSupplyType').value==='intra')",
+  "const igst=rcmSelf?(!intra?rawGst:0)",
+  "const supplierMarkup='<p><b>Supplier:</b>",
+  "RCM self-invoice is a purchase-side document, not a sales invoice.",
+  "'einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount'"
+ ]) assert.ok(app.includes(marker),'missing printable RCM safeguard: '+marker);
+ assert.ok(app.includes("Supplier GSTIN:</b> URP"));
+ assert.ok(app.includes("Recipient GSTIN:</b>"));
+});
+
 test('RCM origin country is preserved in local invoice drafts', async () => {
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
  assert.ok(app.includes("'einvoiceCountry','einvoiceRcmOriginCountry','einvoiceRefundClaim'"));

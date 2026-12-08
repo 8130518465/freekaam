@@ -569,7 +569,7 @@ test('Product costing calculates wastage-adjusted landed unit cost and rejects i
  const values={costQty:'100',costPrice:'10000',costGst:'1800',costFreight:'200',costLoading:'100',costOther:'50',costWaste:'10',costTargetQty:'1',costUnit:'kg',costTargetUnit:'kg',costSellingPrice:'150',costCustomName:'',costCustomFactor:'1',costName:'Test product',costCategory:'Raw material'};
  const elements=new Map();
  const get=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:'',hidden:false});return elements.get(id);};
- const context={document:{getElementById:get}};
+ const context={document:{getElementById:get},$:get};
  runInNewContext(source.slice(start,end)+';globalThis.__calculateCost=calculate;',context);
  context.__calculateCost();
  assert.equal(get('costTotal').textContent,'₹12,150.00');

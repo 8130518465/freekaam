@@ -514,7 +514,7 @@ async function submitAuth(){
   }catch(err){
     const message=err?.message||"Could not complete account request.";
     if(authMode==="signup"&&(err?.code==="over_email_send_rate_limit"||/over_email_send_rate_limit|only request this after/i.test(message))){
-      const matched=message.match(/after\\s+(\\d+)\\s+seconds?/i);
+      const matched=message.match(/after\s+(\d+)\s+seconds?/i);
       const wait=matched?Number(matched[1]):60;
       setAuthFeedback("LittleBloom has paused another confirmation email for security. Wait "+wait+" seconds, check your inbox/spam, and retry only once.",false);
       startAuthRateLimitCooldown(wait);

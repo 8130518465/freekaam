@@ -586,6 +586,30 @@ test('Product costing calculates wastage-adjusted landed unit cost and rejects i
  assert.equal(get('costResults').hidden,true);
 });
 
+test('Static app package contains every local script, cached asset and referenced button handler', async () => {
+ const [html,sw,app,accounting,costing,einvoice,manager]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../sw.js',import.meta.url),'utf8'),
+  readFile(new URL('../app.js',import.meta.url),'utf8'),
+  readFile(new URL('../accounting.js',import.meta.url),'utf8'),
+  readFile(new URL('../costing.js',import.meta.url),'utf8'),
+  readFile(new URL('../einvoice.js',import.meta.url),'utf8'),
+  readFile(new URL('../company-manager.js',import.meta.url),'utf8')
+ ]);
+ const source=app+'\n'+accounting+'\n'+costing+'\n'+einvoice+'\n'+manager;
+ const scripts=[...html.matchAll(/<script[^>]+src=["']\.\/([^"']+)["']/g)].map(m=>m[1]);
+ assert.ok(scripts.length>=7,'expected core application scripts to be loaded');
+ for(const file of scripts) await readFile(new URL('../'+file,import.meta.url),'utf8');
+ const cache=sw.match(/const CORE_FILES\s*=\s*\[([^\]]+)\]/);
+ assert.ok(cache,'service worker core asset list must exist');
+ const cached=[...cache[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]).filter(x=>x!=='');
+ for(const file of cached) await readFile(new URL('../'+file,import.meta.url),'utf8');
+ const buttons=[...html.matchAll(/<button\b[^>]*\bid=["']([^"']+)["']/gi)].map(m=>m[1]);
+ assert.equal(buttons.length,new Set(buttons).size,'static button ids must be unique');
+ for(const id of buttons) assert.ok(source.includes("'"+id+"'")||source.includes('"'+id+'"'),"button id has no code reference: "+id);
+ assert.ok(app.includes("if(saleButton){saleButton.disabled=isRcm"),'RCM mode must disable the stock-sale action');
+});
+
 test('Public launch metadata clearly presents FreeKaam as free and discoverable', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  for(const marker of ['name="robots" content="index,follow','rel="canonical" href="https://freekaam.onrender.com/"','property="og:title"','name="twitter:card"','"@type":"WebApplication"','"price":"0"','No signup or subscription']) assert.ok(html.includes(marker),'missing public launch metadata: '+marker);

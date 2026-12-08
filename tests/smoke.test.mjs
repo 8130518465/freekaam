@@ -92,7 +92,7 @@ test('RCM printable invoice uses supplier as Seller, business as Buyer and corre
   "const igst=rcmSelf?(!intra?rawGst:0)",
   "const supplierMarkup='<p><b>Supplier:</b>",
   "RCM self-invoice is a purchase-side document, not a sales invoice.",
-  "'einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount'"
+  "'einvoiceIgstOnIntra','einvoicePos','einvoiceSellerAddress','einvoiceBuyerAddress','einvoiceRcmOriginCountry','einvoiceDiscount'"
  ]) assert.ok(app.includes(marker),'missing printable RCM safeguard: '+marker);
  assert.ok(app.includes("Supplier GSTIN:</b> URP"));
  assert.ok(app.includes("Recipient GSTIN:</b>"));

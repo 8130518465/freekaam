@@ -284,7 +284,7 @@ function shuffle(arr){return arr.slice().sort(()=>Math.random()-.5)}
 function startActivity(id){const a=activities.find(x=>x.id===id);if(!a)return;activeActivity=a;const ageSet=ageQuestionSets[id]?.[state.age]||a.questions;quizQuestions=shuffle(ageSet).slice(0,Math.min(4,ageSet.length));questionIndex=0;correctCount=0;answered=false;$("quizTitle").textContent=state.lang==="hi"?(a.hi||a.title):a.title;$("quizModal").classList.add("open");renderQuestion()}
 function renderQuestion(){const q=quizQuestions[questionIndex];answered=false;$("quizMeta").textContent="CHALLENGE "+(questionIndex+1)+" OF "+quizQuestions.length+" · "+activeActivity.duration.toUpperCase();$("questionText").textContent=q[0];$("questionSub").textContent=q[3]+"  Choose the right answer";$("feedback").textContent="";$("nextQuestion").disabled=true;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Finish adventure":"Next question →";$("answerGrid").innerHTML=shuffle(q[2]).map(v=>'<button class="answer" data-answer="'+v.replace(/"/g,"&quot;")+'">'+v+'</button>').join("")}
 function answer(v,btn){if(answered)return;answered=true;const q=quizQuestions[questionIndex],right=v===q[1];if(right)correctCount++;document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(b.textContent===q[1])b.classList.add("correct")});if(!right)btn.classList.add("wrong");$("feedback").textContent=right?"Wonderful! You found it. 🌟":"Good try! The answer is "+q[1]+". Keep going!";$("nextQuestion").disabled=false;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Collect stars ✨":"Next question →"}
-function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\d+/)||[3])[0])}).then(({error})=>{if(error)console.warn("Progress sync:",error)})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
+function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\d+/)||[3])[0])}).then(({error})=>{if(error){console.warn("Progress sync:",error);toast("Saved on this device; cloud sync failed. Check your connection.")}else loadCloudData()})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
 function next(){if(!answered)return;if(questionIndex<quizQuestions.length-1){questionIndex++;renderQuestion()}else finishActivity()}
 function openStory(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;$("storyTitle").textContent=activeStory.title;$("storyBody").textContent=activeStory.text;$("storyModal").classList.add("open")}
 function speak(){if(!activeStory||!("speechSynthesis"in window)){toast("Audio reading is not available in this browser.");return}speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(activeStory.text);utter.lang=state.lang==="hi"?"hi-IN":"en-IN";utter.rate=.88;speechSynthesis.speak(utter)}
@@ -306,11 +306,12 @@ function updateAccountUI(){
   $("accountBtn").textContent=cloudUser?"My account":"Sign in";
   $("cloudSetupNotice").style.display=cloudConfigured()?"none":"block";
   if(cloudUser){
-    $("cloudParentTitle").textContent=cloudProfile?.display_name||cloudUser.email||"Parent account";
-    $("cloudParentStatus").textContent="Signed in · Cloud profile active";
-    $("parentCloudTools").style.display="block";
-    $("teacherCloudStatus").textContent="Signed in as "+(cloudProfile?.role||"account")+". Your classrooms are private to your account.";
-    $("teacherCloudTools").style.display="block";
+    const role=cloudProfile?.role||"";
+    $("cloudParentTitle").textContent=cloudProfile?.display_name||cloudUser.email||"LittleBloom account";
+    $("cloudParentStatus").textContent=!role?"Loading your secure profile…":role==="parent"?"Parent account active · Your child profiles are private to you.":"This is a teacher account. Manage classrooms in Teacher Corner.";
+    $("parentCloudTools").style.display=role==="parent"?"block":"none";
+    $("teacherCloudStatus").textContent=role==="teacher"?"Teacher account active · Your classrooms are private to your account.":"Sign in with a teacher account to create and manage classrooms.";
+    $("teacherCloudTools").style.display=role==="teacher"?"block":"none";
   }else{
     $("cloudParentTitle").textContent="Parent account";
     $("cloudParentStatus").textContent=cloudConfigured()?"Sign in to sync child profiles and progress across devices.":"Cloud accounts are waiting for a dedicated database connection. Learning activities work on this device.";
@@ -360,8 +361,14 @@ async function loadCloudData(){
       supa.from("class_enrolments").select("id,class_id,child_id,consent_status,class_name,consented_at").order("consented_at",{ascending:false})
     ]);
     if(childRes.error)throw childRes.error;if(classRes.error)throw classRes.error;if(enrolRes.error)throw enrolRes.error;
-    cloudChildren=childRes.data||[];cloudClasses=classRes.data||[];cloudEnrolments=enrolRes.data||[];
-    if(!activeCloudChildId||!cloudChildren.some(c=>c.id===activeCloudChildId))activeCloudChildId=cloudChildren[0]?.id||null;
+    cloudChildren=cloudProfile?.role==="parent"?(childRes.data||[]):[];
+    cloudClasses=cloudProfile?.role==="teacher"?(classRes.data||[]):[];
+    cloudEnrolments=enrolRes.data||[];
+    if(cloudProfile?.role==="parent"){
+      if(!activeCloudChildId||!cloudChildren.some(c=>c.id===activeCloudChildId))activeCloudChildId=cloudChildren[0]?.id||null;
+    }else{
+      activeCloudChildId=null;
+    }
     cloudChildProgress=[];
     if(cloudProfile?.role==="parent"&&activeCloudChildId){
       const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(100);
@@ -446,7 +453,7 @@ async function sendPasswordReset(){
   }catch(err){setAuthFeedback(err.message||"Could not request reset.",true)}
 }
 function renderCloudParent(){
-  if(!cloudUser)return;
+  if(!cloudUser||cloudProfile?.role!=="parent")return;
   $("activeChildSelect").innerHTML=cloudChildren.length?cloudChildren.map(c=>'<option value="'+c.id+'">'+escapeText(c.display_name)+' · '+c.age_band+'</option>').join(""):'<option value="">Add a child profile first</option>';
   $("activeChildSelect").value=activeCloudChildId||"";
   $("cloudChildrenList").innerHTML=cloudChildren.length?cloudChildren.map(c=>'<div class="plan-row"><div class="pico">'+(c.avatar||"🦊")+'</div><div><strong>'+escapeText(c.display_name)+'</strong><small>Age group '+c.age_band+' · Parent-owned profile</small></div><button class="outline-btn" data-remove-child="'+c.id+'">Remove</button></div>').join(""):'<div class="empty-note">No child profiles yet. Add a nickname to get started.</div>';
@@ -461,6 +468,7 @@ function renderTeacherCloud(){
 function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 async function addCloudChild(){
   if(!supa||!cloudUser){openAuth();return}
+  if(cloudProfile?.role!=="parent"){toast("Only a parent account can create child profiles.");return}
   const name=$("cloudChildName").value.trim(),age=$("cloudChildAge").value;
   if(!name){toast("Enter a child nickname first.");return}
   if(!$("childGuardianConsent").checked){toast("Confirm that you are the parent or legal guardian.");return}
@@ -483,6 +491,7 @@ async function createClass(){
 }
 async function joinClass(){
   if(!supa||!cloudUser){openAuth();return}
+  if(cloudProfile?.role!=="parent"){toast("Only a parent or legal guardian can share a child profile.");return}
   const childId=$("activeChildSelect").value,code=$("joinClassCode").value.trim().toUpperCase();
   if(!childId){toast("Add or select a child profile first.");return}
   if(!/^[A-Z0-9]{10}$/.test(code)){toast("Enter the 10-character class code.");return}
@@ -534,7 +543,8 @@ function handleCloudControls(){
   });
 }
 async function removeCloudChild(id){
-  if(!supa||!confirm("Remove this child profile and its cloud learning history?"))return;
+  if(!supa||!cloudUser||cloudProfile?.role!=="parent"){toast("Only the parent account can remove this child profile.");return}
+  if(!confirm("Remove this child profile and its cloud learning history?"))return;
   const {error}=await supa.from("children").delete().eq("id",id);
   if(error){toast("Could not remove profile: "+error.message);return}
   if(activeCloudChildId===id)activeCloudChildId=null;

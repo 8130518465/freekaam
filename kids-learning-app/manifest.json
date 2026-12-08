@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "LittleBloom — Learn, Play & Grow",
+  "short_name": "LittleBloom",
+  "description": "A playful bilingual learning space for children aged 3–8.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f5ef",
+  "theme_color": "#7664dc",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

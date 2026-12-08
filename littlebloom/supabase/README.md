@@ -4,66 +4,74 @@
 
 - Supabase project: `littlebloom-kids`
 - Project ref: `arjhqgclqpgvukiqkrkf`
-- Region: `ap-south-1`
-- Plan: Free
-- Creation quote returned by Supabase: **$0/month**
-- Browser key: publishable key only. Never put a `service_role` or `sb_secret` key in the app or repository.
+- Region: `ap-south-1` (Mumbai)
+- Organization plan: Free
+- Project creation quote returned by Supabase: **$0/month**
+- Browser uses only the public `sb_publishable_` key. No service-role or secret key is shipped to the browser or stored in the repository.
 
-The app's public connection values are in `../runtime-config.js`. A publishable key is intended for browser use; all table access is protected by Postgres RLS.
+The browser configuration is stored in `../runtime-config.js`. The publishable key is designed for browser use when all exposed tables have RLS and least-privilege grants.
 
-## Tables and access
+## Database
 
-- `profiles`: adult account profile and self-selected Parent/Teacher type
-- `children`: nickname, age band and avatar; managed by the parent account
-- `classes`: teacher-owned classrooms with private 10-character codes
-- `class_enrolments`: records parent-approved child/class sharing
-- `activity_completions`: lesson scores, earned stars and practice time
+Five tables are deployed and verified, each with Row Level Security enabled:
 
-RLS is enabled on all five exposed tables. Data API grants are explicit and paired with row policies. Anonymous access is revoked.
+- `profiles`: adult account profile and selected Parent/Teacher account mode
+- `children`: nickname, age band and illustrated avatar
+- `classes`: teacher-owned classroom and private 10-character join code
+- `class_enrolments`: parent-approved child/class relationship
+- `activity_completions`: subject, activity, score, stars and estimated minutes
 
-### Parent/teacher sharing controls
+The database has explicit table grants. Anonymous table access is revoked. A signed-in account cannot change its own profile role through an UPDATE. Direct client INSERT into classroom enrolments is denied.
 
-- The child does not get a separate login.
-- Parent account creates a child nickname profile; do not collect a child's full date of birth, address, phone number, school or photo in this MVP.
-- A parent has to tick the sharing-consent checkbox and enter a teacher's 10-character classroom code.
-- The database RPC checks the authenticated parent owns the child and also checks `p_parent_consent = true` before adding an enrolment.
-- Teachers see only children and progress in their own active classes with approved enrolments.
-- Parent can stop sharing by removing the enrolment.
-- The RPC is SECURITY DEFINER by design because client INSERT on enrolments is not granted. It is narrowly scoped, checks `auth.uid()`, checks ownership, checks explicit consent, and resolves only an active class code. Supabase's security advisor may flag that callable definer function; it is intentional and documented here.
+## Parent and teacher access
 
-The Parent/Teacher account type is self-selected at signup and is not school/employer verified. A teacher sees no child profile until a parent explicitly shares it.
+- A child does not have a separate login.
+- The parent/guardian creates a child nickname profile and confirms guardianship.
+- A teacher account is selected at signup; it is not independently verified as a school employee.
+- Only a selected Teacher account can create/manage its own classroom rows.
+- A parent selects a child, enters a teacher's private join code and checks the sharing-consent box.
+- The database RPC independently confirms the authenticated parent owns that child and that `p_parent_consent = true`.
+- A teacher can see only children and learning summaries enrolled in their own active class with approved consent.
+- Parent or teacher can remove a classroom enrolment; the parent can stop sharing.
+- `join_class_with_child` is a narrow `SECURITY DEFINER` RPC because direct table INSERT is revoked. It has an empty search path, fully qualified table references, checks `auth.uid()`, child ownership, explicit consent and an active matching code. EXECUTE is revoked from PUBLIC/anon and granted only to authenticated users. Supabase's linter still reports a warning because signed-in users can call this intentionally exposed function; this is documented, not suppressed.
 
-## Authentication redirect setup
+## Authentication redirect — one owner dashboard action still required
 
-The app is hosted at `https://littlebloom-kids.onrender.com`. In Supabase Dashboard, open **Authentication → URL Configuration** and set:
+App URL: `https://littlebloom-kids.onrender.com`
 
-- Site URL: `https://littlebloom-kids.onrender.com`
-- Additional Redirect URLs: `https://littlebloom-kids.onrender.com/**`
+Open the project's <https://supabase.com/dashboard/project/arjhqgclqpgvukiqkrkf/auth/url-configuration> Authentication → URL Configuration page and set:
 
-This setting is required for signup confirmation and password-reset links to return to the app. Project creation and SQL setup are done; the connected-tool access available in this session does not expose the Auth URL Configuration setting, so this one dashboard setting still requires an account owner.
+- **Site URL:** `https://littlebloom-kids.onrender.com`
+- **Additional Redirect URLs:** `https://littlebloom-kids.onrender.com/**`
 
-Email confirmation and password reset use Supabase Auth. The default email delivery on the Free plan has provider limits; no paid SMTP or email provider has been added.
+The app already requests its own origin for signup confirmation and password-reset redirects, and handles recovery links. This platform URL allow-list lives in Supabase's Auth dashboard configuration; the connected Supabase actions available here do not provide a supported update operation for that setting. Do not attempt to change it through private database internals.
 
-## Free-tier cost guardrails
+Email confirmation and reset use Supabase Auth's built-in email sender. It has provider limits on the Free plan. No SMTP, SMS or paid email provider is configured.
 
-No paid add-on, Pro plan, custom domain, paid email provider, SMS, storage upgrade or ads are configured.
+## Privacy, consent and deletion
 
-The current Supabase Free tier has finite quotas (currently 500 MB database per project, 50,000 monthly active users, 5 GB egress, and 1 GB storage). Free projects can pause after one week of low activity. If a quota/limit becomes a problem, do not upgrade automatically; leave the feature paused and ask the owner first.
+- Public privacy information is served at `/privacy.html` and linked from signup.
+- The app asks for adult signup confirmation and guardian consent before creating child records.
+- Child information is deliberately minimal: nickname, age band, avatar and learning records; no child DOB, address, school, phone number or photo is requested.
+- The `delete-littlebloom-account` Edge Function is deployed with JWT verification enabled. It checks the caller token and a second deletion confirmation before hard-deleting only that adult's account. Foreign-key cascades remove owned child profiles, enrolments and cloud progress.
+- The Edge Function's secret key remains in Supabase's server environment; it is not in GitHub or browser config.
+- Browser-only progress is not automatically imported into a cloud profile. Cloud sync requires sign-in and a selected child.
 
-The Free plan permits two active free projects across the owner's organisations. At setup, the other visible active Supabase project was `story2video-ai`; `rahul-job-hunter` was inactive. LittleBloom occupies the second active free-project slot.
+## Cost guardrails
 
-## Render deployment
+No paid add-on, Pro plan, custom domain, paid email provider, SMS, paid database branch, or ad spend has been enabled. The project was created on the Free plan with a $0/month creation quote.
+
+Free usage has finite quotas and the platform can change limits or pause an inactive free project. LittleBloom occupies the second active free-project slot in this Supabase organization; the other visible active project is `story2video-ai`. `rahul-job-hunter` was inactive at setup. Do not enable a paid upgrade or paid add-on without explicit approval.
+
+## Render deployment and checks
 
 - Static site: `littlebloom-kids`
-- URL: `https://littlebloom-kids.onrender.com`
+- URL: <https://littlebloom-kids.onrender.com>
 - Branch: `kids-learning-app`
 - Publish directory: `littlebloom`
-- No build dependency, paid backend or Render web-service process is required.
+- Static site uses no paid backend process and no build dependency.
+- GitHub Actions validates inline JS syntax, service-worker/build-config syntax, manifest/runtime config, required files, required child-learning sections, ID selectors, and consent/privacy safeguards.
 
-## Remaining boundaries
+## Not yet included
 
-- Existing browser-only stars/history are not automatically imported to cloud profiles.
-- Account creation requires the Auth redirect setting above and working Supabase email confirmation delivery.
-- There is no billing/subscription, payments, class-wide administrator, teacher verification, parent-teacher chat, push notifications, or public directory.
-- Progress is saved to the selected cloud child when a parent is signed in and has selected that child. If no cloud child is selected, learning still runs locally on the current device.
-- Basic offline app shell is cached by the service worker; cloud sign-in and sync require an internet connection.
+There is no payment/subscription system, school administrator, teacher identity verification, parent–teacher messaging, notifications, public student directory or native Play Store package. This is a live, installable web app/PWA MVP, not a certified school management system.

@@ -121,21 +121,54 @@ for delete to authenticated using (parent_id = (select auth.uid()));
 -- through the bounded RPC below and cannot browse the classes table.
 drop policy if exists "classes_select_teacher" on public.classes;
 create policy "classes_select_teacher" on public.classes
-for select to authenticated using (teacher_id = (select auth.uid()));
+for select to authenticated
+using (
+  teacher_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'teacher'
+  )
+);
 
 drop policy if exists "classes_insert_teacher" on public.classes;
 create policy "classes_insert_teacher" on public.classes
-for insert to authenticated with check (teacher_id = (select auth.uid()));
+for insert to authenticated
+with check (
+  teacher_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'teacher'
+  )
+);
 
 drop policy if exists "classes_update_teacher" on public.classes;
 create policy "classes_update_teacher" on public.classes
 for update to authenticated
-using (teacher_id = (select auth.uid()))
-with check (teacher_id = (select auth.uid()));
+using (
+  teacher_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'teacher'
+  )
+)
+with check (
+  teacher_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'teacher'
+  )
+);
 
 drop policy if exists "classes_delete_teacher" on public.classes;
 create policy "classes_delete_teacher" on public.classes
-for delete to authenticated using (teacher_id = (select auth.uid()));
+for delete to authenticated
+using (
+  teacher_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'teacher'
+  )
+);
 
 -- Enrolments are visible to their parent or to the teacher who owns the class.
 -- Client-side insert is deliberately not granted; the verified RPC performs it.
@@ -146,8 +179,10 @@ using (
   parent_id = (select auth.uid())
   or exists (
     select 1 from public.classes c
+    join public.profiles p on p.id = c.teacher_id
     where c.id = class_enrolments.class_id
       and c.teacher_id = (select auth.uid())
+      and p.role = 'teacher'
   )
 );
 
@@ -158,8 +193,10 @@ using (
   parent_id = (select auth.uid())
   or exists (
     select 1 from public.classes c
+    join public.profiles p on p.id = c.teacher_id
     where c.id = class_enrolments.class_id
       and c.teacher_id = (select auth.uid())
+      and p.role = 'teacher'
   )
 );
 

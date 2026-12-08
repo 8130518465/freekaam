@@ -86,8 +86,8 @@ jobs:
           if missing:
               raise SystemExit("Missing DOM IDs: " + ", ".join(missing))
 
-          activities = re.search(r"const activities\s*=\s*\\[(.*?)\n\\];", source, re.S)
-          banks = re.search(r"const ageQuestionSets\s*=\s*\\{(.*?)\n\\};", source, re.S)
+          activities = re.search(r"const activities\s*=\s*\[(.*?)\n\];", source, re.S)
+          banks = re.search(r"const ageQuestionSets\s*=\s*\{(.*?)\n\};", source, re.S)
           if not activities or not banks:
               raise SystemExit("Age-adaptive learning data not found")
           activity_ids = re.findall(r"\bid\s*:\s*['\"]([^'\"]+)['\"]", activities.group(1))

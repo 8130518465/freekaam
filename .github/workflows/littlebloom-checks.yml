@@ -60,6 +60,64 @@ jobs:
           node --check littlebloom/sw.js
           node --check littlebloom/build-config.mjs
 
+      - name: Validate age paths, accessibility structure and data controls
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          source = Path("littlebloom/index.html").read_text(encoding="utf-8")
+          schema = Path("littlebloom/supabase/schema.sql").read_text(encoding="utf-8")
+          class Ids(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+              def handle_starttag(self, tag, attrs):
+                  self.ids.extend(v for k, v in attrs if k.lower() == "id")
+
+          parser = Ids()
+          parser.feed(source)
+          if len(parser.ids) != len(set(parser.ids)):
+              raise SystemExit("Duplicate HTML IDs detected")
+          selectors = set(re.findall(r'\$\(["\']([^"\']+)["\']\)', source))
+          missing = sorted(selectors - set(parser.ids))
+          if missing:
+              raise SystemExit("Missing DOM IDs: " + ", ".join(missing))
+
+          activities = re.search(r"const activities\\s*=\\s*\\[(.*?)\\n\\];", source, re.S)
+          banks = re.search(r"const ageQuestionSets\\s*=\\s*\\{(.*?)\\n\\};", source, re.S)
+          if not activities or not banks:
+              raise SystemExit("Age-adaptive learning data not found")
+          activity_ids = re.findall(r"\\bid\\s*:\\s*['\"]([^'\"]+)['\"]", activities.group(1))
+          for activity_id in activity_ids:
+              if not re.search(r"^\\s*" + re.escape(activity_id) + r"\\s*:", banks.group(1), re.M):
+                  raise SystemExit("Missing age question bank: " + activity_id)
+          for age in ("3-4", "5-6", "7-8"):
+              if ('"' + age + '"') not in banks.group(1):
+                  raise SystemExit("Missing age band " + age)
+
+          required_ui = ["childGuardianConsent", "shareConsent", "adultConsent", "privacy.html", "delete-littlebloom-account"]
+          for marker in required_ui:
+              if marker not in source:
+                  raise SystemExit("Missing privacy/consent safeguard: " + marker)
+
+          required_sql = [
+              "enable row level security",
+              "grant select, delete on public.class_enrolments",
+              "p_parent_consent is distinct from true",
+              "a parent account is required to share a child profile",
+              "select c.* into v_class",
+              "p.role = 'teacher'",
+              "p.role = 'parent'",
+          ]
+          for marker in required_sql:
+              if marker not in schema.lower():
+                  raise SystemExit("Missing database safeguard: " + marker)
+
+          print(f"Validated {len(activity_ids)} age-adaptive activities, {len(parser.ids)} unique DOM IDs and parent/teacher consent controls")
+          PY
       - name: Validate app manifest and required files
         run: |
           node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('littlebloom/manifest.webmanifest','utf8')); if(m.name!=='LittleBloom — Big Little Discoveries') process.exit(1); console.log('Manifest valid')"

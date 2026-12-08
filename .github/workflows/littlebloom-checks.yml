@@ -86,13 +86,13 @@ jobs:
           if missing:
               raise SystemExit("Missing DOM IDs: " + ", ".join(missing))
 
-          activities = re.search(r"const activities\\s*=\\s*\\[(.*?)\\n\\];", source, re.S)
-          banks = re.search(r"const ageQuestionSets\\s*=\\s*\\{(.*?)\\n\\};", source, re.S)
+          activities = re.search(r"const activities\s*=\s*\\[(.*?)\n\\];", source, re.S)
+          banks = re.search(r"const ageQuestionSets\s*=\s*\\{(.*?)\n\\};", source, re.S)
           if not activities or not banks:
               raise SystemExit("Age-adaptive learning data not found")
-          activity_ids = re.findall(r"\\bid\\s*:\\s*['\"]([^'\"]+)['\"]", activities.group(1))
+          activity_ids = re.findall(r"\bid\s*:\s*['\"]([^'\"]+)['\"]", activities.group(1))
           for activity_id in activity_ids:
-              if not re.search(r"^\\s*" + re.escape(activity_id) + r"\\s*:", banks.group(1), re.M):
+              if not re.search(r"^\s*" + re.escape(activity_id) + r"\s*:", banks.group(1), re.M):
                   raise SystemExit("Missing age question bank: " + activity_id)
           for age in ("3-4", "5-6", "7-8"):
               if ('"' + age + '"') not in banks.group(1):
@@ -121,7 +121,7 @@ jobs:
       - name: Validate app manifest and required files
         run: |
           node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('littlebloom/manifest.webmanifest','utf8')); if(m.name!=='LittleBloom — Big Little Discoveries') process.exit(1); console.log('Manifest valid')"
-          node -e "const fs=require('node:fs'); new Function(fs.readFileSync('littlebloom/runtime-config.js','utf8').replace(/^window\\.LITTLEBLOOM_CONFIG\\s*=\\s*/, 'const config = ').replace(/;\\s*$/, '')); console.log('Runtime config syntax valid')"
+          node -e "const fs=require('node:fs'); new Function(fs.readFileSync('littlebloom/runtime-config.js','utf8').replace(/^window\\.LITTLEBLOOM_CONFIG\s*=\s*/, 'const config = ').replace(/;\s*$/, '')); console.log('Runtime config syntax valid')"
           test -s littlebloom/index.html
           test -s littlebloom/runtime-config.js
           test -s littlebloom/supabase/schema.sql

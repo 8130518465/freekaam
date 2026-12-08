@@ -22,7 +22,7 @@
 <div class="app">
 <header class="topbar">
   <div class="brand"><span class="brand-mark">✿</span><span>littlebloom<small>BIG LITTLE DISCOVERIES</small></span></div>
-  <div class="top-actions"><button class="pill language" id="langBtn" type="button">हिंदी / EN</button><button class="pill" id="ageBtn" type="button">Age 5–6 ▾</button><button class="avatar" id="profileBtn" type="button" aria-label="Child profile">A</button></div>
+  <div class="top-actions"><button class="pill language" id="langBtn" type="button">हिंदी / EN</button><button class="pill" id="ageBtn" type="button">Age 5–6 ▾</button><button class="pill account-pill" id="accountBtn" type="button">Sign in</button><button class="avatar" id="profileBtn" type="button" aria-label="Child profile">A</button></div>
 </header>
 <div class="layout">
 <aside class="sidebar">
@@ -106,6 +106,20 @@
     <div class="panel"><h3>Weekly rhythm</h3><p class="muted">Days with at least one completed activity</p><div class="bar-list" id="weekBars"></div></div>
     <div class="panel"><h3>Grown-up note</h3><p class="muted">A few helpful reminders</p><ul style="padding-left:16px;color:#777c9d;font-size:10px;line-height:1.9;margin:0"><li>Keep learning sessions short and joyful.</li><li>Ask your child to explain what they noticed.</li><li>Celebrate trying, not just getting answers right.</li><li>Progress is saved only in this browser on this device.</li></ul></div>
   </div>
+  <div class="section-head"><div><h2>Family cloud space</h2><p>Sign in to keep profiles and progress across devices</p></div></div>
+  <div class="panel" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 id="cloudParentTitle">Parent account</h3><p class="muted" id="cloudParentStatus">Cloud sync is being connected. Your current learning progress remains saved on this device.</p></div><button class="small-primary" id="openAccountFromParent">Sign in / Create account</button></div>
+    <div id="parentCloudTools" style="display:none;margin-top:14px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="activeChildSelect" class="filter" aria-label="Select child"></select><button class="outline-btn" id="addChildOpen">+ Add child</button></div>
+      <div id="cloudChildrenList" style="margin-top:12px"></div>
+      <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px">
+        <h3>Join a teacher's classroom</h3><p class="muted">Enter the private class code shared by the teacher. Progress is shared only after you choose to join.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="joinClassCode" class="search" maxlength="10" placeholder="10-character class code" style="max-width:220px"><label style="display:flex;align-items:center;gap:7px;font-size:10px;color:#777c9d"><input type="checkbox" id="shareConsent"> I agree to share this child's learning progress with this teacher</label><button class="small-primary" id="joinClassBtn">Join class</button></div>
+      </div>
+      <div id="parentJoinedClasses" style="margin-top:12px"></div>
+      <button class="outline-btn" id="signOutBtn" style="margin-top:14px">Sign out</button>
+    </div>
+  </div>
   <p class="footer-note">*Practice minutes are estimated from completed activity sessions. This is a learning aid, not a formal assessment.</p>
 </section>
 
@@ -121,6 +135,15 @@
   </div>
   <div class="section-head"><div><h2>Classroom-ready resources</h2><p>Print a quick practice page</p></div></div>
   <div class="quick-grid"><button class="quick" data-print="colours"><span class="qico" style="background:#fff2e5">🌈</span><span><strong>Colour hunt sheet</strong><small>Print activity</small></span></button><button class="quick" data-print="counting"><span class="qico" style="background:#eaf2ff">🔢</span><span><strong>Counting sheet</strong><small>Print activity</small></span></button><button class="quick" data-print="shapes"><span class="qico" style="background:#f0edff">🔺</span><span><strong>Shape finder</strong><small>Print activity</small></span></button></div>
+  <div class="section-head"><div><h2>My classrooms</h2><p>Create a private class code and invite families</p></div></div>
+  <div class="panel">
+    <div id="teacherCloudStatus" class="muted">Teacher account cloud setup is being connected. Classroom management will appear after sign-in.</div>
+    <div id="teacherCloudTools" style="display:none">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="newClassName" maxlength="80" placeholder="e.g. Sunflower Nursery"><button class="small-primary" id="createClassBtn">Create classroom</button></div>
+      <div id="teacherClassesList" style="margin-top:14px"></div>
+      <div id="teacherRoster" style="margin-top:14px"></div>
+    </div>
+  </div>
 </section>
 </main>
 </div>
@@ -135,6 +158,25 @@
 <div class="modal" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle"><div class="modal-box"><div class="modal-head"><h2 id="quizTitle">Little challenge</h2><button class="close" data-close aria-label="Close">×</button></div><div class="quiz-meta" id="quizMeta"></div><div class="question" id="questionText"></div><div class="question-sub" id="questionSub"></div><div class="answers" id="answerGrid"></div><div class="feedback" id="feedback" aria-live="polite"></div><button class="quiz-next" id="nextQuestion" disabled>Choose an answer</button></div></div>
 <div class="modal" id="storyModal" role="dialog" aria-modal="true" aria-labelledby="storyTitle"><div class="modal-box"><div class="modal-head"><h2 id="storyTitle">Story time</h2><button class="close" data-close aria-label="Close">×</button></div><div id="storyBody" class="story-text"></div><div class="toolbar"><button class="small-primary" id="speakStory">🔊 Read aloud</button><button class="outline-btn" id="stopStory">Stop</button></div><p style="font-size:9px;color:#999bb0">Audio uses your device's built-in speech voice when available.</p></div></div>
 <div class="modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="modal-box"><div class="modal-head"><h2 id="profileTitle">Little learner profile</h2><button class="close" data-close aria-label="Close">×</button></div><p style="font-size:11px;color:#8589a4">Choose a nickname and age range. This profile stays on this device.</p><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Child's nickname</label><input id="childName" class="search" style="width:100%;max-width:none" maxlength="18" placeholder="Aarav"><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Age group</label><select id="childAge" class="filter" style="width:100%"><option value="3-4">3–4 years</option><option value="5-6">5–6 years</option><option value="7-8">7–8 years</option></select><div style="display:flex;justify-content:flex-end;margin-top:17px"><button class="small-primary" id="saveProfile">Save profile</button></div></div></div>
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="modal-box">
+  <div class="modal-head"><h2 id="authTitle">Your LittleBloom account</h2><button class="close" data-close aria-label="Close">×</button></div>
+  <p id="authIntro" style="font-size:11px;color:#8589a4;line-height:1.55">Create a parent or teacher account to sync profiles and progress securely.</p>
+  <div id="cloudSetupNotice" style="display:none;background:#fff6e4;border:1px solid #f4dfae;padding:10px;border-radius:12px;font-size:10px;color:#8b6a28;margin:10px 0">Cloud connection is not configured yet. Free activities still work on this device.</div>
+  <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Account type</label><select id="authRole" class="filter" style="width:100%"><option value="parent">Parent / Family</option><option value="teacher">Teacher / Tutor</option></select>
+  <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Your name</label><input id="authName" class="search" style="width:100%;max-width:none" maxlength="60" placeholder="Your name">
+  <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Email address</label><input id="authEmail" type="email" class="search" style="width:100%;max-width:none" autocomplete="email" placeholder="you@example.com">
+  <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Password</label><input id="authPassword" type="password" class="search" style="width:100%;max-width:none" minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="small-primary" id="authSubmit">Sign in</button><button class="outline-btn" id="authModeToggle">Create new account</button><button class="outline-btn" id="forgotPassword">Forgot password?</button></div>
+  <p id="authFeedback" aria-live="polite" style="font-size:10px;color:#747995;line-height:1.5;margin:13px 0 0"></p>
+</div></div>
+<div class="modal" id="childModal" role="dialog" aria-modal="true" aria-labelledby="childTitle"><div class="modal-box">
+  <div class="modal-head"><h2 id="childTitle">Add a child profile</h2><button class="close" data-close aria-label="Close">×</button></div>
+  <p style="font-size:10px;color:#888da5">Use a first name or nickname only. Do not enter school, address or other sensitive details.</p>
+  <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Child's first name or nickname</label><input id="cloudChildName" class="search" style="width:100%;max-width:none" maxlength="40" placeholder="e.g. Aarav">
+  <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Age group</label><select id="cloudChildAge" class="filter" style="width:100%"><option value="3-4">3–4 years</option><option value="5-6" selected>5–6 years</option><option value="7-8">7–8 years</option></select>
+  <div style="display:flex;justify-content:flex-end;margin-top:17px"><button class="small-primary" id="saveCloudChild">Save child profile</button></div>
+</div></div>
+<script src="./runtime-config.js"></script>
 <div class="toast" id="toast" role="status"></div>
 <div class="install-banner" id="installBanner"><div><strong>Install LittleBloom</strong><small>Keep learning one tap away</small></div><button id="installBtn">Install</button><button class="close" id="hideInstall" aria-label="Dismiss">×</button></div>
 <div class="print-area" id="printArea"></div>

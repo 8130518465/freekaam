@@ -42,6 +42,13 @@ test('GST calculator and invoice expose CGST/SGST versus IGST split', async () =
  for(const marker of ['gstSupplyType','invoiceSupplyType','gstBreakup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['CGST','SGST','IGST']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+test('RCM origin country is preserved in local invoice drafts', async () => {
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ assert.ok(app.includes("'einvoiceCountry','einvoiceRcmOriginCountry','einvoiceRefundClaim'"));
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.ok(html.includes('id="einvoiceRcmOriginCountry"'));
+});
+
 test('Invoice drafts can be saved, loaded and deleted locally without a backend', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  for(const marker of ['savedInvoiceSelect','saveInvoiceDraft','loadInvoiceDraft','deleteInvoiceDraft']) assert.ok(html.includes(marker),`missing ${marker}`);
@@ -435,6 +442,10 @@ test('e-Invoice creates recipient-generated RCMDOM and RCMIMP self-invoices with
  assert.equal(domestic.BuyerDtls.Stcd,'09');
  assert.equal(domestic.ValDtls.IgstVal,180);
  assert.ok(!Object.hasOwn(domestic,'EwbDtls'));
+ const domesticIntra=makePayload({...base,invoiceNo:'RCM-INTRA-001',einvoiceSupplyType:'RCMDOM',einvoiceBuyerState:'09',einvoiceBuyerLoc:'Ghaziabad',einvoiceBuyerPin:'201001',einvoicePos:'09'},{description:'Local repair service',hsn:'9987',unit:'NOS',type:'service',qty:'1',rate:'1000',discount:'0',gstRate:'18'});
+ assert.equal(domesticIntra.ValDtls.CgstVal,90);
+ assert.equal(domesticIntra.ValDtls.SgstVal,90);
+ assert.equal(domesticIntra.ValDtls.IgstVal,0);
 
  const imported=makePayload({...base,invoiceNo:'RCM-IMP-001',einvoiceSupplyType:'RCMIMP',einvoiceRcmOriginCountry:'US',einvoiceBuyerPin:''},{description:'Cloud hosting service',hsn:'998315',unit:'NOS',type:'service',qty:'1',rate:'1000',discount:'0',gstRate:'18'});
  assert.equal(imported.TranDtls.SupTyp,'RCMIMP');

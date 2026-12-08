@@ -212,9 +212,12 @@ using (
 revoke all on public.profiles, public.children, public.classes,
   public.class_enrolments, public.activity_completions from anon;
 
+-- Remove inherited/default grants first, then grant only the required operations.
+revoke all on public.profiles, public.children, public.classes,
+  public.class_enrolments, public.activity_completions from anon, authenticated;
+
 grant usage on schema public to authenticated;
 grant select, insert on public.profiles to authenticated;
-revoke update on public.profiles from authenticated;
 grant update(display_name, updated_at) on public.profiles to authenticated;
 grant select, insert, update, delete on public.children to authenticated;
 grant select, insert, update, delete on public.classes to authenticated;

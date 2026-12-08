@@ -170,7 +170,8 @@
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Your name</label><input id="authName" class="search" style="width:100%;max-width:none" maxlength="60" placeholder="Your name">
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Email address</label><input id="authEmail" type="email" class="search" style="width:100%;max-width:none" autocomplete="email" placeholder="you@example.com">
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Password</label><input id="authPassword" type="password" class="search" style="width:100%;max-width:none" minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
-  <label id="adultConsentWrap" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:10px;color:#626984"><input type="checkbox" id="adultConsent" style="margin-top:2px"> I confirm I am an adult (18+) creating this account for myself. Child profiles are managed by an adult.</label>\n  <p style="font-size:9px;color:#626984;margin:7px 0">By creating an account you acknowledge the <a href="./privacy.html" target="_blank" rel="noopener" style="color:#625bd5">Privacy & Child Safety</a> information.</p>
+  <label id="adultConsentWrap" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:10px;color:#626984"><input type="checkbox" id="adultConsent" style="margin-top:2px"> I confirm I am an adult (18+) creating this account for myself. Child profiles are managed by an adult.</label>
+  <p style="font-size:9px;color:#626984;margin:7px 0">By creating an account you acknowledge the <a href="./privacy.html" target="_blank" rel="noopener" style="color:#625bd5">Privacy & Child Safety</a> information.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="small-primary" id="authSubmit">Sign in</button><button class="outline-btn" id="authModeToggle">Create new account</button><button class="outline-btn" id="forgotPassword">Forgot password?</button></div>
   <p id="authFeedback" aria-live="polite" style="font-size:10px;color:#747995;line-height:1.5;margin:13px 0 0"></p>
 </div></div>
@@ -338,6 +339,7 @@ nature:{title:"Nature explorer",emoji:"🌳",tasks:["Draw a plant. Label the par
 function printSheet(id){const t=printTemplates[id]||printTemplates.letters;$("printArea").innerHTML='<h1>LittleBloom · '+t.title+'</h1><p>Name: __________________________ Date: ______________</p><div class="worksheet-print"><h2>'+t.emoji+' '+t.title+'</h2><p>'+t.tasks.join("<br>")+'</p><div class="big-number">'+t.rows.map(x=>x.replace(/</g,"&lt;")).join("<br><br>")+'</div><div style="margin-top:45px">My favourite part today was:<div class="write-line"></div><div class="write-line"></div></div></div><p>Little steps, big growth. ✿</p>';window.print()}
 // Optional cloud layer. It stays disabled until Render supplies the public Supabase URL/key.
 let supa=null, cloudUser=null, cloudProfile=null, cloudChildren=[], cloudClasses=[], cloudEnrolments=[], cloudRoster=[], cloudTeacherProgress=[], cloudChildProgress=[], activeCloudChildId=null, authMode="signin", requestedRole="parent";
+let authRetryAt=0, authRetryTimer=null;
 const cloudConfig=window.LITTLEBLOOM_CONFIG||{};
 function cloudConfigured(){return Boolean(cloudConfig.url&&cloudConfig.publishableKey)}
 function setAuthFeedback(message,isError){$("authFeedback").textContent=message||"";$("authFeedback").style.color=isError?"#b45353":"#747995"}
@@ -449,7 +451,37 @@ function renderAuthMode(){
   $("authPassword").autocomplete=authMode==="signup"||authMode==="recovery"?"new-password":"current-password";
   $("authPassword").placeholder=authMode==="recovery"?"Enter your new password":"At least 8 characters";
 }
+function authSubmitLabel(){return authMode==="signup"?"Create account":authMode==="recovery"?"Update password":"Sign in"}
+function startAuthRateLimitCooldown(seconds){
+  const wait=Math.max(1,Math.min(Number(seconds)||60,300));
+  authRetryAt=Date.now()+wait*1000;
+  if(authRetryTimer)window.clearInterval(authRetryTimer);
+  const tick=()=>{
+    const remaining=Math.max(0,Math.ceil((authRetryAt-Date.now())/1000));
+    const button=$("authSubmit");
+    if(authMode==="signup"&&remaining>0){
+      button.disabled=true;
+      button.textContent="Try again in "+remaining+"s";
+    }else{
+      button.disabled=false;
+      button.textContent=authSubmitLabel();
+    }
+    if(remaining===0){
+      window.clearInterval(authRetryTimer);
+      authRetryTimer=null;
+      setAuthFeedback("You can try again now. Check your inbox and spam folder before requesting another confirmation email.",false);
+    }
+  };
+  tick();
+  authRetryTimer=window.setInterval(tick,1000);
+}
 async function submitAuth(){
+  if(authMode==="signup"&&Date.now()<authRetryAt){
+    const remaining=Math.ceil((authRetryAt-Date.now())/1000);
+    setAuthFeedback("A confirmation email was requested recently. Please wait "+remaining+" seconds and check your inbox/spam before trying once more.",false);
+    startAuthRateLimitCooldown(remaining);
+    return;
+  }
   if(!cloudConfigured()||!supa){setAuthFeedback("Cloud account connection is not ready yet. You can continue using free lessons on this device.",true);return}
   const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;
   if(!email||!/^\S+@\S+\.\S+$/.test(email)){setAuthFeedback("Enter a valid email address.",true);return}
@@ -479,8 +511,20 @@ async function submitAuth(){
       if(error)throw error;
       cloudUser=data.user;await ensureCloudProfile();await loadCloudData();$("authModal").classList.remove("open");toast("You're signed in. Cloud profile loaded.");
     }
-  }catch(err){setAuthFeedback(err.message||"Could not complete account request.",true)}
-  finally{$("authSubmit").disabled=false}
+  }catch(err){
+    const message=err?.message||"Could not complete account request.";
+    if(authMode==="signup"&&(err?.code==="over_email_send_rate_limit"||/over_email_send_rate_limit|only request this after/i.test(message))){
+      const matched=message.match(/after\\s+(\\d+)\\s+seconds?/i);
+      const wait=matched?Number(matched[1]):60;
+      setAuthFeedback("LittleBloom has paused another confirmation email for security. Wait "+wait+" seconds, check your inbox/spam, and retry only once.",false);
+      startAuthRateLimitCooldown(wait);
+    }else setAuthFeedback(message,true);
+  }
+  finally{
+    const cooling=authMode==="signup"&&Date.now()<authRetryAt;
+    $("authSubmit").disabled=cooling;
+    if(cooling)$("authSubmit").textContent="Try again in "+Math.ceil((authRetryAt-Date.now())/1000)+"s";
+  }
 }
 async function sendPasswordReset(){
   if(!supa){setAuthFeedback("Cloud account connection is not ready yet.",true);return}

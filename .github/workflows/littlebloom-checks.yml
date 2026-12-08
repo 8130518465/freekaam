@@ -1,0 +1,70 @@
+name: LittleBloom App Checks
+
+on:
+  push:
+    branches: [kids-learning-app]
+    paths:
+      - "littlebloom/**"
+      - ".github/workflows/littlebloom-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Extract and syntax-check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.capture = False
+                  self.parts = []
+                  self.blocks = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      self.capture = not any(k.lower() == "src" for k, _ in attrs)
+                      if self.capture:
+                          self.parts = []
+              def handle_data(self, data):
+                  if self.capture:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.capture:
+                      self.blocks.append("".join(self.parts))
+                      self.capture = False
+
+          parser = Scripts()
+          parser.feed(Path("littlebloom/index.html").read_text(encoding="utf-8"))
+          if not parser.blocks:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/littlebloom-inline.js").write_text("\n;\n".join(parser.blocks), encoding="utf-8")
+          print(f"Extracted {len(parser.blocks)} inline script block(s)")
+          PY
+          node --check /tmp/littlebloom-inline.js
+          node --check littlebloom/sw.js
+          node --check littlebloom/build-config.mjs
+
+      - name: Validate app manifest and required files
+        run: |
+          node -e "const m=require('./littlebloom/manifest.webmanifest'); if(m.name!=='LittleBloom — Big Little Discoveries') process.exit(1); console.log('Manifest valid')"
+          test -s littlebloom/index.html
+          test -s littlebloom/runtime-config.js
+          test -s littlebloom/supabase/schema.sql
+          test -s littlebloom/icon.svg
+          echo "Required LittleBloom files exist"

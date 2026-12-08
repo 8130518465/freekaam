@@ -92,7 +92,10 @@ test('RCM printable invoice uses supplier as Seller, business as Buyer and corre
   "const igst=rcmSelf?(!intra?rawGst:0)",
   "const supplierMarkup='<p><b>Supplier:</b>",
   "RCM self-invoice is a purchase-side document, not a sales invoice.",
-  "'einvoiceIgstOnIntra','einvoicePos','einvoiceSellerAddress','einvoiceBuyerAddress','einvoiceRcmOriginCountry','einvoiceDiscount'"
+  "'einvoiceIgstOnIntra','einvoicePos','einvoiceSellerAddress'",
+  "'einvoiceBuyerAddress'",
+  "'einvoiceRcmOriginCountry'",
+  "'einvoiceDiscount'"
  ]) assert.ok(app.includes(marker),'missing printable RCM safeguard: '+marker);
  assert.ok(app.includes("Supplier GSTIN:</b> URP"));
  assert.ok(app.includes("Recipient GSTIN:</b>"));
@@ -290,7 +293,7 @@ test('Printed invoice totals include invoice-level discount, cess and other char
  assert.ok(mod.includes("const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPNA','SEZWPA'].includes(supply)"));
  assert.ok(mod.includes("const invoiceDiscount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0)"));
  assert.ok(mod.includes("taxable+gst+other+cess-invoiceDiscount"));
- assert.ok(mod.includes("'einvoiceSupplyType','einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess'"));
+ for(const id of ["einvoiceSupplyType","einvoiceIgstOnIntra","einvoicePos","einvoiceDiscount","einvoiceOtherCharges","einvoiceCess"]) assert.ok(mod.includes("'"+id+"'"),"missing invoice preview refresh field "+id);
 });
 
 

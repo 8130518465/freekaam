@@ -60,7 +60,7 @@ test('RCM invoice preview renders recipient-generated party roles and tax split 
   Object.assign(values,overrides);
   const elements=new Map();
   const get=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:'',innerHTML:'',dataset:{}});return elements.get(id);};
-  const context={document:{getElementById:get},invoiceLines:[{type:'service',qty:1,rate:1000,discount:0,gstRate:18,description:'Repair service',hsn:'9987'}],syncBuyerLocation(){},invoiceSafe:v=>String(v??'').replace(/[&<>"]/g,''),invoiceRound:v=>Math.round((Number(v)||0)*100)/100,money:n=>'₹'+Number(n).toFixed(2)};
+  const context={document:{getElementById:get},$:get,invoiceLines:[{type:'service',qty:1,rate:1000,discount:0,gstRate:18,description:'Repair service',hsn:'9987'}],syncBuyerLocation(){},invoiceSafe:v=>String(v??'').replace(/[&<>"]/g,''),invoiceRound:v=>Math.round((Number(v)||0)*100)/100,money:n=>'₹'+Number(n).toFixed(2)};
   runInNewContext(functionSource+';globalThis.__runInvoice=invoice;',context);
   context.__runInvoice();
   return get('invoicePreview').innerHTML;

@@ -160,7 +160,7 @@
 <div class="modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="modal-box"><div class="modal-head"><h2 id="profileTitle">Little learner profile</h2><button class="close" data-close aria-label="Close">×</button></div><p style="font-size:11px;color:#8589a4">Choose a nickname and age range. This profile stays on this device.</p><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Child's nickname</label><input id="childName" class="search" style="width:100%;max-width:none" maxlength="18" placeholder="Aarav"><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Age group</label><select id="childAge" class="filter" style="width:100%"><option value="3-4">3–4 years</option><option value="5-6">5–6 years</option><option value="7-8">7–8 years</option></select><div style="display:flex;justify-content:flex-end;margin-top:17px"><button class="small-primary" id="saveProfile">Save profile</button></div></div></div>
 <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="modal-box">
   <div class="modal-head"><h2 id="authTitle">Your LittleBloom account</h2><button class="close" data-close aria-label="Close">×</button></div>
-  <p id="authIntro" style="font-size:11px;color:#8589a4;line-height:1.55">Create a parent or teacher account to sync profiles and progress securely.</p>
+  <p id="authIntro" style="font-size:11px;color:#8589a4;line-height:1.55">An adult account manages learning profiles. Children use the activities without their own login. Teachers see a child only after the parent chooses to share progress.</p>
   <div id="cloudSetupNotice" style="display:none;background:#fff6e4;border:1px solid #f4dfae;padding:10px;border-radius:12px;font-size:10px;color:#8b6a28;margin:10px 0">Cloud connection is not configured yet. Free activities still work on this device.</div>
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Account type</label><select id="authRole" class="filter" style="width:100%"><option value="parent">Parent / Family</option><option value="teacher">Teacher / Tutor</option></select>
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Your name</label><input id="authName" class="search" style="width:100%;max-width:none" maxlength="60" placeholder="Your name">
@@ -294,7 +294,10 @@ async function initCloud(){
 async function ensureCloudProfile(){
   if(!supa||!cloudUser)return;
   const displayName=(cloudUser.user_metadata?.display_name||state.name||"").trim();
-  const {data,error}=await supa.from("profiles").upsert({id:cloudUser.id,display_name:displayName,role:requestedRole||"parent",updated_at:new Date().toISOString()},{onConflict:"id"}).select("id,display_name,role").single();
+  const {data:existing,error:readError}=await supa.from("profiles").select("role,display_name").eq("id",cloudUser.id).maybeSingle();
+  if(readError)throw readError;
+  const roleToSave=authMode==="signup"?(requestedRole||"parent"):(existing?.role||requestedRole||"parent");
+  const {data,error}=await supa.from("profiles").upsert({id:cloudUser.id,display_name:existing?.display_name||displayName,role:roleToSave,updated_at:new Date().toISOString()},{onConflict:"id"}).select("id,display_name,role").single();
   if(error)throw error;
   cloudProfile=data;
 }
@@ -345,7 +348,7 @@ async function submitAuth(){
   try{
     if(authMode==="signup"){
       const display_name=$("authName").value.trim().slice(0,60)||"LittleBloom member";
-      const {data,error}=await supa.auth.signUp({email,password,options:{data:{display_name},emailRedirectTo:location.origin}});
+      const {data,error}=await supa.auth.signUp({email,password,options:{data:{display_name,preferred_role:requestedRole},emailRedirectTo:location.origin}});
       if(error)throw error;
       if(data.session){
         cloudUser=data.user;await ensureCloudProfile();await loadCloudData();$("authModal").classList.remove("open");toast("Account created. Welcome to LittleBloom!");

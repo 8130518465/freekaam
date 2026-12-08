@@ -166,6 +166,7 @@
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Your name</label><input id="authName" class="search" style="width:100%;max-width:none" maxlength="60" placeholder="Your name">
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Email address</label><input id="authEmail" type="email" class="search" style="width:100%;max-width:none" autocomplete="email" placeholder="you@example.com">
   <label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Password</label><input id="authPassword" type="password" class="search" style="width:100%;max-width:none" minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+  <label id="adultConsentWrap" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:10px;color:#777c9d"><input type="checkbox" id="adultConsent" style="margin-top:2px"> I confirm I am an adult (18+) creating this account for myself. Child profiles are managed by an adult.</label>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="small-primary" id="authSubmit">Sign in</button><button class="outline-btn" id="authModeToggle">Create new account</button><button class="outline-btn" id="forgotPassword">Forgot password?</button></div>
   <p id="authFeedback" aria-live="polite" style="font-size:10px;color:#747995;line-height:1.5;margin:13px 0 0"></p>
 </div></div>
@@ -280,7 +281,8 @@ async function initCloud(){
     cloudUser=session?.user||null;
     updateAccountUI();
     if(cloudUser)await loadCloudData();
-    supa.auth.onAuthStateChange((_event,sessionNow)=>{
+    supa.auth.onAuthStateChange((event,sessionNow)=>{
+      if(event==="PASSWORD_RECOVERY"){authMode="recovery";renderAuthMode();$("authModal").classList.add("open");}
       cloudUser=sessionNow?.user||null;cloudProfile=null;updateAccountUI();
       if(cloudUser)window.setTimeout(()=>loadCloudData(),0);
       else{cloudChildren=[];cloudClasses=[];cloudEnrolments=[];cloudRoster=[];activeCloudChildId=null;renderCloudParent();renderTeacherCloud()}
@@ -342,19 +344,30 @@ async function loadCloudData(){
 }
 function openAuth(){authMode="signin";renderAuthMode();$("authModal").classList.add("open");setAuthFeedback(cloudConfigured()?"Sign in or create a family/teacher account.":"Cloud database setup is not finished yet.",false)}
 function renderAuthMode(){
-  $("authTitle").textContent=authMode==="signup"?"Create your LittleBloom account":"Welcome back";
-  $("authSubmit").textContent=authMode==="signup"?"Create account":"Sign in";
+  $("authTitle").textContent=authMode==="signup"?"Create your LittleBloom account":authMode==="recovery"?"Set a new password":"Welcome back";
+  $("authSubmit").textContent=authMode==="signup"?"Create account":authMode==="recovery"?"Update password":"Sign in";
+  $("authModeToggle").style.display=authMode==="recovery"?"none":"inline-block";
   $("authModeToggle").textContent=authMode==="signup"?"I already have an account":"Create new account";
   $("authName").style.display=authMode==="signup"?"block":"none";
   $("authRole").style.display=authMode==="signup"?"block":"none";
-  $("forgotPassword").style.display=authMode==="signup"?"none":"inline-block";
-  $("authPassword").autocomplete=authMode==="signup"?"new-password":"current-password";
+  $("adultConsentWrap").style.display=authMode==="signup"?"flex":"none";
+  $("forgotPassword").style.display=authMode==="signin"?"inline-block":"none";
+  $("authPassword").autocomplete=authMode==="signup"||authMode==="recovery"?"new-password":"current-password";
+  $("authPassword").placeholder=authMode==="recovery"?"Enter your new password":"At least 8 characters";
 }
 async function submitAuth(){
   if(!cloudConfigured()||!supa){setAuthFeedback("Cloud account connection is not ready yet. You can continue using free lessons on this device.",true);return}
   const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;
   if(!email||!/^\S+@\S+\.\S+$/.test(email)){setAuthFeedback("Enter a valid email address.",true);return}
   if(password.length<8){setAuthFeedback("Use a password of at least 8 characters.",true);return}
+  if(authMode==="recovery"){
+    $("authSubmit").disabled=true;
+    try{const {error}=await supa.auth.updateUser({password});if(error)throw error;$("authModal").classList.remove("open");$("authPassword").value="";toast("Password updated successfully.");}
+    catch(err){setAuthFeedback(err.message||"Could not update password.",true)}
+    finally{$("authSubmit").disabled=false}
+    return;
+  }
+  if(authMode==="signup"&&!$("adultConsent").checked){setAuthFeedback("Please confirm that you are an adult creating this account for yourself.",true);return}
   requestedRole=$("authRole").value;
   $("authSubmit").disabled=true;
   try{

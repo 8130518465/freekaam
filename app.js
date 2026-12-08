@@ -37,7 +37,7 @@ function invoice(){
  const invoiceDiscount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0);
  const total=invoiceRound(taxable+gst+other+cess-invoiceDiscount);
  const ownName=$('seller').value||'Your Business',ownGstin=$('sellerGstin').value,ownAddress=[$('einvoiceSellerAddress')?.value,$('einvoiceSellerLoc')?.value,$('einvoiceSellerPin')?.value].filter(Boolean).join(', ');
- const supplierName=$('buyer').value||'Unregistered supplier',supplierAddress=[$('einvoiceBuyerAddress')?.value,$('einvoiceBuyerLoc')?.value,rcmDom?$('einvoiceBuyerPin')?.value:'',rcmDom?$('buyerState')?.value:''].filter(Boolean).join(', ');
+ const supplierName=$('buyer').value||'Unregistered supplier',supplierAddress=[$('einvoiceBuyerAddress')?.value,$('einvoiceBuyerLoc')?.value,rcmDom?$('einvoiceBuyerPin')?.value:'',rcmDom?$('buyerState')?.value:'',rcmImp?('Origin country: '+($('einvoiceRcmOriginCountry')?.value||'')):''].filter(Boolean).join(', ');
  const supplierMarkup='<p><b>Supplier:</b> '+invoiceSafe(supplierName)+'<br>'+invoiceSafe(supplierAddress)+'<br><b>Supplier GSTIN:</b> URP</p><p><b>Recipient / Buyer:</b> '+invoiceSafe(ownName)+'<br>'+invoiceSafe(ownAddress)+'<br><b>Recipient GSTIN:</b> '+invoiceSafe(ownGstin)+'<br><b>Place of supply:</b> '+invoiceSafe(posState)+'</p>';
  const normalMarkup='<p><b>Bill to:</b> '+invoiceSafe($('buyer').value||'Customer')+'<br>'+invoiceSafe([$('buyerCity').value,$('buyerState').value,$('buyerPin').value].filter(Boolean).join(', '))+( $('einvoiceBuyerGstin')?.value?'<br><b>GSTIN:</b> '+invoiceSafe($('einvoiceBuyerGstin').value):'')+'</p>';
  const taxRows=(cgst||sgst)?'<p class="sum">CGST: '+money(cgst)+'</p><p class="sum">SGST: '+money(sgst)+'</p>':igst?'<p class="sum">IGST: '+money(igst)+'</p>':zeroRated?'<p class="sum">Tax: Nil — zero-rated without payment</p>':'<p class="sum">GST: '+money(gst)+'</p>';
@@ -62,6 +62,8 @@ function syncBuyerLocation(){
  if($('einvoiceBuyerState'))$('einvoiceBuyerState').value=code;
  if($('place'))$('place').value=state;
  if($('einvoicePos')&&defaultPos&&!$('einvoicePos').dataset.userEdited)$('einvoicePos').value=defaultPos;
+ const saleButton=$('recordInvoiceSale');
+ if(saleButton){saleButton.disabled=isRcm;saleButton.textContent=isRcm?'RCM purchase: use Manual Purchase Entry':'Record sale & deduct stock';}
 }
 ['buyerCity','buyerState','buyerPin'].forEach(id=>$(id)?.addEventListener('input',syncBuyerLocation));
 ['buyerCity','buyerState','buyerPin'].forEach(id=>$(id)?.addEventListener('change',syncBuyerLocation));

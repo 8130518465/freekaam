@@ -42,6 +42,48 @@ test('GST calculator and invoice expose CGST/SGST versus IGST split', async () =
  for(const marker of ['gstSupplyType','invoiceSupplyType','gstBreakup']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['CGST','SGST','IGST']) assert.ok(js.includes(marker),`missing ${marker}`);
 });
+test('RCM invoice preview renders recipient-generated party roles and tax split correctly at runtime', async () => {
+ const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const start=source.indexOf('function invoice(){');
+ const end=source.indexOf("\n$('addInvoiceItem')",start);
+ assert.ok(start>=0&&end>start,'invoice preview function boundaries must exist');
+ const functionSource=source.slice(start,end);
+ const render=(overrides={})=>{
+  const values={
+   einvoiceSupplyType:'RCMDOM',einvoiceBuyerState:'07',einvoicePos:'09',seller:'Registered Buyer Pvt Ltd',
+   sellerGstin:'09ABCDE1234F1Z5',einvoiceSellerAddress:'Buyer Road',einvoiceSellerLoc:'Ghaziabad',einvoiceSellerPin:'201001',
+   buyer:'Unregistered Supplier',einvoiceBuyerAddress:'Supplier Road',einvoiceBuyerLoc:'Delhi',einvoiceBuyerPin:'110001',
+   buyerState:'Delhi',buyerCity:'Delhi',buyerPin:'110001',invoiceSupplyType:'intra',einvoiceIgstOnIntra:'N',
+   einvoiceDiscount:'0',einvoiceOtherCharges:'0',einvoiceCess:'0',documentType:'invoice',einvoiceDocType:'INV',
+   invoiceNo:'RCM-001',invoiceDate:'2026-12-15'
+  };
+  Object.assign(values,overrides);
+  const elements=new Map();
+  const get=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:'',innerHTML:'',dataset:{}});return elements.get(id);};
+  const context={document:{getElementById:get},invoiceLines:[{type:'service',qty:1,rate:1000,discount:0,gstRate:18,description:'Repair service',hsn:'9987'}],syncBuyerLocation(){},invoiceSafe:v=>String(v??'').replace(/[&<>"]/g,''),invoiceRound:v=>Math.round((Number(v)||0)*100)/100,money:n=>'₹'+Number(n).toFixed(2)};
+  runInNewContext(functionSource+';globalThis.__runInvoice=invoice;',context);
+  context.__runInvoice();
+  return get('invoicePreview').innerHTML;
+ };
+ const inter=render();
+ assert.match(inter,/SELF-INVOICE \(RCM\)/);
+ assert.match(inter,/Supplier:<\/b> Unregistered Supplier/);
+ assert.match(inter,/Supplier GSTIN:<\/b> URP/);
+ assert.match(inter,/Recipient GSTIN:<\/b> 09ABCDE1234F1Z5/);
+ assert.match(inter,/IGST: ₹180\.00/);
+ assert.doesNotMatch(inter,/CGST: ₹90\.00/);
+
+ const intra=render({einvoiceBuyerState:'09',einvoiceBuyerLoc:'Ghaziabad',einvoiceBuyerPin:'201002',buyerState:'Uttar Pradesh',einvoicePos:'09'});
+ assert.match(intra,/CGST: ₹90\.00/);
+ assert.match(intra,/SGST: ₹90\.00/);
+ assert.doesNotMatch(intra,/IGST: ₹180\.00/);
+
+ const imported=render({einvoiceSupplyType:'RCMIMP',einvoiceBuyerState:'96',einvoiceBuyerPin:'',einvoiceRcmOriginCountry:'US'});
+ assert.match(imported,/Origin country: US/);
+ assert.match(imported,/IGST: ₹180\.00/);
+ assert.match(imported,/Reverse charge:<\/b> Yes/);
+});
+
 test('RCM printable invoice uses supplier as Seller, business as Buyer and correct tax split; sale posting is blocked', async () => {
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
  for(const marker of [

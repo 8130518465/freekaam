@@ -75,3 +75,11 @@
 .subgroup-chip{display:inline-flex;align-items:center;gap:4px;background:#ffffff10;border:1px solid var(--line);border-radius:7px;padding:4px 7px;margin:2px;font-size:11px}.subgroup-delete{border:0;background:transparent;color:#fda4af;font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
 
 .einvoice-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;border:1px solid var(--line);border-radius:13px;background:#ffffff05}.einvoice-fields h3,.einvoice-fields p{grid-column:1/-1;margin:0}.einvoice-fields label{min-width:0}.einvoice-panel{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#ffffff05}.einvoice-panel h3{margin:0 0 8px}.einvoice-panel p{font-size:12px;line-height:1.6;color:var(--muted)}.einvoice-success{padding:12px;border:1px solid #547a40;border-radius:10px;background:#547a4012}.einvoice-success code,.einvoice-payload{overflow-wrap:anywhere;word-break:break-all}.einvoice-print{font-size:10px;overflow-wrap:anywhere}.einvoice-print #einvoicePrintQr{margin:12px 0}.invoice-line-row{grid-template-columns:90px minmax(140px,2fr) 60px 80px 85px 80px 70px 70px auto}@media(max-width:850px){.einvoice-fields{grid-template-columns:1fr 1fr}.invoice-line-row{grid-template-columns:1fr 1fr}}@media(max-width:520px){.einvoice-fields{grid-template-columns:1fr}}
+
+/* Search discovery and helpful guide links */
+.seo-resources{margin:28px 0 20px;padding:22px;border:1px solid var(--line);border-radius:16px;background:#ffffff06}
+.seo-resources h2{margin:0 0 6px;font-size:18px}
+.seo-resources p{margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.6}
+.seo-resources nav{display:flex;gap:9px;flex-wrap:wrap}
+.seo-resources a{display:inline-flex;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-size:11px}
+.seo-resources a:hover{border-color:var(--lime);color:var(--lime)}

@@ -237,7 +237,7 @@ function shuffle(arr){return arr.slice().sort(()=>Math.random()-.5)}
 function startActivity(id){const a=activities.find(x=>x.id===id);if(!a)return;activeActivity=a;quizQuestions=shuffle(a.questions).slice(0,Math.min(4,a.questions.length));questionIndex=0;correctCount=0;answered=false;$("quizTitle").textContent=state.lang==="hi"?(a.hi||a.title):a.title;$("quizModal").classList.add("open");renderQuestion()}
 function renderQuestion(){const q=quizQuestions[questionIndex];answered=false;$("quizMeta").textContent="CHALLENGE "+(questionIndex+1)+" OF "+quizQuestions.length+" · "+activeActivity.duration.toUpperCase();$("questionText").textContent=q[0];$("questionSub").textContent=q[3]+"  Choose the right answer";$("feedback").textContent="";$("nextQuestion").disabled=true;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Finish adventure":"Next question →";$("answerGrid").innerHTML=shuffle(q[2]).map(v=>'<button class="answer" data-answer="'+v.replace(/"/g,"&quot;")+'">'+v+'</button>').join("")}
 function answer(v,btn){if(answered)return;answered=true;const q=quizQuestions[questionIndex],right=v===q[1];if(right)correctCount++;document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(b.textContent===q[1])b.classList.add("correct")});if(!right)btn.classList.add("wrong");$("feedback").textContent=right?"Wonderful! You found it. 🌟":"Good try! The answer is "+q[1]+". Keep going!";$("nextQuestion").disabled=false;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Collect stars ✨":"Next question →"}
-function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\\d+/)||[3])[0])}).then(({error})=>{if(error)console.warn("Progress sync:",error)})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
+function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\d+/)||[3])[0])}).then(({error})=>{if(error)console.warn("Progress sync:",error)})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
 function next(){if(!answered)return;if(questionIndex<quizQuestions.length-1){questionIndex++;renderQuestion()}else finishActivity()}
 function openStory(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;$("storyTitle").textContent=activeStory.title;$("storyBody").textContent=activeStory.text;$("storyModal").classList.add("open")}
 function speak(){if(!activeStory||!("speechSynthesis"in window)){toast("Audio reading is not available in this browser.");return}speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(activeStory.text);utter.lang=state.lang==="hi"?"hi-IN":"en-IN";utter.rate=.88;speechSynthesis.speak(utter)}
@@ -277,16 +277,16 @@ async function initCloud(){
   try{
     const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.120.0");
     supa=createClient(cloudConfig.url,cloudConfig.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    const {data:{session}}=await supa.auth.getSession();
-    cloudUser=session?.user||null;
-    updateAccountUI();
-    if(cloudUser)await loadCloudData();
     supa.auth.onAuthStateChange((event,sessionNow)=>{
       if(event==="PASSWORD_RECOVERY"){authMode="recovery";renderAuthMode();$("authModal").classList.add("open");}
       cloudUser=sessionNow?.user||null;cloudProfile=null;updateAccountUI();
       if(cloudUser)window.setTimeout(()=>loadCloudData(),0);
       else{cloudChildren=[];cloudClasses=[];cloudEnrolments=[];cloudRoster=[];activeCloudChildId=null;renderCloudParent();renderTeacherCloud()}
     });
+    const {data:{session}}=await supa.auth.getSession();
+    cloudUser=session?.user||null;
+    updateAccountUI();
+    if(cloudUser)await loadCloudData();
   }catch(err){
     console.error("LittleBloom cloud init:",err);
     $("cloudParentStatus").textContent="Cloud connection could not start. Free learning activities remain available.";

@@ -93,7 +93,7 @@
 </section>
 
 <section class="view" id="view-parent">
-  <div class="page-title"><p class="eyebrow">A LITTLE GROWTH EVERY DAY</p><h1>Parent dashboard 🌱</h1><p>A simple view of this child's learning on this device.</p></div>
+  <div class="page-title"><p class="eyebrow">A LITTLE GROWTH EVERY DAY</p><h1>Parent dashboard 🌱</h1><p id="parentProgressDescription">A simple view of this child's learning.</p></div>
   <div class="stats">
     <div class="stat"><div class="stat-icon" style="background:#fff2df">⭐</div><div><strong id="parentStars">0</strong><span>Total stars</span></div></div>
     <div class="stat"><div class="stat-icon" style="background:#e3f8ef">📚</div><div><strong id="parentLessons">0</strong><span>Activities completed</span></div></div>
@@ -196,6 +196,24 @@ let state=loadState(),activeActivity=null,quizQuestions=[],questionIndex=0,corre
 function loadState(){try{return Object.assign({},defaultState,JSON.parse(localStorage.getItem(STORE)||"{}"))}catch(e){return Object.assign({},defaultState)}}
 function save(){localStorage.setItem(STORE,JSON.stringify(state));renderStats()}
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function localDateKey(value){const d=value instanceof Date?value:new Date(value);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function currentProgressSnapshot(){
+  const cloudMode=Boolean(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId);
+  const history=cloudMode?cloudChildProgress.map(p=>({id:p.activity_id,subject:p.subject||"World",date:localDateKey(p.completed_at),stars:Number(p.stars)||0,duration_minutes:Number(p.duration_minutes)||0})):state.history;
+  const ids=[...new Set(history.map(x=>x.id).filter(Boolean))];
+  const dayKeys=new Set(cloudMode?history.map(x=>x.date):state.activityDays);
+  let streak=0;
+  if(dayKeys.size){
+    const cursor=new Date();
+    if(!dayKeys.has(localDateKey(cursor)))cursor.setDate(cursor.getDate()-1);
+    while(dayKeys.has(localDateKey(cursor))&&streak<365){streak++;cursor.setDate(cursor.getDate()-1)}
+  }
+  const selected=cloudMode?cloudChildren.find(c=>c.id===activeCloudChildId):null;
+  return {cloudMode,history,ids,dayKeys,lessons:history.length,
+    stars:cloudMode?history.reduce((n,x)=>n+x.stars,0):state.stars,
+    minutes:cloudMode?history.reduce((n,x)=>n+x.duration_minutes,0):state.minutes,
+    streak:cloudMode?streak:state.streak,childName:selected?.display_name||state.name};
+}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
 function subjectName(s){return state.lang==="hi"?({English:"अंग्रेज़ी",Hindi:"हिंदी",Maths:"गणित",World:"मेरी दुनिया",Games:"खेल"}[s]||s):s}
 const activities=[
@@ -271,20 +289,41 @@ manners:{
 "7-8":[["A classmate is left out of a game. What is a kind choice?","Invite them to play",["Ignore them","Invite them to play","Laugh at them","Walk away"],"🤝"],["You accidentally break a friend's pencil. What should you do?","Apologise and tell the truth",["Hide it","Blame someone","Apologise and tell the truth","Say nothing"],"✏️"],["You disagree with a friend. What helps solve it?","Listen and speak calmly",["Shout louder","Listen and speak calmly","Stop being friends","Walk away angrily"],"💬"]]
 }
 };
-function renderStats(){const completed=state.completed.length;["starCount","parentStars"].forEach(id=>$(id).textContent=state.stars);["lessonCount","parentLessons"].forEach(id=>$(id).textContent=completed);["badgeCount","parentBadges"].forEach(id=>$(id).textContent=Math.min(6,Math.floor(state.stars/5)));$("streakCount").textContent=state.streak;$("parentMinutes").textContent=state.minutes;$("letterProgress").style.width=(state.completed.includes("letters")?"100%":"0%");$("letterProgressText").textContent=state.completed.includes("letters")?"Completed · Great job!":"Just getting started";$("hello").textContent=(state.lang==="hi"?"नमस्ते, ":"Hello, ")+state.name+"! 🌈"}
+function renderStats(){
+  const p=currentProgressSnapshot();
+  ["starCount","parentStars"].forEach(id=>$(id).textContent=p.stars);
+  ["lessonCount","parentLessons"].forEach(id=>$(id).textContent=p.lessons);
+  const badges=[p.lessons>=1,p.stars>=5,false,p.ids.includes("letters"),p.ids.includes("numbers"),p.ids.includes("colours")];
+  ["badgeCount","parentBadges"].forEach(id=>$(id).textContent=badges.filter(Boolean).length);
+  $("streakCount").textContent=p.streak;
+  $("parentMinutes").textContent=p.minutes;
+  $("letterProgress").style.width=(p.ids.includes("letters")?"100%":"0%");
+  $("letterProgressText").textContent=p.ids.includes("letters")?"Completed · Great job!":"Just getting started";
+  $("hello").textContent=(state.lang==="hi"?"नमस्ते, ":"Hello, ")+p.childName+"! 🌈";
+}
 function card(a){return '<button class="activity-card" data-activity="'+a.id+'"><div class="big">'+a.emoji+'</div><h3>'+(state.lang==="hi"?(a.hi||a.title):a.title)+'</h3><p>'+a.desc+'</p><span class="tagline">'+subjectName(a.subject||"Games")+' · '+a.duration+'</span></button>'}
 function renderLearn(){const term=($("learnSearch").value||"").toLowerCase(),filter=$("learnFilter").value;const arr=activities.filter(a=>(filter==="all"||a.subject===filter)&&(a.title.toLowerCase().includes(term)||a.desc.toLowerCase().includes(term)));$("learnGrid").innerHTML=arr.map(card).join("")||'<div class="empty-note">No activity found. Try another word.</div>'}
 function renderGames(){$("gamesGrid").innerHTML=games.map(g=>'<button class="activity-card" data-activity="'+g.id+'"><div class="big">'+g.emoji+'</div><h3>'+g.title+'</h3><p>'+g.desc+'</p><span class="tagline">'+g.label+'</span></button>').join("")}
 function renderWorksheets(){$("worksheetGrid").innerHTML=worksheets.map(w=>'<div class="worksheet"><div class="sheet-preview" style="background:'+w.bg+'">'+w.emoji+'</div><h3>'+w.title+'</h3><p>'+w.desc+'</p><button class="outline-btn" data-print="'+w.id+'">⬇ Print worksheet</button></div>').join("")}
 function renderStories(){$("storyGrid").innerHTML=stories.map(s=>'<div class="story"><div class="story-cover" style="background:'+s.bg+'">'+s.emoji+'</div><div class="story-content"><h3>'+s.title+'</h3><p>'+s.short+'</p><button class="outline-btn" data-story="'+s.id+'">Read story →</button></div></div>').join("")}
-function renderParent(){const subjects=["English","Hindi","Maths","World","Games"];$("subjectBars").innerHTML=subjects.map(s=>{const n=state.history.filter(h=>h.subject===s).length;return '<div class="bar-line"><span>'+subjectName(s)+'</span><div class="progress"><i style="width:'+Math.min(100,n*25)+'%"></i></div><b>'+n+'</b></div>'}).join("");const badges=[["🌱","First step",state.completed.length>=1],["⭐","Five stars",state.stars>=5],["📚","Story lover",false],["🔤","Letter friend",state.completed.includes("letters")],["🔢","Number explorer",state.completed.includes("numbers")],["🌈","Rainbow learner",state.completed.includes("colours")]];$("badgeGrid").innerHTML=badges.map(b=>'<div class="badge-item" style="opacity:'+(b[2]?1:.42)+'"><div>'+b[0]+'</div><strong>'+b[1]+'</strong><small>'+(b[2]?"Unlocked":"Keep exploring")+'</small></div>').join("");const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];const now=new Date(),monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));$("weekBars").innerHTML=days.map((d,i)=>{const dt=new Date(monday);dt.setDate(monday.getDate()+i);const key=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,"0"),String(dt.getDate()).padStart(2,"0")].join("-"),yes=state.activityDays.includes(key);return '<div class="bar-line"><span>'+d+'</span><div class="progress"><i style="width:'+(yes?100:0)+'%;background:#68cba5"></i></div><b>'+(yes?"✓":"—")+'</b></div>'}).join("")}
+function renderParent(){
+  const p=currentProgressSnapshot(),subjects=["English","Hindi","Maths","World","Games"];
+  $("subjectBars").innerHTML=subjects.map(s=>{const n=p.history.filter(x=>x.subject===s).length;return '<div class="bar-line"><span>'+subjectName(s)+'</span><div class="progress"><i style="width:'+Math.min(100,n*25)+'%"></i></div><b>'+n+'</b></div>'}).join("");
+  const badges=[["🌱","First step",p.lessons>=1],["⭐","Five stars",p.stars>=5],["📚","Story lover",false],["🔤","Letter friend",p.ids.includes("letters")],["🔢","Number explorer",p.ids.includes("numbers")],["🌈","Rainbow learner",p.ids.includes("colours")]];
+  $("badgeGrid").innerHTML=badges.map(b=>'<div class="badge-item" style="opacity:'+(b[2]?1:.42)+'"><div>'+b[0]+'</div><strong>'+b[1]+'</strong><small>'+(b[2]?"Unlocked":"Keep exploring")+'</small></div>').join("");
+  const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],now=new Date(),monday=new Date(now);
+  monday.setDate(now.getDate()-((now.getDay()+6)%7));
+  $("weekBars").innerHTML=days.map((d,i)=>{const dt=new Date(monday);dt.setDate(monday.getDate()+i);const yes=p.dayKeys.has(localDateKey(dt));return '<div class="bar-line"><span>'+d+'</span><div class="progress"><i style="width:'+(yes?100:0)+'%;background:#68cba5"></i></div><b>'+(yes?"✓":"—")+'</b></div>'}).join("");
+  const note=$("parentProgressDescription");
+  if(note)note.textContent=p.cloudMode?"Showing cloud progress for "+p.childName+". This profile syncs across signed-in devices.":"Showing learning saved in this browser on this device. Sign in and select a cloud child profile to sync across devices.";
+}
 function route(view){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$("view-"+view).classList.add("active");document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="parent"){renderParent();renderCloudParent()}if(view==="teacher")renderTeacherCloud();window.scrollTo({top:0,behavior:"smooth"})}
 function updateStreak(){const d=today();if(state.lastDate===d)return;const y=new Date();y.setDate(y.getDate()-1);const yesterday=y.toISOString().slice(0,10);state.streak=state.lastDate===yesterday?state.streak+1:1;state.bestStreak=Math.max(state.bestStreak,state.streak);state.lastDate=d;if(!state.activityDays.includes(d))state.activityDays.push(d);state.activityDays=state.activityDays.slice(-30)}
 function shuffle(arr){return arr.slice().sort(()=>Math.random()-.5)}
 function startActivity(id){const a=activities.find(x=>x.id===id);if(!a)return;activeActivity=a;const ageSet=ageQuestionSets[id]?.[state.age]||a.questions;quizQuestions=shuffle(ageSet).slice(0,Math.min(4,ageSet.length));questionIndex=0;correctCount=0;answered=false;$("quizTitle").textContent=state.lang==="hi"?(a.hi||a.title):a.title;$("quizModal").classList.add("open");renderQuestion()}
 function renderQuestion(){const q=quizQuestions[questionIndex];answered=false;$("quizMeta").textContent="CHALLENGE "+(questionIndex+1)+" OF "+quizQuestions.length+" · "+activeActivity.duration.toUpperCase();$("questionText").textContent=q[0];$("questionSub").textContent=q[3]+"  Choose the right answer";$("feedback").textContent="";$("nextQuestion").disabled=true;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Finish adventure":"Next question →";$("answerGrid").innerHTML=shuffle(q[2]).map(v=>'<button class="answer" data-answer="'+v.replace(/"/g,"&quot;")+'">'+v+'</button>').join("")}
 function answer(v,btn){if(answered)return;answered=true;const q=quizQuestions[questionIndex],right=v===q[1];if(right)correctCount++;document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(b.textContent===q[1])b.classList.add("correct")});if(!right)btn.classList.add("wrong");$("feedback").textContent=right?"Wonderful! You found it. 🌟":"Good try! The answer is "+q[1]+". Keep going!";$("nextQuestion").disabled=false;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Collect stars ✨":"Next question →"}
-function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\d+/)||[3])[0])}).then(({error})=>{if(error){console.warn("Progress sync:",error);toast("Saved on this device; cloud sync failed. Check your connection.")}else loadCloudData()})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
+function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\d+/)||[3])[0])}).then(({error})=>{if(error){console.warn("Progress sync:",error);toast("Saved on this device; cloud sync failed. Check your connection.")}else{loadCloudData().then(()=>{renderStats();if(document.getElementById("view-parent").classList.contains("active"))renderParent()})}})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
 function next(){if(!answered)return;if(questionIndex<quizQuestions.length-1){questionIndex++;renderQuestion()}else finishActivity()}
 function openStory(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;$("storyTitle").textContent=activeStory.title;$("storyBody").textContent=activeStory.text;$("storyModal").classList.add("open")}
 function speak(){if(!activeStory||!("speechSynthesis"in window)){toast("Audio reading is not available in this browser.");return}speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(activeStory.text);utter.lang=state.lang==="hi"?"hi-IN":"en-IN";utter.rate=.88;speechSynthesis.speak(utter)}
@@ -366,12 +405,13 @@ async function loadCloudData(){
     cloudEnrolments=enrolRes.data||[];
     if(cloudProfile?.role==="parent"){
       if(!activeCloudChildId||!cloudChildren.some(c=>c.id===activeCloudChildId))activeCloudChildId=cloudChildren[0]?.id||null;
+    const activeChild=cloudChildren.find(c=>c.id===activeCloudChildId);if(activeChild){state.name=activeChild.display_name;state.age=activeChild.age_band;localStorage.setItem(STORE,JSON.stringify(state))}
     }else{
       activeCloudChildId=null;
     }
     cloudChildProgress=[];
     if(cloudProfile?.role==="parent"&&activeCloudChildId){
-      const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(100);
+      const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(500);
       if(error)throw error;
       cloudChildProgress=data||[];
     }
@@ -533,7 +573,7 @@ function handleCloudControls(){
   $("saveCloudChild").addEventListener("click",addCloudChild);
   $("createClassBtn").addEventListener("click",createClass);
   $("joinClassBtn").addEventListener("click",joinClass);
-  $("activeChildSelect").addEventListener("change",async()=>{activeCloudChildId=$("activeChildSelect").value||null;cloudChildProgress=[];if(supa&&activeCloudChildId){const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(100);if(!error)cloudChildProgress=data||[]}renderCloudParent()});
+  $("activeChildSelect").addEventListener("change",async()=>{activeCloudChildId=$("activeChildSelect").value||null;cloudChildProgress=[];const child=cloudChildren.find(c=>c.id===activeCloudChildId);if(child){state.name=child.display_name;state.age=child.age_band;localStorage.setItem(STORE,JSON.stringify(state))}if(supa&&activeCloudChildId){const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(500);if(error){toast("Could not load child progress: "+error.message)}else{cloudChildProgress=data||[]}}renderAll();renderCloudParent();if(document.getElementById("view-parent").classList.contains("active"))renderParent()});
   $("signOutBtn").addEventListener("click",async()=>{if(supa)await supa.auth.signOut();cloudUser=null;cloudProfile=null;updateAccountUI();toast("Signed out.")});
   $("deleteAccountBtn").addEventListener("click",deleteAccountForever);
   document.addEventListener("click",async e=>{

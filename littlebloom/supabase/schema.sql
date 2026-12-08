@@ -60,6 +60,7 @@ create index if not exists children_parent_id_idx on public.children(parent_id);
 create index if not exists classes_teacher_id_idx on public.classes(teacher_id);
 create index if not exists class_enrolments_class_id_idx on public.class_enrolments(class_id);
 create index if not exists class_enrolments_child_id_idx on public.class_enrolments(child_id);
+create index if not exists class_enrolments_parent_id_idx on public.class_enrolments(parent_id);
 create index if not exists activity_completions_child_id_idx on public.activity_completions(child_id);
 create index if not exists activity_completions_completed_at_idx on public.activity_completions(completed_at desc);
 
@@ -212,7 +213,9 @@ revoke all on public.profiles, public.children, public.classes,
   public.class_enrolments, public.activity_completions from anon;
 
 grant usage on schema public to authenticated;
-grant select, insert, update on public.profiles to authenticated;
+grant select, insert on public.profiles to authenticated;
+revoke update on public.profiles from authenticated;
+grant update(display_name, updated_at) on public.profiles to authenticated;
 grant select, insert, update, delete on public.children to authenticated;
 grant select, insert, update, delete on public.classes to authenticated;
 grant select, delete on public.class_enrolments to authenticated;
@@ -221,7 +224,7 @@ grant select, insert, delete on public.activity_completions to authenticated;
 -- Secure join operation: the only way a parent can resolve a private classroom code.
 -- SECURITY DEFINER is narrowly required to insert into class_enrolments, which has no
 -- client INSERT grant. It verifies the signed-in parent owns the selected child.
-create or replace function public.join_class_with_child(p_join_code text, p_child_id uuid)
+create or replace function public.join_class_with_child(p_join_code text, p_child_id uuid, p_parent_consent boolean)
 returns table(class_id uuid, class_name text, teacher_id uuid)
 language plpgsql
 security definer
@@ -233,6 +236,10 @@ declare
 begin
   if v_parent_id is null then
     raise exception 'Sign in is required';
+  end if;
+
+  if p_parent_consent is distinct from true then
+    raise exception 'Parent consent is required to share child progress';
   end if;
 
   if not exists (
@@ -267,9 +274,9 @@ begin
 end;
 $fn$;
 
-revoke all on function public.join_class_with_child(text, uuid) from public;
-revoke all on function public.join_class_with_child(text, uuid) from anon;
-grant execute on function public.join_class_with_child(text, uuid) to authenticated;
+revoke all on function public.join_class_with_child(text, uuid, boolean) from public;
+revoke all on function public.join_class_with_child(text, uuid, boolean) from anon;
+grant execute on function public.join_class_with_child(text, uuid, boolean) to authenticated;
 
 -- Auth trigger creates a minimal profile. The requested role is only a UI preference;
 -- no RLS policy or authorization decision trusts user_metadata.

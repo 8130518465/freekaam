@@ -429,7 +429,7 @@ async function loadCloudData(){
         cloudTeacherProgress=progress.data||[];
       }
     }
-    updateAccountUI();renderCloudParent();renderTeacherCloud();
+    updateAccountUI();renderCloudParent();renderTeacherCloud();renderAll();if(document.getElementById("view-parent").classList.contains("active"))renderParent();
   }catch(err){
     console.error("LittleBloom cloud data:",err);
     $("cloudParentStatus").textContent="Signed in, but cloud data could not load: "+(err.message||"Check database setup.");

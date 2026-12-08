@@ -1,25 +1,45 @@
 # LittleBloom
 
-A static, mobile-first learning web app for children ages 3–8.
+A mobile-first Hindi/English learning web app for children ages 3–8, served as an installable Progressive Web App.
 
-## Features
-- English letter sounds, Hindi swar, early maths, shapes, colours, nature and kindness activities
-- Multiple-choice learning games with star rewards
-- Printable practice sheets using the browser print dialog
-- Three original short stories with device speech synthesis
-- Local child nickname/age profile and progress dashboard
-- Teacher corner with a 15-minute sample lesson plan
-- Installable PWA shell and basic same-origin offline caching
+## Learning features
+
+- Eight learning topics: English letters, Hindi swar, numbers, shapes, colours, nature, memory and kindness
+- Different multiple-choice question banks for ages 3–4, 5–6 and 7–8
+- Randomized four-question learning sessions with star rewards
+- Original short stories with device/browser text-to-speech where supported
+- Printable worksheets using the browser print dialog
+- Child nickname profile, streaks, stars, activity history and progress dashboard
+- Parent and teacher areas, adult account sign-in and password recovery
+
+## Cloud features
+
+- Dedicated Supabase project in Mumbai
+- Parent-managed child nickname profiles and cloud progress
+- Teacher-owned classrooms with private 10-character codes
+- Parent-approved child progress sharing, checked by both the UI and database
+- Teacher roster and lesson summary access limited to active approved classes
+- Parent sharing revocation and adult account deletion
+- Public privacy and child-safety page at `privacy.html`
+
+The cloud schema uses RLS on all five public tables and explicit table grants. The public browser configuration contains only a Supabase publishable key. See [cloud setup and limits](supabase/README.md).
+
+## Run locally
+
+Serve this folder with any static HTTP server. The app has no compile/build step. The service worker and install prompt require HTTPS or localhost; plain `file://` is for UI-only checks.
 
 ## Deployment
-The static app is served from the `littlebloom/` folder. No build step is required.
 
-## Important limitations
-- Progress is stored in localStorage on the current browser/device only.
-- There are no parent/teacher accounts, cloud sync, payments, student rosters, or server APIs in this MVP.
-- The app does not collect personal data or send progress to a server.
-- Speech playback depends on voices available on the device/browser.
-- Worksheet printing relies on the browser print dialog.
+- Render site: https://littlebloom-kids.onrender.com
+- Branch: `kids-learning-app`
+- Publish directory: `littlebloom`
+- Auto-deploys on branch commits
 
-## Local testing
-Open `index.html` through a local static server for service worker/PWA checks. Plain file:// mode supports the learning UI but not service worker install.
+## Important boundaries
+
+- It is a PWA/web app, not yet a native Android/iOS app or Play Store package.
+- Parent/Teacher is a self-selected account type. Teacher identity is not verified.
+- Supabase Auth Site URL/Redirect allow-list needs one dashboard setting; see the cloud setup guide.
+- Free-plan quotas are finite; cloud projects can pause after inactivity. No automatic paid upgrade is enabled.
+- Audio reading depends on available device/browser voices.
+- There are no payments, subscription billing, school administrators, parent-teacher messaging or push notifications.

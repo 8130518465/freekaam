@@ -1,0 +1,19 @@
+{
+  "name": "LittleBloom — Big Little Discoveries",
+  "short_name": "LittleBloom",
+  "description": "A joyful Hindi and English learning space for little learners.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fe",
+  "theme_color": "#7167e8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

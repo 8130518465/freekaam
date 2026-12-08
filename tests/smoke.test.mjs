@@ -248,7 +248,7 @@ test('Printed invoice totals include invoice-level discount, cess and other char
  assert.ok(mod.includes("const zeroRated=['EXPWP','EXPWOP','SEZWP','SEZWOP','SEZWPNA','SEZWPA'].includes(supply)"));
  assert.ok(mod.includes("const invoiceDiscount=Math.max(0,Number($('einvoiceDiscount')?.value)||0),other=Math.max(0,Number($('einvoiceOtherCharges')?.value)||0),cess=Math.max(0,Number($('einvoiceCess')?.value)||0)"));
  assert.ok(mod.includes("taxable+gst+other+cess-invoiceDiscount"));
- assert.ok(mod.includes("'einvoiceSupplyType','einvoiceIgstOnIntra','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess'"));
+ assert.ok(mod.includes("'einvoiceSupplyType','einvoiceIgstOnIntra','einvoicePos','einvoiceDiscount','einvoiceOtherCharges','einvoiceCess'"));
 });
 
 

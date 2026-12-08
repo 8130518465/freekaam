@@ -340,6 +340,7 @@ function printSheet(id){const t=printTemplates[id]||printTemplates.letters;$("pr
 // Optional cloud layer. It stays disabled until Render supplies the public Supabase URL/key.
 let supa=null, cloudUser=null, cloudProfile=null, cloudChildren=[], cloudClasses=[], cloudEnrolments=[], cloudRoster=[], cloudTeacherProgress=[], cloudChildProgress=[], activeCloudChildId=null, authMode="signin", requestedRole="parent";
 let authRetryAt=0, authRetryTimer=null;
+let pendingSignupEmail="";
 const cloudConfig=window.LITTLEBLOOM_CONFIG||{};
 function cloudConfigured(){return Boolean(cloudConfig.url&&cloudConfig.publishableKey)}
 function setAuthFeedback(message,isError){$("authFeedback").textContent=message||"";$("authFeedback").style.color=isError?"#b45353":"#747995"}
@@ -441,7 +442,7 @@ async function loadCloudData(){
 function openAuth(){authMode="signin";renderAuthMode();$("authModal").classList.add("open");setAuthFeedback(cloudConfigured()?"Sign in or create a family/teacher account.":"Cloud database setup is not finished yet.",false)}
 function renderAuthMode(){
   $("authTitle").textContent=authMode==="signup"?"Create your LittleBloom account":authMode==="recovery"?"Set a new password":"Welcome back";
-  $("authSubmit").textContent=authMode==="signup"?"Create account":authMode==="recovery"?"Update password":"Sign in";
+  $("authSubmit").textContent=authSubmitLabel();
   $("authModeToggle").style.display=authMode==="recovery"?"none":"inline-block";
   $("authModeToggle").textContent=authMode==="signup"?"I already have an account":"Create new account";
   $("authName").style.display=authMode==="signup"?"block":"none";
@@ -451,7 +452,7 @@ function renderAuthMode(){
   $("authPassword").autocomplete=authMode==="signup"||authMode==="recovery"?"new-password":"current-password";
   $("authPassword").placeholder=authMode==="recovery"?"Enter your new password":"At least 8 characters";
 }
-function authSubmitLabel(){return authMode==="signup"?"Create account":authMode==="recovery"?"Update password":"Sign in"}
+function authSubmitLabel(){const email=$("authEmail").value.trim().toLowerCase();return authMode==="signup"&&pendingSignupEmail&&pendingSignupEmail===email?"Resend confirmation":authMode==="signup"?"Create account":authMode==="recovery"?"Update password":"Sign in"}
 function startAuthRateLimitCooldown(seconds){
   const wait=Math.max(1,Math.min(Number(seconds)||60,300));
   authRetryAt=Date.now()+wait*1000;
@@ -498,13 +499,23 @@ async function submitAuth(){
   $("authSubmit").disabled=true;
   try{
     if(authMode==="signup"){
-      const display_name=$("authName").value.trim().slice(0,60)||"LittleBloom member";
-      const {data,error}=await supa.auth.signUp({email,password,options:{data:{display_name,preferred_role:requestedRole},emailRedirectTo:location.origin}});
-      if(error)throw error;
-      if(data.session){
-        cloudUser=data.user;await ensureCloudProfile();await loadCloudData();$("authModal").classList.remove("open");toast("Account created. Welcome to LittleBloom!");
+      if(pendingSignupEmail===email){
+        const {error}=await supa.auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin}});
+        if(error)throw error;
+        setAuthFeedback("A new confirmation email was requested. Check your inbox and spam folder. You can request another only after the countdown ends.",false);
+        startAuthRateLimitCooldown(60);
       }else{
-        setAuthFeedback("Account request received. Check your email to confirm the address, then sign in. If the message does not arrive, review the project's email settings.",false);
+        const display_name=$("authName").value.trim().slice(0,60)||"LittleBloom member";
+        const {data,error}=await supa.auth.signUp({email,password,options:{data:{display_name,preferred_role:requestedRole},emailRedirectTo:location.origin}});
+        if(error)throw error;
+        if(data.session){
+          pendingSignupEmail="";
+          cloudUser=data.user;await ensureCloudProfile();await loadCloudData();$("authModal").classList.remove("open");toast("Account created. Welcome to LittleBloom!");
+        }else{
+          pendingSignupEmail=email;
+          setAuthFeedback("Account request received. Check your email to confirm the address. If it is not in your inbox, check spam; you can resend after the countdown.",false);
+          startAuthRateLimitCooldown(60);
+        }
       }
     }else{
       const {data,error}=await supa.auth.signInWithPassword({email,password});

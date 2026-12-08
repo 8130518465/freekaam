@@ -470,7 +470,7 @@ function startAuthRateLimitCooldown(seconds){
     if(remaining===0){
       window.clearInterval(authRetryTimer);
       authRetryTimer=null;
-      setAuthFeedback("You can try again now. Check your inbox and spam folder before requesting another confirmation email.",false);
+      if(authMode==="signup")setAuthFeedback("You can try again now. Check your inbox and spam folder before requesting another confirmation email.",false);
     }
   };
   tick();
@@ -622,6 +622,7 @@ function handleCloudControls(){
   $("accountBtn").addEventListener("click",()=>cloudUser?route("parent"):openAuth());
   $("openAccountFromParent").addEventListener("click",openAuth);
   $("authSubmit").addEventListener("click",submitAuth);
+  $("authEmail").addEventListener("input",()=>{if(!(authMode==="signup"&&Date.now()<authRetryAt))$("authSubmit").textContent=authSubmitLabel()});
   $("authModeToggle").addEventListener("click",()=>{authMode=authMode==="signin"?"signup":"signin";renderAuthMode();setAuthFeedback("",false)});
   $("forgotPassword").addEventListener("click",sendPasswordReset);
   $("addChildOpen").addEventListener("click",()=>$("childModal").classList.add("open"));

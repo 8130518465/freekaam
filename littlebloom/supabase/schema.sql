@@ -91,31 +91,65 @@ drop policy if exists "children_select_parent_or_consented_teacher" on public.ch
 create policy "children_select_parent_or_consented_teacher" on public.children
 for select to authenticated
 using (
-  parent_id = (select auth.uid())
+  (
+    parent_id = (select auth.uid())
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'parent'
+    )
+  )
   or exists (
     select 1
     from public.class_enrolments e
     join public.classes c on c.id = e.class_id
+    join public.profiles tp on tp.id = c.teacher_id
     where e.child_id = children.id
       and e.consent_status = 'approved'
       and c.teacher_id = (select auth.uid())
       and c.is_active = true
+      and tp.role = 'teacher'
   )
 );
 
 drop policy if exists "children_insert_parent" on public.children;
 create policy "children_insert_parent" on public.children
-for insert to authenticated with check (parent_id = (select auth.uid()));
+for insert to authenticated
+with check (
+  parent_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'parent'
+  )
+);
 
 drop policy if exists "children_update_parent" on public.children;
 create policy "children_update_parent" on public.children
 for update to authenticated
-using (parent_id = (select auth.uid()))
-with check (parent_id = (select auth.uid()));
+using (
+  parent_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'parent'
+  )
+)
+with check (
+  parent_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'parent'
+  )
+);
 
 drop policy if exists "children_delete_parent" on public.children;
 create policy "children_delete_parent" on public.children
-for delete to authenticated using (parent_id = (select auth.uid()));
+for delete to authenticated
+using (
+  parent_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'parent'
+  )
+);
 
 -- A teacher manages only their own classrooms. Parents resolve private join codes
 -- through the bounded RPC below and cannot browse the classes table.
@@ -208,17 +242,21 @@ for select to authenticated
 using (
   exists (
     select 1 from public.children ch
+    join public.profiles pp on pp.id = ch.parent_id
     where ch.id = activity_completions.child_id
       and ch.parent_id = (select auth.uid())
+      and pp.role = 'parent'
   )
   or exists (
     select 1
     from public.class_enrolments e
     join public.classes c on c.id = e.class_id
+    join public.profiles tp on tp.id = c.teacher_id
     where e.child_id = activity_completions.child_id
       and e.consent_status = 'approved'
       and c.teacher_id = (select auth.uid())
       and c.is_active = true
+      and tp.role = 'teacher'
   )
 );
 
@@ -228,8 +266,10 @@ for insert to authenticated
 with check (
   exists (
     select 1 from public.children ch
+    join public.profiles p on p.id = ch.parent_id
     where ch.id = activity_completions.child_id
       and ch.parent_id = (select auth.uid())
+      and p.role = 'parent'
   )
 );
 
@@ -239,8 +279,10 @@ for delete to authenticated
 using (
   exists (
     select 1 from public.children ch
+    join public.profiles p on p.id = ch.parent_id
     where ch.id = activity_completions.child_id
       and ch.parent_id = (select auth.uid())
+      and p.role = 'parent'
   )
 );
 
@@ -283,14 +325,22 @@ begin
   end if;
 
   if not exists (
+    select 1 from public.profiles p
+    where p.id = v_parent_id and p.role = 'parent'
+  ) then
+    raise exception 'A parent account is required to share a child profile';
+  end if;
+
+  if not exists (
     select 1 from public.children ch
     where ch.id = p_child_id and ch.parent_id = v_parent_id
   ) then
     raise exception 'This child profile does not belong to your account';
   end if;
 
-  select * into v_class
+  select c.* into v_class
   from public.classes c
+  join public.profiles p on p.id = c.teacher_id and p.role = 'teacher'
   where c.join_code = upper(trim(p_join_code))
     and c.is_active = true
   limit 1;

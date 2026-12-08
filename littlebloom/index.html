@@ -230,13 +230,13 @@ function renderGames(){$("gamesGrid").innerHTML=games.map(g=>'<button class="act
 function renderWorksheets(){$("worksheetGrid").innerHTML=worksheets.map(w=>'<div class="worksheet"><div class="sheet-preview" style="background:'+w.bg+'">'+w.emoji+'</div><h3>'+w.title+'</h3><p>'+w.desc+'</p><button class="outline-btn" data-print="'+w.id+'">⬇ Print worksheet</button></div>').join("")}
 function renderStories(){$("storyGrid").innerHTML=stories.map(s=>'<div class="story"><div class="story-cover" style="background:'+s.bg+'">'+s.emoji+'</div><div class="story-content"><h3>'+s.title+'</h3><p>'+s.short+'</p><button class="outline-btn" data-story="'+s.id+'">Read story →</button></div></div>').join("")}
 function renderParent(){const subjects=["English","Hindi","Maths","World","Games"];$("subjectBars").innerHTML=subjects.map(s=>{const n=state.history.filter(h=>h.subject===s).length;return '<div class="bar-line"><span>'+subjectName(s)+'</span><div class="progress"><i style="width:'+Math.min(100,n*25)+'%"></i></div><b>'+n+'</b></div>'}).join("");const badges=[["🌱","First step",state.completed.length>=1],["⭐","Five stars",state.stars>=5],["📚","Story lover",false],["🔤","Letter friend",state.completed.includes("letters")],["🔢","Number explorer",state.completed.includes("numbers")],["🌈","Rainbow learner",state.completed.includes("colours")]];$("badgeGrid").innerHTML=badges.map(b=>'<div class="badge-item" style="opacity:'+(b[2]?1:.42)+'"><div>'+b[0]+'</div><strong>'+b[1]+'</strong><small>'+(b[2]?"Unlocked":"Keep exploring")+'</small></div>').join("");const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];const now=new Date(),monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));$("weekBars").innerHTML=days.map((d,i)=>{const dt=new Date(monday);dt.setDate(monday.getDate()+i);const key=dt.toISOString().slice(0,10),yes=state.activityDays.includes(key);return '<div class="bar-line"><span>'+d+'</span><div class="progress"><i style="width:'+(yes?100:0)+'%;background:#68cba5"></i></div><b>'+(yes?"✓":"—")+'</b></div>'}).join("")}
-function route(view){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$("view-"+view).classList.add("active");document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="parent")renderParent();window.scrollTo({top:0,behavior:"smooth"})}
+function route(view){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$("view-"+view).classList.add("active");document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="parent"){renderParent();renderCloudParent()}if(view==="teacher")renderTeacherCloud();window.scrollTo({top:0,behavior:"smooth"})}
 function updateStreak(){const d=today();if(state.lastDate===d)return;const y=new Date();y.setDate(y.getDate()-1);const yesterday=y.toISOString().slice(0,10);state.streak=state.lastDate===yesterday?state.streak+1:1;state.bestStreak=Math.max(state.bestStreak,state.streak);state.lastDate=d;if(!state.activityDays.includes(d))state.activityDays.push(d);state.activityDays=state.activityDays.slice(-30)}
 function shuffle(arr){return arr.slice().sort(()=>Math.random()-.5)}
 function startActivity(id){const a=activities.find(x=>x.id===id);if(!a)return;activeActivity=a;quizQuestions=shuffle(a.questions).slice(0,Math.min(4,a.questions.length));questionIndex=0;correctCount=0;answered=false;$("quizTitle").textContent=state.lang==="hi"?(a.hi||a.title):a.title;$("quizModal").classList.add("open");renderQuestion()}
 function renderQuestion(){const q=quizQuestions[questionIndex];answered=false;$("quizMeta").textContent="CHALLENGE "+(questionIndex+1)+" OF "+quizQuestions.length+" · "+activeActivity.duration.toUpperCase();$("questionText").textContent=q[0];$("questionSub").textContent=q[3]+"  Choose the right answer";$("feedback").textContent="";$("nextQuestion").disabled=true;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Finish adventure":"Next question →";$("answerGrid").innerHTML=shuffle(q[2]).map(v=>'<button class="answer" data-answer="'+v.replace(/"/g,"&quot;")+'">'+v+'</button>').join("")}
 function answer(v,btn){if(answered)return;answered=true;const q=quizQuestions[questionIndex],right=v===q[1];if(right)correctCount++;document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(b.textContent===q[1])b.classList.add("correct")});if(!right)btn.classList.add("wrong");$("feedback").textContent=right?"Wonderful! You found it. 🌟":"Good try! The answer is "+q[1]+". Keep going!";$("nextQuestion").disabled=false;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Collect stars ✨":"Next question →"}
-function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
+function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\\d+/)||[3])[0])}).then(({error})=>{if(error)console.warn("Progress sync:",error)})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
 function next(){if(!answered)return;if(questionIndex<quizQuestions.length-1){questionIndex++;renderQuestion()}else finishActivity()}
 function openStory(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;$("storyTitle").textContent=activeStory.title;$("storyBody").textContent=activeStory.text;$("storyModal").classList.add("open")}
 function speak(){if(!activeStory||!("speechSynthesis"in window)){toast("Audio reading is not available in this browser.");return}speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(activeStory.text);utter.lang=state.lang==="hi"?"hi-IN":"en-IN";utter.rate=.88;speechSynthesis.speak(utter)}
@@ -249,13 +249,212 @@ hindi:{title:"Hindi swar practice",emoji:"अ",tasks:["Read each swar aloud. The
 nature:{title:"Nature explorer",emoji:"🌳",tasks:["Draw a plant. Label the parts you know.","Circle what a plant needs to grow: water / sunlight / toys / soil."],rows:["My plant drawing:","________________________________________"]}
 };
 function printSheet(id){const t=printTemplates[id]||printTemplates.letters;$("printArea").innerHTML='<h1>LittleBloom · '+t.title+'</h1><p>Name: __________________________ Date: ______________</p><div class="worksheet-print"><h2>'+t.emoji+' '+t.title+'</h2><p>'+t.tasks.join("<br>")+'</p><div class="big-number">'+t.rows.map(x=>x.replace(/</g,"&lt;")).join("<br><br>")+'</div><div style="margin-top:45px">My favourite part today was:<div class="write-line"></div><div class="write-line"></div></div></div><p>Little steps, big growth. ✿</p>';window.print()}
+// Optional cloud layer. It stays disabled until Render supplies the public Supabase URL/key.
+let supa=null, cloudUser=null, cloudProfile=null, cloudChildren=[], cloudClasses=[], cloudEnrolments=[], cloudRoster=[], activeCloudChildId=null, authMode="signin", requestedRole="parent";
+const cloudConfig=window.LITTLEBLOOM_CONFIG||{};
+function cloudConfigured(){return Boolean(cloudConfig.url&&cloudConfig.publishableKey)}
+function setAuthFeedback(message,isError){$("authFeedback").textContent=message||"";$("authFeedback").style.color=isError?"#b45353":"#747995"}
+function updateAccountUI(){
+  $("accountBtn").textContent=cloudUser?"My account":"Sign in";
+  $("cloudSetupNotice").style.display=cloudConfigured()?"none":"block";
+  if(cloudUser){
+    $("cloudParentTitle").textContent=cloudProfile?.display_name||cloudUser.email||"Parent account";
+    $("cloudParentStatus").textContent="Signed in · Cloud profile active";
+    $("parentCloudTools").style.display="block";
+    $("teacherCloudStatus").textContent="Signed in as "+(cloudProfile?.role||"account")+". Your classrooms are private to your account.";
+    $("teacherCloudTools").style.display="block";
+  }else{
+    $("cloudParentTitle").textContent="Parent account";
+    $("cloudParentStatus").textContent=cloudConfigured()?"Sign in to sync child profiles and progress across devices.":"Cloud accounts are waiting for a dedicated database connection. Learning activities work on this device.";
+    $("parentCloudTools").style.display="none";
+    $("teacherCloudStatus").textContent=cloudConfigured()?"Sign in with a teacher account to create and manage classrooms.":"Teacher classroom accounts will appear after cloud connection is configured.";
+    $("teacherCloudTools").style.display="none";
+  }
+}
+async function initCloud(){
+  if(!cloudConfigured()){updateAccountUI();return}
+  try{
+    const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.120.0");
+    supa=createClient(cloudConfig.url,cloudConfig.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const {data:{session}}=await supa.auth.getSession();
+    cloudUser=session?.user||null;
+    updateAccountUI();
+    if(cloudUser)await loadCloudData();
+    supa.auth.onAuthStateChange((_event,sessionNow)=>{
+      cloudUser=sessionNow?.user||null;cloudProfile=null;updateAccountUI();
+      if(cloudUser)window.setTimeout(()=>loadCloudData(),0);
+      else{cloudChildren=[];cloudClasses=[];cloudEnrolments=[];cloudRoster=[];activeCloudChildId=null;renderCloudParent();renderTeacherCloud()}
+    });
+  }catch(err){
+    console.error("LittleBloom cloud init:",err);
+    $("cloudParentStatus").textContent="Cloud connection could not start. Free learning activities remain available.";
+    $("teacherCloudStatus").textContent="Cloud connection unavailable. Try again later.";
+  }
+}
+async function ensureCloudProfile(){
+  if(!supa||!cloudUser)return;
+  const displayName=(cloudUser.user_metadata?.display_name||state.name||"").trim();
+  const {data,error}=await supa.from("profiles").upsert({id:cloudUser.id,display_name:displayName,role:requestedRole||"parent",updated_at:new Date().toISOString()},{onConflict:"id"}).select("id,display_name,role").single();
+  if(error)throw error;
+  cloudProfile=data;
+}
+async function loadCloudData(){
+  if(!supa||!cloudUser)return;
+  try{
+    await ensureCloudProfile();
+    const [childRes,classRes,enrolRes]=await Promise.all([
+      supa.from("children").select("id,display_name,age_band,avatar,created_at").order("created_at",{ascending:true}),
+      supa.from("classes").select("id,name,join_code,is_active,created_at").order("created_at",{ascending:false}),
+      supa.from("class_enrolments").select("id,class_id,child_id,consent_status,class_name,consented_at").order("consented_at",{ascending:false})
+    ]);
+    if(childRes.error)throw childRes.error;if(classRes.error)throw classRes.error;if(enrolRes.error)throw enrolRes.error;
+    cloudChildren=childRes.data||[];cloudClasses=classRes.data||[];cloudEnrolments=enrolRes.data||[];
+    if(!activeCloudChildId||!cloudChildren.some(c=>c.id===activeCloudChildId))activeCloudChildId=cloudChildren[0]?.id||null;
+    cloudRoster=[];
+    if(cloudProfile?.role==="teacher"&&cloudEnrolments.length){
+      const ids=[...new Set(cloudEnrolments.filter(e=>e.consent_status==="approved").map(e=>e.child_id))];
+      if(ids.length){
+        const {data,error}=await supa.from("children").select("id,display_name,age_band,avatar").in("id",ids);
+        if(error)throw error;cloudRoster=data||[];
+      }
+    }
+    updateAccountUI();renderCloudParent();renderTeacherCloud();
+  }catch(err){
+    console.error("LittleBloom cloud data:",err);
+    $("cloudParentStatus").textContent="Signed in, but cloud data could not load: "+(err.message||"Check database setup.");
+    $("teacherCloudStatus").textContent="Cloud data could not load: "+(err.message||"Check database setup.");
+  }
+}
+function openAuth(){authMode="signin";renderAuthMode();$("authModal").classList.add("open");setAuthFeedback(cloudConfigured()?"Sign in or create a family/teacher account.":"Cloud database setup is not finished yet.",false)}
+function renderAuthMode(){
+  $("authTitle").textContent=authMode==="signup"?"Create your LittleBloom account":"Welcome back";
+  $("authSubmit").textContent=authMode==="signup"?"Create account":"Sign in";
+  $("authModeToggle").textContent=authMode==="signup"?"I already have an account":"Create new account";
+  $("authName").style.display=authMode==="signup"?"block":"none";
+  $("authRole").style.display=authMode==="signup"?"block":"none";
+  $("forgotPassword").style.display=authMode==="signup"?"none":"inline-block";
+  $("authPassword").autocomplete=authMode==="signup"?"new-password":"current-password";
+}
+async function submitAuth(){
+  if(!cloudConfigured()||!supa){setAuthFeedback("Cloud account connection is not ready yet. You can continue using free lessons on this device.",true);return}
+  const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;
+  if(!email||!/^\S+@\S+\.\S+$/.test(email)){setAuthFeedback("Enter a valid email address.",true);return}
+  if(password.length<8){setAuthFeedback("Use a password of at least 8 characters.",true);return}
+  requestedRole=$("authRole").value;
+  $("authSubmit").disabled=true;
+  try{
+    if(authMode==="signup"){
+      const display_name=$("authName").value.trim().slice(0,60)||"LittleBloom member";
+      const {data,error}=await supa.auth.signUp({email,password,options:{data:{display_name},emailRedirectTo:location.origin}});
+      if(error)throw error;
+      if(data.session){
+        cloudUser=data.user;await ensureCloudProfile();await loadCloudData();$("authModal").classList.remove("open");toast("Account created. Welcome to LittleBloom!");
+      }else{
+        setAuthFeedback("Account request received. Check your email to confirm the address, then sign in. If the message does not arrive, review the project's email settings.",false);
+      }
+    }else{
+      const {data,error}=await supa.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      cloudUser=data.user;await ensureCloudProfile();await loadCloudData();$("authModal").classList.remove("open");toast("You're signed in. Cloud profile loaded.");
+    }
+  }catch(err){setAuthFeedback(err.message||"Could not complete account request.",true)}
+  finally{$("authSubmit").disabled=false}
+}
+async function sendPasswordReset(){
+  if(!supa){setAuthFeedback("Cloud account connection is not ready yet.",true);return}
+  const email=$("authEmail").value.trim().toLowerCase();
+  if(!email){setAuthFeedback("Enter your email address first.",true);return}
+  try{
+    const {error}=await supa.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
+    if(error)throw error;
+    setAuthFeedback("Password reset instructions requested. Check your inbox and spam folder.",false);
+  }catch(err){setAuthFeedback(err.message||"Could not request reset.",true)}
+}
+function renderCloudParent(){
+  if(!cloudUser)return;
+  $("activeChildSelect").innerHTML=cloudChildren.length?cloudChildren.map(c=>'<option value="'+c.id+'">'+escapeText(c.display_name)+' · '+c.age_band+'</option>').join(""):'<option value="">Add a child profile first</option>';
+  $("activeChildSelect").value=activeCloudChildId||"";
+  $("cloudChildrenList").innerHTML=cloudChildren.length?cloudChildren.map(c=>'<div class="plan-row"><div class="pico">'+(c.avatar||"🦊")+'</div><div><strong>'+escapeText(c.display_name)+'</strong><small>Age group '+c.age_band+' · Parent-owned profile</small></div><button class="outline-btn" data-remove-child="'+c.id+'">Remove</button></div>').join(""):'<div class="empty-note">No child profiles yet. Add a nickname to get started.</div>';
+  $("parentJoinedClasses").innerHTML=cloudEnrolments.length?'<h3 style="font-size:12px;margin:0 0 8px">Classroom sharing</h3>'+cloudEnrolments.map(e=>'<div class="plan-row"><div class="pico">🍎</div><div><strong>'+escapeText(e.class_name||"Teacher classroom")+'</strong><small>Sharing status: '+e.consent_status+'</small></div><button class="outline-btn" data-revoke-enrol="'+e.id+'">Stop sharing</button></div>').join(""):'';
+}
+function renderTeacherCloud(){
+  if(!cloudUser||cloudProfile?.role!=="teacher"){$("teacherClassesList").innerHTML=cloudUser?'<div class="empty-note">This account is set up as a parent. Sign out and create a separate teacher account to manage classrooms.</div>':"";$("teacherRoster").innerHTML="";return}
+  $("teacherClassesList").innerHTML=cloudClasses.length?cloudClasses.map(c=>'<div class="plan-row"><div class="pico">🏫</div><div><strong>'+escapeText(c.name)+'</strong><small>Private family invite code · '+(c.is_active?"Active":"Inactive")+'</small></div><button class="outline-btn" data-copy-code="'+c.join_code+'">'+c.join_code+' · Copy</button></div>').join(""):'<div class="empty-note">No classroom yet. Create one and share its private code with families.</div>';
+  $("teacherRoster").innerHTML=cloudRoster.length?'<h3 style="font-size:12px;margin:6px 0 8px">Children whose parents approved classroom sharing</h3>'+cloudRoster.map(c=>'<div class="plan-row"><div class="pico">'+(c.avatar||"🦊")+'</div><div><strong>'+escapeText(c.display_name)+'</strong><small>Age group '+c.age_band+' · Parent-approved sharing</small></div></div>').join(""):'<div class="muted">No family has joined a classroom yet. A teacher can view child progress only after the parent shares it.</div>';
+}
+function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+async function addCloudChild(){
+  if(!supa||!cloudUser){openAuth();return}
+  const name=$("cloudChildName").value.trim(),age=$("cloudChildAge").value;
+  if(!name){toast("Enter a child nickname first.");return}
+  try{
+    const {error}=await supa.from("children").insert({parent_id:cloudUser.id,display_name:name,age_band:age,avatar:"🦊"});
+    if(error)throw error;
+    $("childModal").classList.remove("open");$("cloudChildName").value="";await loadCloudData();toast("Child profile saved to your account.");
+  }catch(err){toast("Could not save child: "+err.message)}
+}
+function generateJoinCode(){const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",bytes=new Uint8Array(10);crypto.getRandomValues(bytes);return Array.from(bytes,b=>alphabet[b%alphabet.length]).join("")}
+async function createClass(){
+  if(!supa||!cloudUser){openAuth();return}
+  if(cloudProfile?.role!=="teacher"){toast("Sign in with a teacher account to create a classroom.");return}
+  const name=$("newClassName").value.trim();if(!name){toast("Enter a classroom name.");return}
+  try{
+    const {data,error}=await supa.from("classes").insert({teacher_id:cloudUser.id,name,join_code:generateJoinCode()}).select("id,name,join_code,is_active").single();
+    if(error)throw error;
+    $("newClassName").value="";await loadCloudData();toast("Classroom created. Share its private code with families.");
+  }catch(err){toast("Could not create classroom: "+err.message)}
+}
+async function joinClass(){
+  if(!supa||!cloudUser){openAuth();return}
+  const childId=$("activeChildSelect").value,code=$("joinClassCode").value.trim().toUpperCase();
+  if(!childId){toast("Add or select a child profile first.");return}
+  if(!/^[A-Z0-9]{10}$/.test(code)){toast("Enter the 10-character class code.");return}
+  if(!$("shareConsent").checked){toast("Please confirm the child-progress sharing consent.");return}
+  try{
+    const {data,error}=await supa.rpc("join_class_with_child",{p_join_code:code,p_child_id:childId});
+    if(error)throw error;
+    $("joinClassCode").value="";$("shareConsent").checked=false;await loadCloudData();toast("Class joined. Parent-approved progress sharing is active.");
+  }catch(err){toast("Could not join class: "+err.message)}
+}
+async function revokeEnrolment(id){
+  if(!supa||!confirm("Stop sharing this child's progress with this classroom?"))return;
+  const {error}=await supa.from("class_enrolments").delete().eq("id",id);
+  if(error){toast("Could not stop sharing: "+error.message);return}
+  await loadCloudData();toast("Classroom progress sharing stopped.");
+}
+function handleCloudControls(){
+  $("accountBtn").addEventListener("click",()=>cloudUser?route("parent"):openAuth());
+  $("openAccountFromParent").addEventListener("click",openAuth);
+  $("authSubmit").addEventListener("click",submitAuth);
+  $("authModeToggle").addEventListener("click",()=>{authMode=authMode==="signin"?"signup":"signin";renderAuthMode();setAuthFeedback("",false)});
+  $("forgotPassword").addEventListener("click",sendPasswordReset);
+  $("addChildOpen").addEventListener("click",()=>$("childModal").classList.add("open"));
+  $("saveCloudChild").addEventListener("click",addCloudChild);
+  $("createClassBtn").addEventListener("click",createClass);
+  $("joinClassBtn").addEventListener("click",joinClass);
+  $("activeChildSelect").addEventListener("change",()=>{activeCloudChildId=$("activeChildSelect").value||null;});
+  $("signOutBtn").addEventListener("click",async()=>{if(supa)await supa.auth.signOut();cloudUser=null;cloudProfile=null;updateAccountUI();toast("Signed out.")});
+  document.addEventListener("click",async e=>{
+    const copy=e.target.closest("[data-copy-code]");if(copy){try{await navigator.clipboard.writeText(copy.dataset.copyCode);toast("Class code copied.")}catch{toast("Class code: "+copy.dataset.copyCode)}}
+    const revoke=e.target.closest("[data-revoke-enrol]");if(revoke)revokeEnrolment(revoke.dataset.revokeEnrol);
+    const remove=e.target.closest("[data-remove-child]");if(remove)removeCloudChild(remove.dataset.removeChild);
+  });
+}
+async function removeCloudChild(id){
+  if(!supa||!confirm("Remove this child profile and its cloud learning history?"))return;
+  const {error}=await supa.from("children").delete().eq("id",id);
+  if(error){toast("Could not remove profile: "+error.message);return}
+  if(activeCloudChildId===id)activeCloudChildId=null;
+  await loadCloudData();toast("Child profile removed.");
+}
+
 function renderAll(){renderStats();renderLearn();renderGames();renderWorksheets();renderStories();$("dateLabel").textContent=new Intl.DateTimeFormat(state.lang==="hi"?"hi-IN":"en-IN",{weekday:"short",month:"short",day:"numeric"}).format(new Date());$("ageBtn").textContent="Age "+state.age+" ▾";$("childName").value=state.name;$("childAge").value=state.age}
 document.addEventListener("click",e=>{const v=e.target.closest("[data-view]");if(v){route(v.dataset.view);return}const go=e.target.closest("[data-go]");if(go){route(go.dataset.go);return}const act=e.target.closest("[data-activity]");if(act){startActivity(act.dataset.activity);return}const ans=e.target.closest("[data-answer]");if(ans){answer(ans.dataset.answer,ans);return}const pr=e.target.closest("[data-print]");if(pr){printSheet(pr.dataset.print);return}const st=e.target.closest("[data-story]");if(st){openStory(st.dataset.story);return}if(e.target.matches("[data-close]")){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"));if("speechSynthesis"in window)speechSynthesis.cancel()}});
 $("nextQuestion").addEventListener("click",next);$("learnSearch").addEventListener("input",renderLearn);$("learnFilter").addEventListener("change",renderLearn);$("speakStory").addEventListener("click",speak);$("stopStory").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});$("profileBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("ageBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("saveProfile").addEventListener("click",()=>{state.name=$("childName").value.trim()||"Little Learner";state.age=$("childAge").value;save();renderAll();$("profileModal").classList.remove("open");toast("Profile saved on this device.")});$("langBtn").addEventListener("click",()=>{state.lang=state.lang==="en"?"hi":"en";save();renderAll();toast(state.lang==="hi"?"हिंदी चुनी गई":"English selected")});$("printPlan").addEventListener("click",()=>printSheet("colours"));$("hideInstall").addEventListener("click",()=>$("installBanner").style.display="none");$("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBanner").style.display="none"});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBanner").style.display="flex"});
 window.addEventListener("appinstalled",()=>{$("installBanner").style.display="none";toast("LittleBloom is installed!")});
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-renderAll();
+renderAll();handleCloudControls();renderAuthMode();initCloud();
 })();
 </script>
 </body>

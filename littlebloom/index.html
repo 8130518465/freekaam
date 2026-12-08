@@ -250,7 +250,7 @@ nature:{title:"Nature explorer",emoji:"🌳",tasks:["Draw a plant. Label the par
 };
 function printSheet(id){const t=printTemplates[id]||printTemplates.letters;$("printArea").innerHTML='<h1>LittleBloom · '+t.title+'</h1><p>Name: __________________________ Date: ______________</p><div class="worksheet-print"><h2>'+t.emoji+' '+t.title+'</h2><p>'+t.tasks.join("<br>")+'</p><div class="big-number">'+t.rows.map(x=>x.replace(/</g,"&lt;")).join("<br><br>")+'</div><div style="margin-top:45px">My favourite part today was:<div class="write-line"></div><div class="write-line"></div></div></div><p>Little steps, big growth. ✿</p>';window.print()}
 // Optional cloud layer. It stays disabled until Render supplies the public Supabase URL/key.
-let supa=null, cloudUser=null, cloudProfile=null, cloudChildren=[], cloudClasses=[], cloudEnrolments=[], cloudRoster=[], activeCloudChildId=null, authMode="signin", requestedRole="parent";
+let supa=null, cloudUser=null, cloudProfile=null, cloudChildren=[], cloudClasses=[], cloudEnrolments=[], cloudRoster=[], cloudTeacherProgress=[], cloudChildProgress=[], activeCloudChildId=null, authMode="signin", requestedRole="parent";
 const cloudConfig=window.LITTLEBLOOM_CONFIG||{};
 function cloudConfigured(){return Boolean(cloudConfig.url&&cloudConfig.publishableKey)}
 function setAuthFeedback(message,isError){$("authFeedback").textContent=message||"";$("authFeedback").style.color=isError?"#b45353":"#747995"}
@@ -313,12 +313,24 @@ async function loadCloudData(){
     if(childRes.error)throw childRes.error;if(classRes.error)throw classRes.error;if(enrolRes.error)throw enrolRes.error;
     cloudChildren=childRes.data||[];cloudClasses=classRes.data||[];cloudEnrolments=enrolRes.data||[];
     if(!activeCloudChildId||!cloudChildren.some(c=>c.id===activeCloudChildId))activeCloudChildId=cloudChildren[0]?.id||null;
-    cloudRoster=[];
+    cloudChildProgress=[];
+    if(cloudProfile?.role==="parent"&&activeCloudChildId){
+      const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(100);
+      if(error)throw error;
+      cloudChildProgress=data||[];
+    }
+    cloudRoster=[];cloudTeacherProgress=[];
     if(cloudProfile?.role==="teacher"&&cloudEnrolments.length){
       const ids=[...new Set(cloudEnrolments.filter(e=>e.consent_status==="approved").map(e=>e.child_id))];
       if(ids.length){
-        const {data,error}=await supa.from("children").select("id,display_name,age_band,avatar").in("id",ids);
-        if(error)throw error;cloudRoster=data||[];
+        const [kids,progress]=await Promise.all([
+          supa.from("children").select("id,display_name,age_band,avatar").in("id",ids),
+          supa.from("activity_completions").select("child_id,stars,score,completed_at").in("child_id",ids).order("completed_at",{ascending:false}).limit(500)
+        ]);
+        if(kids.error)throw kids.error;
+        if(progress.error)throw progress.error;
+        cloudRoster=kids.data||[];
+        cloudTeacherProgress=progress.data||[];
       }
     }
     updateAccountUI();renderCloudParent();renderTeacherCloud();
@@ -378,12 +390,13 @@ function renderCloudParent(){
   $("activeChildSelect").innerHTML=cloudChildren.length?cloudChildren.map(c=>'<option value="'+c.id+'">'+escapeText(c.display_name)+' · '+c.age_band+'</option>').join(""):'<option value="">Add a child profile first</option>';
   $("activeChildSelect").value=activeCloudChildId||"";
   $("cloudChildrenList").innerHTML=cloudChildren.length?cloudChildren.map(c=>'<div class="plan-row"><div class="pico">'+(c.avatar||"🦊")+'</div><div><strong>'+escapeText(c.display_name)+'</strong><small>Age group '+c.age_band+' · Parent-owned profile</small></div><button class="outline-btn" data-remove-child="'+c.id+'">Remove</button></div>').join(""):'<div class="empty-note">No child profiles yet. Add a nickname to get started.</div>';
+  $("cloudChildrenList").insertAdjacentHTML("beforeend",cloudChildProgress.length?'<div class="muted" style="margin-top:9px">Selected child: '+cloudChildProgress.length+' cloud activities recorded · '+cloudChildProgress.reduce((n,p)=>n+(p.stars||0),0)+' stars synced.</div>':'<div class="muted" style="margin-top:9px">Complete a lesson while this child is selected to begin cloud progress sync.</div>');
   $("parentJoinedClasses").innerHTML=cloudEnrolments.length?'<h3 style="font-size:12px;margin:0 0 8px">Classroom sharing</h3>'+cloudEnrolments.map(e=>'<div class="plan-row"><div class="pico">🍎</div><div><strong>'+escapeText(e.class_name||"Teacher classroom")+'</strong><small>Sharing status: '+e.consent_status+'</small></div><button class="outline-btn" data-revoke-enrol="'+e.id+'">Stop sharing</button></div>').join(""):'';
 }
 function renderTeacherCloud(){
   if(!cloudUser||cloudProfile?.role!=="teacher"){$("teacherClassesList").innerHTML=cloudUser?'<div class="empty-note">This account is set up as a parent. Sign out and create a separate teacher account to manage classrooms.</div>':"";$("teacherRoster").innerHTML="";return}
   $("teacherClassesList").innerHTML=cloudClasses.length?cloudClasses.map(c=>'<div class="plan-row"><div class="pico">🏫</div><div><strong>'+escapeText(c.name)+'</strong><small>Private family invite code · '+(c.is_active?"Active":"Inactive")+'</small></div><button class="outline-btn" data-copy-code="'+c.join_code+'">'+c.join_code+' · Copy</button></div>').join(""):'<div class="empty-note">No classroom yet. Create one and share its private code with families.</div>';
-  $("teacherRoster").innerHTML=cloudRoster.length?'<h3 style="font-size:12px;margin:6px 0 8px">Children whose parents approved classroom sharing</h3>'+cloudRoster.map(c=>'<div class="plan-row"><div class="pico">'+(c.avatar||"🦊")+'</div><div><strong>'+escapeText(c.display_name)+'</strong><small>Age group '+c.age_band+' · Parent-approved sharing</small></div></div>').join(""):'<div class="muted">No family has joined a classroom yet. A teacher can view child progress only after the parent shares it.</div>';
+  $("teacherRoster").innerHTML=cloudRoster.length?'<h3 style="font-size:12px;margin:6px 0 8px">Children whose parents approved classroom sharing</h3>'+cloudRoster.map(c=>{const entries=cloudTeacherProgress.filter(p=>p.child_id===c.id);return '<div class="plan-row"><div class="pico">'+(c.avatar||"🦊")+'</div><div><strong>'+escapeText(c.display_name)+'</strong><small>Age '+c.age_band+' · '+entries.length+' activities · '+entries.reduce((n,p)=>n+(p.stars||0),0)+' stars · Parent-approved sharing</small></div></div>'}).join(""):'<div class="muted">No family has joined a classroom yet. A teacher can view child progress only after the parent shares it.</div>';
 }
 function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 async function addCloudChild(){
@@ -435,7 +448,7 @@ function handleCloudControls(){
   $("saveCloudChild").addEventListener("click",addCloudChild);
   $("createClassBtn").addEventListener("click",createClass);
   $("joinClassBtn").addEventListener("click",joinClass);
-  $("activeChildSelect").addEventListener("change",()=>{activeCloudChildId=$("activeChildSelect").value||null;});
+  $("activeChildSelect").addEventListener("change",async()=>{activeCloudChildId=$("activeChildSelect").value||null;cloudChildProgress=[];if(supa&&activeCloudChildId){const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(100);if(!error)cloudChildProgress=data||[]}renderCloudParent()});
   $("signOutBtn").addEventListener("click",async()=>{if(supa)await supa.auth.signOut();cloudUser=null;cloudProfile=null;updateAccountUI();toast("Signed out.")});
   document.addEventListener("click",async e=>{
     const copy=e.target.closest("[data-copy-code]");if(copy){try{await navigator.clipboard.writeText(copy.dataset.copyCode);toast("Class code copied.")}catch{toast("Class code: "+copy.dataset.copyCode)}}

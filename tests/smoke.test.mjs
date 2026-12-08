@@ -518,6 +518,71 @@ test('e-Invoice creates recipient-generated RCMDOM and RCMIMP self-invoices with
  assert.throws(()=>makePayload({...base,einvoiceSupplyType:'RCMIMP',einvoiceRcmOriginCountry:'US'},{description:'Laptop',hsn:'847130',unit:'NOS',type:'goods',qty:'1',rate:'1000',discount:'0',gstRate:'18'}),/Every RCMIMP item must be a service/);
 });
 
+test('GST calculator computes inclusive, exclusive and intra/inter-state tax accurately at runtime', async () => {
+ const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const start=source.indexOf('function calcGST(){');
+ const end=source.indexOf("['gstAmount'",start);
+ assert.ok(start>=0&&end>start);
+ const elements=new Map();
+ const values={gstAmount:'1180',gstRate:'18',gstMode:'inclusive',gstSupplyType:'intra'};
+ const get=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:''});return elements.get(id);};
+ const money=n=>'₹'+(Number.isFinite(n)?n:0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const context={$:get,money};
+ runInNewContext(source.slice(start,end)+';globalThis.__calcGST=calcGST;',context);
+ context.__calcGST();
+ assert.equal(get('taxable').textContent,'₹1,000.00');
+ assert.equal(get('gstTax').textContent,'₹180.00');
+ assert.equal(get('gstBreakup').textContent,'CGST ₹90.00 + SGST ₹90.00');
+ assert.equal(get('gstTotal').textContent,'₹1,180.00');
+ get('gstSupplyType').value='inter';
+ context.__calcGST();
+ assert.equal(get('gstBreakup').textContent,'IGST ₹180.00');
+ get('gstAmount').value='1000';get('gstMode').value='exclusive';
+ context.__calcGST();
+ assert.equal(get('taxable').textContent,'₹1,000.00');
+ assert.equal(get('gstTax').textContent,'₹180.00');
+ assert.equal(get('gstTotal').textContent,'₹1,180.00');
+});
+
+test('Salary calculator returns gross pay, deductions and take-home at runtime', async () => {
+ const source=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const start=source.indexOf('function calcSalary(){');
+ const end=source.indexOf("['basic'",start);
+ assert.ok(start>=0&&end>start);
+ const values={basic:'20000',hra:'8000',allowance:'4000',pf:'1800',ptax:'200',deduct:'1000'};
+ const elements=new Map();
+ const get=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:''});return elements.get(id);};
+ const money=n=>'₹'+(Number.isFinite(n)?n:0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const context={$:get,money};
+ runInNewContext(source.slice(start,end)+';globalThis.__calcSalary=calcSalary;',context);
+ context.__calcSalary();
+ assert.equal(get('gross').textContent,'₹32,000.00');
+ assert.equal(get('deductions').textContent,'₹3,000.00');
+ assert.equal(get('takehome').textContent,'₹29,000.00');
+});
+
+test('Product costing calculates wastage-adjusted landed unit cost and rejects incompatible units at runtime', async () => {
+ const source=await readFile(new URL('../costing.js',import.meta.url),'utf8');
+ const start=source.indexOf('const units={');
+ const end=source.indexOf("$('calculateCost')",start);
+ assert.ok(start>=0&&end>start);
+ const values={costQty:'100',costPrice:'10000',costGst:'1800',costFreight:'200',costLoading:'100',costOther:'50',costWaste:'10',costTargetQty:'1',costUnit:'kg',costTargetUnit:'kg',costSellingPrice:'150',costCustomName:'',costCustomFactor:'1',costName:'Test product',costCategory:'Raw material'};
+ const elements=new Map();
+ const get=id=>{if(!elements.has(id))elements.set(id,{value:values[id]??'',textContent:'',hidden:false});return elements.get(id);};
+ const context={document:{getElementById:get}};
+ runInNewContext(source.slice(start,end)+';globalThis.__calculateCost=calculate;',context);
+ context.__calculateCost();
+ assert.equal(get('costTotal').textContent,'₹12,150.00');
+ assert.equal(get('costUsable').textContent,'90 kg');
+ assert.equal(get('costPerUnit').textContent,'₹135.00');
+ assert.equal(get('costUnitProfit').textContent,'₹15.00');
+ assert.equal(get('costMargin').textContent,'10.00%');
+ get('costTargetUnit').value='litre';
+ context.__calculateCost();
+ assert.match(get('costError').textContent,/cannot be converted automatically/);
+ assert.equal(get('costResults').hidden,true);
+});
+
 test('Public launch metadata clearly presents FreeKaam as free and discoverable', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  for(const marker of ['name="robots" content="index,follow','rel="canonical" href="https://freekaam.onrender.com/"','property="og:title"','name="twitter:card"','"@type":"WebApplication"','"price":"0"','No signup or subscription']) assert.ok(html.includes(marker),'missing public launch metadata: '+marker);

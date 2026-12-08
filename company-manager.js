@@ -121,7 +121,9 @@
         <p class="company-note">Company data stays in this browser profile. A mobile number is a local identifier only; it is not OTP verification or online account recovery.</p>
       </form>
       <p id="companyStatus" class="company-note" aria-live="polite"></p>`;
-    nav.parentNode.insertBefore(section, nav);
+    const footer=document.querySelector('footer');
+    if(footer?.parentNode) footer.parentNode.insertBefore(section,footer);
+    else nav.parentNode.appendChild(section);
     const select = section.querySelector('#companySelect');
     const renderCurrent = () => {
       const company=registry.companies.find(c=>c.id===activeId);

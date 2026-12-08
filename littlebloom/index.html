@@ -296,10 +296,10 @@ async function initCloud(){
 async function ensureCloudProfile(){
   if(!supa||!cloudUser)return;
   const displayName=(cloudUser.user_metadata?.display_name||state.name||"").trim();
-  const {data:existing,error:readError}=await supa.from("profiles").select("role,display_name").eq("id",cloudUser.id).maybeSingle();
+  const {data:existing,error:readError}=await supa.from("profiles").select("id,role,display_name").eq("id",cloudUser.id).maybeSingle();
   if(readError)throw readError;
-  const roleToSave=authMode==="signup"?(requestedRole||"parent"):(existing?.role||requestedRole||"parent");
-  const {data,error}=await supa.from("profiles").upsert({id:cloudUser.id,display_name:existing?.display_name||displayName,role:roleToSave,updated_at:new Date().toISOString()},{onConflict:"id"}).select("id,display_name,role").single();
+  if(existing){cloudProfile=existing;return}
+  const {data,error}=await supa.from("profiles").insert({id:cloudUser.id,display_name:displayName,role:authMode==="signup"?(requestedRole||"parent"):"parent"}).select("id,display_name,role").single();
   if(error)throw error;
   cloudProfile=data;
 }
@@ -440,7 +440,7 @@ async function joinClass(){
   if(!/^[A-Z0-9]{10}$/.test(code)){toast("Enter the 10-character class code.");return}
   if(!$("shareConsent").checked){toast("Please confirm the child-progress sharing consent.");return}
   try{
-    const {data,error}=await supa.rpc("join_class_with_child",{p_join_code:code,p_child_id:childId});
+    const {data,error}=await supa.rpc("join_class_with_child",{p_join_code:code,p_child_id:childId,p_parent_consent:true});
     if(error)throw error;
     $("joinClassCode").value="";$("shareConsent").checked=false;await loadCloudData();toast("Class joined. Parent-approved progress sharing is active.");
   }catch(err){toast("Could not join class: "+err.message)}

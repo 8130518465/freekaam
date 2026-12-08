@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">FreeKaam — Free business tools for India</title>
+<desc id="desc">Free GST, invoice, stock, cashbook, costing and accounting tools. No signup or monthly subscription.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#091321"/><stop offset="1" stop-color="#142b37"/></linearGradient>
+ <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#d4ff70"/><stop offset="1" stop-color="#a8ed46"/></linearGradient>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="1100" cy="40" r="220" fill="#1f6758" opacity=".35"/>
+<circle cx="1070" cy="80" r="145" fill="#244c50" opacity=".42"/>
+<rect x="60" y="55" width="1080" height="520" rx="38" fill="none" stroke="#526a7d" stroke-width="2" opacity=".8"/>
+<rect x="100" y="96" width="66" height="66" rx="18" fill="url(#lime)"/>
+<text x="133" y="145" text-anchor="middle" font-family="Arial,sans-serif" font-size="47" font-weight="800" fill="#0a1725">F</text>
+<text x="188" y="144" font-family="Arial,sans-serif" font-size="42" font-weight="800" fill="#f5f8fc">FreeKaam</text>
+<rect x="936" y="105" width="146" height="48" rx="24" fill="url(#lime)"/>
+<text x="1009" y="136" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="800" fill="#0a1725">100% FREE</text>
+<text x="102" y="278" font-family="Arial,sans-serif" font-size="63" font-weight="800" fill="#f5f8fc">Business tools.</text>
+<text x="102" y="350" font-family="Arial,sans-serif" font-size="53" font-weight="800" fill="#c7f36b">Bina monthly fee ke.</text>
+<text x="104" y="410" font-family="Arial,sans-serif" font-size="24" fill="#bdcbd8">GST  •  Invoice  •  Stock  •  Cashbook  •  Costing  •  Accounting</text>
+<rect x="102" y="475" width="470" height="58" rx="29" fill="url(#lime)"/>
+<text x="337" y="512" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="800" fill="#0a1725">TRY IT FREE  →  freekaam.onrender.com</text>
+<rect x="820" y="198" width="258" height="228" rx="24" fill="#17263a" stroke="#5d788c" stroke-width="2"/>
+<text x="850" y="239" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#c7f36b">FREEKAAM</text>
+<path d="M850 257h198" stroke="#536b81" stroke-width="2"/>
+<text x="850" y="291" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#9fb1c3">GST CALCULATOR</text>
+<text x="850" y="345" font-family="Arial,sans-serif" font-size="39" font-weight="800" fill="#f4f7fb">₹ 1,180.00</text>
+<text x="850" y="384" font-family="Arial,sans-serif" font-size="16" fill="#bdcbd8">Invoice maker</text>
+<text x="850" y="411" font-family="Arial,sans-serif" font-size="16" fill="#bdcbd8">Stock &amp; accounts</text>
+<text x="102" y="562" font-family="Arial,sans-serif" font-size="16" fill="#94a7ba">No signup  •  No subscription  •  Your data stays in this browser</text>
+</svg>

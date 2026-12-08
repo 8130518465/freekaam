@@ -1,5 +1,5 @@
-const CACHE = "littlebloom-static-v1";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./runtime-config.js"];
+const CACHE = "littlebloom-static-v2";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./runtime-config.js", "./privacy.html"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });

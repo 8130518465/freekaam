@@ -104,7 +104,7 @@
     <div class="panel"><h3>Learning by subject</h3><p class="muted">Completed activities in each area</p><div class="bar-list" id="subjectBars"></div></div>
     <div class="panel"><h3>Little achievements</h3><p class="muted">Celebrate effort and curiosity</p><div class="badge-grid" id="badgeGrid"></div></div>
     <div class="panel"><h3>Weekly rhythm</h3><p class="muted">Days with at least one completed activity</p><div class="bar-list" id="weekBars"></div></div>
-    <div class="panel"><h3>Grown-up note</h3><p class="muted">A few helpful reminders</p><ul style="padding-left:16px;color:#626984;font-size:10px;line-height:1.9;margin:0"><li>Keep learning sessions short and joyful.</li><li>Ask your child to explain what they noticed.</li><li>Celebrate trying, not just getting answers right.</li><li>Progress is saved only in this browser on this device.</li></ul></div>
+    <div class="panel"><h3>Grown-up note</h3><p class="muted">A few helpful reminders</p><ul style="padding-left:16px;color:#626984;font-size:10px;line-height:1.9;margin:0"><li>Keep learning sessions short and joyful.</li><li>Ask your child to explain what they noticed.</li><li>Celebrate trying, not just getting answers right.</li><li id="parentStorageNote">Progress is saved on this device until a cloud child profile is selected.</li></ul></div>
   </div>
   <div class="section-head"><div><h2>Family cloud space</h2><p>Sign in to keep profiles and progress across devices</p></div></div>
   <div class="panel" style="margin-bottom:14px">
@@ -161,7 +161,7 @@
 </div>
 <div class="modal" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle"><div class="modal-box"><div class="modal-head"><h2 id="quizTitle">Little challenge</h2><button class="close" data-close aria-label="Close">×</button></div><div class="quiz-meta" id="quizMeta"></div><div class="question" id="questionText"></div><div class="question-sub" id="questionSub"></div><div class="answers" id="answerGrid"></div><div class="feedback" id="feedback" aria-live="polite"></div><button class="quiz-next" id="nextQuestion" disabled>Choose an answer</button></div></div>
 <div class="modal" id="storyModal" role="dialog" aria-modal="true" aria-labelledby="storyTitle"><div class="modal-box"><div class="modal-head"><h2 id="storyTitle">Story time</h2><button class="close" data-close aria-label="Close">×</button></div><div id="storyBody" class="story-text"></div><div class="toolbar"><button class="small-primary" id="speakStory">🔊 Read aloud</button><button class="outline-btn" id="stopStory">Stop</button></div><p style="font-size:9px;color:#626984">Audio uses your device's built-in speech voice when available.</p></div></div>
-<div class="modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="modal-box"><div class="modal-head"><h2 id="profileTitle">Little learner profile</h2><button class="close" data-close aria-label="Close">×</button></div><p style="font-size:11px;color:#626984">Choose a nickname and age range. This profile stays on this device.</p><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Child's nickname</label><input id="childName" class="search" style="width:100%;max-width:none" maxlength="18" placeholder="Aarav"><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Age group</label><select id="childAge" class="filter" style="width:100%"><option value="3-4">3–4 years</option><option value="5-6">5–6 years</option><option value="7-8">7–8 years</option></select><div style="display:flex;justify-content:flex-end;margin-top:17px"><button class="small-primary" id="saveProfile">Save profile</button></div></div></div>
+<div class="modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="modal-box"><div class="modal-head"><h2 id="profileTitle">Little learner profile</h2><button class="close" data-close aria-label="Close">×</button></div><p id="profileStorageNote" style="font-size:11px;color:#626984">Choose a nickname and age range. This profile stays on this device.</p><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Child's nickname</label><input id="childName" class="search" style="width:100%;max-width:none" maxlength="40" placeholder="Aarav"><label style="display:block;font-size:10px;font-weight:800;margin:12px 0 5px">Age group</label><select id="childAge" class="filter" style="width:100%"><option value="3-4">3–4 years</option><option value="5-6">5–6 years</option><option value="7-8">7–8 years</option></select><div style="display:flex;justify-content:flex-end;margin-top:17px"><button class="small-primary" id="saveProfile">Save profile</button></div></div></div>
 <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><div class="modal-box">
   <div class="modal-head"><h2 id="authTitle">Your LittleBloom account</h2><button class="close" data-close aria-label="Close">×</button></div>
   <p id="authIntro" style="font-size:11px;color:#626984;line-height:1.55">An adult account manages learning profiles. Children use the activities without their own login. Teachers see a child only after the parent chooses to share progress.</p>
@@ -317,6 +317,8 @@ function renderParent(){
   $("weekBars").innerHTML=days.map((d,i)=>{const dt=new Date(monday);dt.setDate(monday.getDate()+i);const yes=p.dayKeys.has(localDateKey(dt));return '<div class="bar-line"><span>'+d+'</span><div class="progress"><i style="width:'+(yes?100:0)+'%;background:#68cba5"></i></div><b>'+(yes?"✓":"—")+'</b></div>'}).join("");
   const note=$("parentProgressDescription");
   if(note)note.textContent=p.cloudMode?"Showing cloud progress for "+p.childName+". This profile syncs across signed-in devices.":"Showing learning saved in this browser on this device. Sign in and select a cloud child profile to sync across devices.";
+  const storageNote=$("parentStorageNote");
+  if(storageNote)storageNote.textContent=p.cloudMode?"Progress is synced to this child's cloud profile when a lesson is completed.":"Progress stays in this browser on this device until you sign in and select a cloud child profile.";
 }
 function route(view){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$("view-"+view).classList.add("active");document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));if(view==="parent"){renderParent();renderCloudParent()}if(view==="teacher")renderTeacherCloud();window.scrollTo({top:0,behavior:"smooth"})}
 function updateStreak(){const d=today();if(state.lastDate===d)return;const y=new Date();y.setDate(y.getDate()-1);const yesterday=localDateKey(y);state.streak=state.lastDate===yesterday?state.streak+1:1;state.bestStreak=Math.max(state.bestStreak,state.streak);state.lastDate=d;if(!state.activityDays.includes(d))state.activityDays.push(d);state.activityDays=state.activityDays.slice(-30)}
@@ -647,9 +649,34 @@ async function removeCloudChild(id){
   await loadCloudData();toast("Child profile removed.");
 }
 
-function renderAll(){renderStats();renderLearn();renderGames();renderWorksheets();renderStories();$("dateLabel").textContent=new Intl.DateTimeFormat(state.lang==="hi"?"hi-IN":"en-IN",{weekday:"short",month:"short",day:"numeric"}).format(new Date());$("ageBtn").textContent="Age "+state.age+" ▾";$("childName").value=state.name;$("childAge").value=state.age}
+async function saveLearnerProfile(){
+  const name=$("childName").value.trim().slice(0,40);
+  const age=$("childAge").value;
+  if(!name){toast("Enter a nickname first.");return}
+  const button=$("saveProfile");
+  button.disabled=true;
+  try{
+    if(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId){
+      const {error}=await supa.from("children").update({display_name:name,age_band:age}).eq("id",activeCloudChildId);
+      if(error)throw error;
+      state.name=name;state.age=age;localStorage.setItem(STORE,JSON.stringify(state));
+      await loadCloudData();
+      $("profileModal").classList.remove("open");
+      toast("Cloud child profile updated.");
+    }else{
+      state.name=name;state.age=age;save();renderAll();
+      $("profileModal").classList.remove("open");
+      toast("Profile saved on this device.");
+    }
+  }catch(err){
+    toast("Could not update profile: "+(err.message||"Try again."));
+  }finally{
+    button.disabled=false;
+  }
+}
+function renderAll(){renderStats();renderLearn();renderGames();renderWorksheets();renderStories();$("dateLabel").textContent=new Intl.DateTimeFormat(state.lang==="hi"?"hi-IN":"en-IN",{weekday:"short",month:"short",day:"numeric"}).format(new Date());$("ageBtn").textContent="Age "+state.age+" ▾";$("childName").value=state.name;$("childAge").value=state.age;const cloudLinked=Boolean(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId);$("profileStorageNote").textContent=cloudLinked?"This learner is linked to your parent account. Saving here updates the cloud child profile.":"This profile stays on this device."}
 document.addEventListener("click",e=>{const v=e.target.closest("[data-view]");if(v){route(v.dataset.view);return}const go=e.target.closest("[data-go]");if(go){route(go.dataset.go);return}const act=e.target.closest("[data-activity]");if(act){startActivity(act.dataset.activity);return}const ans=e.target.closest("[data-answer]");if(ans){answer(ans.dataset.answer,ans);return}const pr=e.target.closest("[data-print]");if(pr){printSheet(pr.dataset.print);return}const st=e.target.closest("[data-story]");if(st){openStory(st.dataset.story);return}if(e.target.matches("[data-close]")){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"));if("speechSynthesis"in window)speechSynthesis.cancel()}});
-$("nextQuestion").addEventListener("click",next);$("learnSearch").addEventListener("input",renderLearn);$("learnFilter").addEventListener("change",renderLearn);$("speakStory").addEventListener("click",speak);$("stopStory").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});$("profileBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("ageBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("saveProfile").addEventListener("click",()=>{state.name=$("childName").value.trim()||"Little Learner";state.age=$("childAge").value;save();renderAll();$("profileModal").classList.remove("open");toast("Profile saved on this device.")});$("langBtn").addEventListener("click",()=>{state.lang=state.lang==="en"?"hi":"en";save();renderAll();toast(state.lang==="hi"?"हिंदी चुनी गई":"English selected")});$("printPlan").addEventListener("click",()=>printSheet("colours"));$("hideInstall").addEventListener("click",()=>$("installBanner").style.display="none");$("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBanner").style.display="none"});
+$("nextQuestion").addEventListener("click",next);$("learnSearch").addEventListener("input",renderLearn);$("learnFilter").addEventListener("change",renderLearn);$("speakStory").addEventListener("click",speak);$("stopStory").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});$("profileBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("ageBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("saveProfile").addEventListener("click",saveLearnerProfile);$("langBtn").addEventListener("click",()=>{state.lang=state.lang==="en"?"hi":"en";save();renderAll();toast(state.lang==="hi"?"हिंदी चुनी गई":"English selected")});$("printPlan").addEventListener("click",()=>printSheet("colours"));$("hideInstall").addEventListener("click",()=>$("installBanner").style.display="none");$("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBanner").style.display="none"});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBanner").style.display="flex"});
 window.addEventListener("appinstalled",()=>{$("installBanner").style.display="none";toast("LittleBloom is installed!")});
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));

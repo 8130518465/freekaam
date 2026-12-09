@@ -7,6 +7,7 @@ const { JSDOM } = require("/tmp/littlebloom-test/node_modules/jsdom");
 
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const librarySource = fs.readFileSync(path.join(root, "learning-library.js"), "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const config = fs.readFileSync(path.join(root, "runtime-config.js"), "utf8");
@@ -21,12 +22,12 @@ const closeAt = appScript.lastIndexOf("})();");
 assert.ok(closeAt >= 0, "Application IIFE terminator not found");
 
 const testHooks = "\nwindow.__LB_TEST__ = {\n" +
-"  data: () => ({ activities, games, worksheets, stories, ageQuestionSets }),\n" +
+"  data: () => ({ activities, games, worksheets, stories, ageQuestionSets, learningLibrary }),\n" +
 "  state: () => state,\n" +
 "  questions: () => quizQuestions,\n" +
 "  setAge: age => { state.age = age; renderAll(); },\n" +
 "  startActivity, answer, next, openStory, speak, printSheet, route, renderAll,\n" +
-"  renderParent, renderCloudParent, renderTeacherCloud,\n" +
+"  renderParent, renderCloudParent, renderTeacherCloud, renderStudyLibrary, openStudyLesson, completeStudyLesson, isStudyUnitComplete,\n" +
 "  currentProgressSnapshot, addCloudChild, createClass, joinClass, revokeEnrolment,\n" +
 "  removeCloudChild,\n" +
 "  setCloudContext(values) {\n" +
@@ -44,7 +45,8 @@ const testHooks = "\nwindow.__LB_TEST__ = {\n" +
 "  disableCloudReload() { loadCloudData = async () => {}; }\n" +
 "};\n";
 appScript = appScript.slice(0, closeAt) + testHooks + appScript.slice(closeAt);
-const instrumentedHtml = html.replace(inlineScripts[0][0], "<script>" + appScript + "</script>");
+const withLibrary = html.replace('<script src="./learning-library.js"></script>', "<script>" + librarySource + "</script>");
+const instrumentedHtml = withLibrary.replace(inlineScripts[0][0], "<script>" + appScript + "</script>");
 
 let printCount = 0;
 const spoken = [];
@@ -128,7 +130,8 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v4/);
+  assert.match(worker, /littlebloom-static-v5/);
+  assert.match(worker, /learning-library\\.js/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
   assert.match(privacy, /Privacy & child safety/i);
   assert.match(privacy, /parent-approved/i);
@@ -149,9 +152,26 @@ async function run() {
   assert.ok(data.worksheets.length >= 5, "Expected multiple printable worksheets");
   assert.equal(data.stories.length, 3, "Expected three original stories");
   assert.ok(data.games.length >= 4, "Expected at least four games");
+  assert.equal(data.learningLibrary.length, 5, "Expected five study subject groups");
+  const allStudyUnits = data.learningLibrary.flatMap(course => course.units);
+  assert.equal(allStudyUnits.length, 15, "Expected fifteen guided study topics");
+  for (const course of data.learningLibrary) {
+    assert.ok(course.units.length >= 2, "Study subject is too small: " + course.subject);
+    for (const unit of course.units) {
+      for (const age of ["3-4", "5-6", "7-8"]) {
+        const lesson = unit.levels[age];
+        assert.ok(lesson, "Missing age level: " + unit.id + "/" + age);
+        assert.ok(lesson.goal?.length === 2, "Missing bilingual lesson goal: " + unit.id + "/" + age);
+        assert.ok(lesson.teach?.length >= 3, "Lesson needs step-by-step teaching: " + unit.id + "/" + age);
+        assert.ok(lesson.examples?.length >= 2, "Lesson needs worked examples: " + unit.id + "/" + age);
+        assert.ok(lesson.practice?.length >= 2, "Lesson needs independent practice: " + unit.id + "/" + age);
+        assert.ok(lesson.remember?.length === 2, "Lesson needs a bilingual recap: " + unit.id + "/" + age);
+      }
+    }
+  }
   const ageBands = ["3-4", "5-6", "7-8"];
 
-  // Every activity must start, render four questions, accept answers and award stars
+  // Every study topic opens at each age level and presents a complete lesson.\n  for (const age of ageBands) {\n    api.setAge(age);\n    assert.equal(get("studyLibraryGrid").querySelectorAll("[data-study-lesson]").length, 15);\n    for (const unit of allStudyUnits) {\n      api.openStudyLesson(unit.id);\n      const band = unit.levels[age];\n      const reader = get("studyLessonContent").textContent;\n      assert.equal(get("studyLessonTitle").textContent, unit.title);\n      assert.ok(reader.includes(band.teach[0][0]) || reader.includes(band.teach[0][1]), "Lesson explanation missing: " + unit.id + "/" + age);\n      assert.ok(reader.includes(band.examples[0][0]) || reader.includes(band.examples[0][1]), "Lesson example missing: " + unit.id + "/" + age);\n      assert.ok(reader.includes(band.practice[0][0]) || reader.includes(band.practice[0][1]), "Lesson practice missing: " + unit.id + "/" + age);\n      get("studyLessonModal").classList.remove("open");\n    }\n  }\n  api.state().lang = "hi";\n  api.renderAll();\n  api.openStudyLesson("swar-vyanjan");\n  assert.ok(get("studyLessonContent").textContent.includes("स्वर"), "Hindi lesson text did not render");\n  get("studyLessonModal").classList.remove("open");\n  api.state().lang = "en";\n  api.setAge("5-6");\n\n  // Every activity must start, render four questions, accept answers and award stars
   // for each supported age band.
   let expectedHistory = 0;
   for (const age of ageBands) {
@@ -217,7 +237,7 @@ async function run() {
   }
   assert.equal(printCount - initialPrintCount, data.worksheets.length);
 
-  // Parent dashboard shows local-vs-cloud storage honestly.
+  // Completing a study lesson saves local progress and does not award game stars.\n  const lessonStarsBefore = api.state().stars;\n  const lessonCountBefore = api.currentProgressSnapshot().lessons;\n  api.openStudyLesson("add-subtract");\n  await api.completeStudyLesson();\n  assert.ok(api.isStudyUnitComplete("add-subtract"));\n  assert.equal(api.currentProgressSnapshot().lessons, lessonCountBefore + 1);\n  assert.equal(api.state().stars, lessonStarsBefore);\n  assert.ok(api.state().studyCompleted.includes("add-subtract"));\n  assert.match(get("studyCompletionStatus").textContent, /Great work/);\n\n  // Parent dashboard shows local-vs-cloud storage honestly.
   api.route("parent");
   assert.match(get("parentStorageNote").textContent, /stays in this browser/i);
 
@@ -255,7 +275,7 @@ async function run() {
   assert.equal(storyInsert.payload.child_id, "child-test");
   assert.equal(storyInsert.payload.stars, 0);
 
-  get("childName").value = "Updated Child";
+  api.openStudyLesson("body-senses");\n  await api.completeStudyLesson();\n  const lessonCloudInsert = calls.find(call => call.table === "activity_completions" && call.operation === "insert" && call.payload.activity_id === "lesson_body-senses");\n  assert.ok(lessonCloudInsert, "Study lesson completion was not synced to the selected cloud child");\n  assert.equal(lessonCloudInsert.payload.child_id, "child-test");\n  assert.equal(lessonCloudInsert.payload.subject, "World");\n  assert.ok(api.isStudyUnitComplete("body-senses"));\n\n  get("childName").value = "Updated Child";
   get("childAge").value = "7-8";
   get("saveProfile").click();
   await new Promise(resolve => setImmediate(resolve));
@@ -341,7 +361,7 @@ async function run() {
   console.log("- " + data.activities.length + " activities × " + ageBands.length + " age bands (" + expectedHistory + " completed quiz flows)");
   console.log("- " + data.games.length + " games, " + data.stories.length + " stories, " + data.worksheets.length + " printable worksheets");
   console.log("- Local profile, cloud progress, child editing, parent consent and teacher classroom flows");
-  console.log("- PWA manifest, service-worker cache, privacy page and database safeguards");
+  console.log("- " + allStudyUnits.length + " bilingual study topics × 3 age bands (" + allStudyUnits.length * 3 + " guided lessons)");\n  console.log("- Study reader, examples, practice tasks, Hindi text and local/cloud completion tracking");\n  console.log("- PWA manifest, service-worker cache, privacy page and database safeguards");
   window.close();
 }
 

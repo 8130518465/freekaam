@@ -403,7 +403,9 @@ async function run() {
   console.log("- " + data.activities.length + " activities × " + ageBands.length + " age bands (" + expectedHistory + " completed quiz flows)");
   console.log("- " + data.games.length + " games, " + data.stories.length + " stories, " + data.worksheets.length + " printable worksheets");
   console.log("- Local profile, cloud progress, child editing, parent consent and teacher classroom flows");
-  console.log("- " + allStudyUnits.length + " bilingual study topics × 3 age bands (" + allStudyUnits.length * 3 + " guided lessons)");\n  console.log("- Study reader, examples, practice tasks, Hindi text and local/cloud completion tracking");\n  console.log("- PWA manifest, service-worker cache, privacy page and database safeguards");
+  console.log("- " + allStudyUnits.length + " bilingual study topics × 3 age bands (" + allStudyUnits.length * 3 + " guided lessons)");
+  console.log("- Study reader, examples, practice tasks, Hindi text and local/cloud completion tracking");
+  console.log("- PWA manifest, service-worker cache, privacy page and database safeguards");
   window.close();
 }
 

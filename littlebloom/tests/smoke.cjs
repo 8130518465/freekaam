@@ -171,7 +171,28 @@ async function run() {
   }
   const ageBands = ["3-4", "5-6", "7-8"];
 
-  // Every study topic opens at each age level and presents a complete lesson.\n  for (const age of ageBands) {\n    api.setAge(age);\n    assert.equal(get("studyLibraryGrid").querySelectorAll("[data-study-lesson]").length, 15);\n    for (const unit of allStudyUnits) {\n      api.openStudyLesson(unit.id);\n      const band = unit.levels[age];\n      const reader = get("studyLessonContent").textContent;\n      assert.equal(get("studyLessonTitle").textContent, unit.title);\n      assert.ok(reader.includes(band.teach[0][0]) || reader.includes(band.teach[0][1]), "Lesson explanation missing: " + unit.id + "/" + age);\n      assert.ok(reader.includes(band.examples[0][0]) || reader.includes(band.examples[0][1]), "Lesson example missing: " + unit.id + "/" + age);\n      assert.ok(reader.includes(band.practice[0][0]) || reader.includes(band.practice[0][1]), "Lesson practice missing: " + unit.id + "/" + age);\n      get("studyLessonModal").classList.remove("open");\n    }\n  }\n  api.state().lang = "hi";\n  api.renderAll();\n  api.openStudyLesson("swar-vyanjan");\n  assert.ok(get("studyLessonContent").textContent.includes("स्वर"), "Hindi lesson text did not render");\n  get("studyLessonModal").classList.remove("open");\n  api.state().lang = "en";\n  api.setAge("5-6");\n\n  // Every activity must start, render four questions, accept answers and award stars
+  // Every study topic opens at each age level and presents a complete lesson.
+  for (const age of ageBands) {
+    api.setAge(age);
+    assert.equal(get("studyLibraryGrid").querySelectorAll("[data-study-lesson]").length, 15);
+    for (const unit of allStudyUnits) {
+      api.openStudyLesson(unit.id);
+      const band = unit.levels[age];
+      const reader = get("studyLessonContent").textContent;
+      assert.equal(get("studyLessonTitle").textContent, unit.title);
+      assert.ok(reader.includes(band.teach[0][0]) || reader.includes(band.teach[0][1]), "Lesson explanation missing: " + unit.id + "/" + age);
+      assert.ok(reader.includes(band.examples[0][0]) || reader.includes(band.examples[0][1]), "Lesson example missing: " + unit.id + "/" + age);
+      assert.ok(reader.includes(band.practice[0][0]) || reader.includes(band.practice[0][1]), "Lesson practice missing: " + unit.id + "/" + age);
+      get("studyLessonModal").classList.remove("open");
+    }
+  }
+  api.state().lang = "hi";
+  api.renderAll();
+  api.openStudyLesson("swar-vyanjan");
+  assert.ok(get("studyLessonContent").textContent.includes("स्वर"), "Hindi lesson text did not render");
+  get("studyLessonModal").classList.remove("open");
+  api.state().lang = "en";
+  api.setAge("5-6");\n\n  // Every activity must start, render four questions, accept answers and award stars
   // for each supported age band.
   let expectedHistory = 0;
   for (const age of ageBands) {
@@ -237,7 +258,18 @@ async function run() {
   }
   assert.equal(printCount - initialPrintCount, data.worksheets.length);
 
-  // Completing a study lesson saves local progress and does not award game stars.\n  const lessonStarsBefore = api.state().stars;\n  const lessonCountBefore = api.currentProgressSnapshot().lessons;\n  api.openStudyLesson("add-subtract");\n  await api.completeStudyLesson();\n  assert.ok(api.isStudyUnitComplete("add-subtract"));\n  assert.equal(api.currentProgressSnapshot().lessons, lessonCountBefore + 1);\n  assert.equal(api.state().stars, lessonStarsBefore);\n  assert.ok(api.state().studyCompleted.includes("add-subtract"));\n  assert.match(get("studyCompletionStatus").textContent, /Great work/);\n\n  // Parent dashboard shows local-vs-cloud storage honestly.
+  // Completing a study lesson saves local progress and does not award game stars.
+  const lessonStarsBefore = api.state().stars;
+  const lessonCountBefore = api.currentProgressSnapshot().lessons;
+  api.openStudyLesson("add-subtract");
+  await api.completeStudyLesson();
+  assert.ok(api.isStudyUnitComplete("add-subtract"));
+  assert.equal(api.currentProgressSnapshot().lessons, lessonCountBefore + 1);
+  assert.equal(api.state().stars, lessonStarsBefore);
+  assert.ok(api.state().studyCompleted.includes("add-subtract"));
+  assert.match(get("studyCompletionStatus").textContent, /Great work/);
+
+  // Parent dashboard shows local-vs-cloud storage honestly.
   api.route("parent");
   assert.match(get("parentStorageNote").textContent, /stays in this browser/i);
 
@@ -275,7 +307,15 @@ async function run() {
   assert.equal(storyInsert.payload.child_id, "child-test");
   assert.equal(storyInsert.payload.stars, 0);
 
-  api.openStudyLesson("body-senses");\n  await api.completeStudyLesson();\n  const lessonCloudInsert = calls.find(call => call.table === "activity_completions" && call.operation === "insert" && call.payload.activity_id === "lesson_body-senses");\n  assert.ok(lessonCloudInsert, "Study lesson completion was not synced to the selected cloud child");\n  assert.equal(lessonCloudInsert.payload.child_id, "child-test");\n  assert.equal(lessonCloudInsert.payload.subject, "World");\n  assert.ok(api.isStudyUnitComplete("body-senses"));\n\n  get("childName").value = "Updated Child";
+  api.openStudyLesson("body-senses");
+  await api.completeStudyLesson();
+  const lessonCloudInsert = calls.find(call => call.table === "activity_completions" && call.operation === "insert" && call.payload.activity_id === "lesson_body-senses");
+  assert.ok(lessonCloudInsert, "Study lesson completion was not synced to the selected cloud child");
+  assert.equal(lessonCloudInsert.payload.child_id, "child-test");
+  assert.equal(lessonCloudInsert.payload.subject, "World");
+  assert.ok(api.isStudyUnitComplete("body-senses"));
+
+  get("childName").value = "Updated Child";
   get("childAge").value = "7-8";
   get("saveProfile").click();
   await new Promise(resolve => setImmediate(resolve));

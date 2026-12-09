@@ -67,7 +67,7 @@ jobs:
 
           required_ui = ["childGuardianConsent", "shareConsent", "adultConsent", "privacy.html", "delete-littlebloom-account"]
           for marker in required_ui:
-              if marker not in source:
+              if marker not in source + app_source:
                   raise SystemExit("Missing privacy/consent safeguard: " + marker)
 
           required_sql = [

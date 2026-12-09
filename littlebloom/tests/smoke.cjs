@@ -1,0 +1,341 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { JSDOM } = require("/tmp/littlebloom-test/node_modules/jsdom");
+
+const root = path.resolve(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+const config = fs.readFileSync(path.join(root, "runtime-config.js"), "utf8");
+const privacy = fs.readFileSync(path.join(root, "privacy.html"), "utf8");
+const schema = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf8").toLowerCase();
+const deletion = fs.readFileSync(path.join(root, "supabase/functions/delete-littlebloom-account/index.ts"), "utf8");
+
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.equal(inlineScripts.length, 1, "Expected one inline application script");
+let appScript = inlineScripts[0][1];
+const closeAt = appScript.lastIndexOf("})();");
+assert.ok(closeAt >= 0, "Application IIFE terminator not found");
+
+const testHooks = "\nwindow.__LB_TEST__ = {\n" +
+"  data: () => ({ activities, games, worksheets, stories, ageQuestionSets }),\n" +
+"  state: () => state,\n" +
+"  questions: () => quizQuestions,\n" +
+"  setAge: age => { state.age = age; renderAll(); },\n" +
+"  startActivity, answer, next, openStory, speak, printSheet, route, renderAll,\n" +
+"  renderParent, renderCloudParent, renderTeacherCloud,\n" +
+"  currentProgressSnapshot, addCloudChild, createClass, joinClass, revokeEnrolment,\n" +
+"  removeCloudChild,\n" +
+"  setCloudContext(values) {\n" +
+"    supa = values.client || null;\n" +
+"    cloudUser = values.user || null;\n" +
+"    cloudProfile = values.profile || null;\n" +
+"    cloudChildren = values.children || [];\n" +
+"    cloudClasses = values.classes || [];\n" +
+"    cloudEnrolments = values.enrolments || [];\n" +
+"    cloudRoster = values.roster || [];\n" +
+"    cloudTeacherProgress = values.teacherProgress || [];\n" +
+"    cloudChildProgress = values.childProgress || [];\n" +
+"    activeCloudChildId = values.activeChildId || null;\n" +
+"  },\n" +
+"  disableCloudReload() { loadCloudData = async () => {}; }\n" +
+"};\n";
+appScript = appScript.slice(0, closeAt) + testHooks + appScript.slice(closeAt);
+const instrumentedHtml = html.replace(inlineScripts[0][0], "<script>" + appScript + "</script>");
+
+let printCount = 0;
+const spoken = [];
+const dom = new JSDOM(instrumentedHtml, {
+  runScripts: "dangerously",
+  url: "https://littlebloom.test/",
+  beforeParse(window) {
+    window.LITTLEBLOOM_CONFIG = {};
+    window.print = () => { printCount += 1; };
+    window.scrollTo = () => {};
+    window.confirm = () => true;
+    window.prompt = () => "CANCEL";
+    window.setTimeout = () => 1;
+    window.clearTimeout = () => {};
+    window.setInterval = () => 1;
+    window.clearInterval = () => {};
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; }
+    };
+    window.speechSynthesis = {
+      cancel() {},
+      speak(utterance) { spoken.push(utterance.text); }
+    };
+  }
+});
+
+const { window } = dom;
+const { document } = window;
+const api = window.__LB_TEST__;
+assert.ok(api, "LittleBloom application did not initialise");
+const get = id => document.getElementById(id);
+
+function makeMockClient() {
+  const calls = [];
+  const client = {
+    auth: { async signOut() { return { error: null }; } },
+    from(table) {
+      let result = { data: [], error: null };
+      const query = {
+        insert(payload) {
+          calls.push({ table, operation: "insert", payload });
+          if (table === "classes") {
+            result = { data: { id: "class-test", ...payload, is_active: true }, error: null };
+          }
+          return query;
+        },
+        update(payload) {
+          calls.push({ table, operation: "update", payload });
+          return query;
+        },
+        delete() {
+          calls.push({ table, operation: "delete" });
+          return query;
+        },
+        select() { return query; },
+        eq(column, value) {
+          calls.push({ table, operation: "eq", column, value });
+          return query;
+        },
+        order() { return query; },
+        limit() { return query; },
+        in() { return query; },
+        single() { return Promise.resolve(result); },
+        maybeSingle() { return Promise.resolve({ data: null, error: null }); },
+        then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); }
+      };
+      return query;
+    },
+    async rpc(name, args) {
+      calls.push({ table: "rpc", operation: name, args });
+      return { data: [], error: null };
+    }
+  };
+  return { client, calls };
+}
+
+async function run() {
+  // Markup and PWA basics.
+  const ids = [...document.querySelectorAll("[id]")].map(el => el.id);
+  assert.equal(new Set(ids).size, ids.length, "Duplicate DOM IDs found");
+  assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "./");
+  assert.match(worker, /littlebloom-static-v3/);
+  assert.doesNotMatch(config, /service_role|sb_secret/i, "A server-side secret must never be in browser config");
+  assert.match(privacy, /Privacy & child safety/i);
+  assert.match(privacy, /parent-approved/i);
+  assert.match(deletion, /DELETE MY ACCOUNT/);
+  assert.match(deletion, /getUser\(token\)/);
+  for (const marker of [
+    "enable row level security",
+    "p_parent_consent is distinct from true",
+    "a parent account is required to share a child profile",
+    "grant select, delete on public.class_enrolments",
+    "grant execute on function public.join_class_with_child"
+  ]) {
+    assert.ok(schema.includes(marker), "Database safeguard missing: " + marker);
+  }
+
+  const data = api.data();
+  assert.equal(data.activities.length, 8, "Expected eight learning activities");
+  assert.ok(data.worksheets.length >= 5, "Expected multiple printable worksheets");
+  assert.equal(data.stories.length, 3, "Expected three original stories");
+  assert.ok(data.games.length >= 4, "Expected at least four games");
+  const ageBands = ["3-4", "5-6", "7-8"];
+
+  // Every activity must start, render four questions, accept answers and award stars
+  // for each supported age band.
+  let expectedHistory = 0;
+  for (const age of ageBands) {
+    api.setAge(age);
+    for (const activity of data.activities) {
+      const bank = data.ageQuestionSets[activity.id]?.[age];
+      assert.ok(Array.isArray(bank) && bank.length >= 4, "Question bank missing: " + activity.id + "/" + age);
+      api.startActivity(activity.id);
+      assert.ok(get("quizModal").classList.contains("open"), "Quiz did not open: " + activity.id);
+      const questions = api.questions();
+      assert.equal(questions.length, 4, "Expected four questions: " + activity.id + "/" + age);
+      for (let i = 0; i < questions.length; i += 1) {
+        const question = api.questions()[i];
+        const button = [...document.querySelectorAll(".answer")].find(el => el.textContent === question[1]);
+        assert.ok(button, "Correct answer option not rendered for " + activity.id + "/" + age);
+        api.answer(question[1], button);
+        api.next();
+      }
+      assert.ok(!get("quizModal").classList.contains("open"), "Quiz did not finish: " + activity.id + "/" + age);
+      expectedHistory += 1;
+      assert.equal(api.state().history.length, expectedHistory);
+    }
+  }
+  assert.equal(api.state().stars, expectedHistory * 3, "Star reward total is incorrect");
+  assert.equal(api.currentProgressSnapshot().lessons, expectedHistory);
+  assert.equal(api.currentProgressSnapshot().stars, expectedHistory * 3);
+  assert.equal(get("starCount").textContent, String(expectedHistory * 3));
+
+  // Learning search, category filter and game cards.
+  get("learnSearch").value = "Hindi";
+  get("learnFilter").value = "all";
+  api.renderAll();
+  api.route("learn");
+  assert.ok(get("learnGrid").textContent.includes("Hindi Swar Garden"));
+  get("learnSearch").value = "";
+  get("learnFilter").value = "Maths";
+  api.renderAll();
+  assert.equal(get("learnGrid").querySelectorAll("[data-activity]").length, 2);
+  api.route("games");
+  assert.equal(get("gamesGrid").querySelectorAll("[data-activity]").length, data.games.length);
+  for (const game of data.games) {
+    assert.ok(data.activities.some(activity => activity.id === game.id), "Game points to a missing activity: " + game.id);
+  }
+
+  // All original stories open and use the device speech synthesis API.
+  for (const story of data.stories) {
+    api.openStory(story.id);
+    assert.equal(get("storyTitle").textContent, story.title);
+    assert.ok(get("storyBody").textContent.length > 20, "Story text is empty: " + story.id);
+    api.speak();
+  }
+  assert.equal(spoken.length, data.stories.length);
+
+  // Every worksheet builds printable content.
+  const initialPrintCount = printCount;
+  for (const sheet of data.worksheets) {
+    api.printSheet(sheet.id);
+    assert.ok(get("printArea").innerHTML.includes(sheet.title), "Printable content missing: " + sheet.id);
+  }
+  assert.equal(printCount - initialPrintCount, data.worksheets.length);
+
+  // Parent dashboard shows local-vs-cloud storage honestly.
+  api.route("parent");
+  assert.match(get("parentStorageNote").textContent, /stays in this browser/i);
+
+  // Local profile saves remain device-only when no cloud child is selected.
+  get("childName").value = "Little Learner QA";
+  get("childAge").value = "5-6";
+  get("saveProfile").click();
+  assert.equal(api.state().name, "Little Learner QA");
+  assert.equal(JSON.parse(window.localStorage.getItem("littlebloom.v1")).name, "Little Learner QA");
+
+  // Cloud-profile mode: dashboard reflects synced activity and editing changes the
+  // selected cloud child's record, not just local storage.
+  const { client, calls } = makeMockClient();
+  api.setCloudContext({
+    client,
+    user: { id: "parent-test" },
+    profile: { id: "parent-test", role: "parent", display_name: "Test Parent" },
+    children: [{ id: "child-test", display_name: "Test Child", age_band: "5-6", avatar: "🦊" }],
+    activeChildId: "child-test",
+    childProgress: [{ activity_id: "numbers", subject: "Maths", stars: 3, score: 100, duration_minutes: 5, completed_at: "2026-12-09T06:18:32Z" }]
+  });
+  api.disableCloudReload();
+  api.renderAll();
+  api.route("parent");
+  const cloudSnapshot = api.currentProgressSnapshot();
+  assert.equal(cloudSnapshot.cloudMode, true);
+  assert.equal(cloudSnapshot.stars, 3);
+  assert.equal(cloudSnapshot.lessons, 1);
+  assert.match(get("parentStorageNote").textContent, /synced to this child's cloud profile/i);
+
+  get("childName").value = "Updated Child";
+  get("childAge").value = "7-8";
+  get("saveProfile").click();
+  await new Promise(resolve => setImmediate(resolve));
+  const profileUpdate = calls.find(call => call.table === "children" && call.operation === "update");
+  assert.deepEqual(profileUpdate?.payload, { display_name: "Updated Child", age_band: "7-8" });
+  assert.equal(api.state().age, "7-8");
+
+  // Parent child rendering escapes nicknames and displays the selected child.
+  api.setCloudContext({
+    client,
+    user: { id: "parent-test" },
+    profile: { id: "parent-test", role: "parent" },
+    children: [{ id: "child-test", display_name: "<img src=x>", age_band: "7-8", avatar: "🦊" }],
+    activeChildId: "child-test",
+    childProgress: [{ activity_id: "numbers", subject: "Maths", stars: 3, score: 100, duration_minutes: 5, completed_at: "2026-12-09T06:18:32Z" }]
+  });
+  api.renderCloudParent();
+  assert.ok(get("cloudChildrenList").innerHTML.includes("&lt;img"));
+  assert.ok(!get("cloudChildrenList").querySelector("img"));
+
+  // Child creation is parent-only and carries the selected age group and guardian consent.
+  get("cloudChildName").value = "New Learner";
+  get("cloudChildAge").value = "3-4";
+  get("childGuardianConsent").checked = true;
+  await api.addCloudChild();
+  const childInsert = calls.find(call => call.table === "children" && call.operation === "insert");
+  assert.equal(childInsert?.payload.parent_id, "parent-test");
+  assert.equal(childInsert?.payload.display_name, "New Learner");
+  assert.equal(childInsert?.payload.age_band, "3-4");
+
+  // Teacher class creation produces a private ten-character join code.
+  api.setCloudContext({
+    client,
+    user: { id: "teacher-test" },
+    profile: { id: "teacher-test", role: "teacher" },
+    classes: []
+  });
+  get("newClassName").value = "QA Classroom";
+  await api.createClass();
+  const classInsert = calls.find(call => call.table === "classes" && call.operation === "insert");
+  assert.equal(classInsert?.payload.teacher_id, "teacher-test");
+  assert.match(classInsert?.payload.join_code || "", /^[A-HJ-NP-Z2-9]{10}$/);
+
+  // Parent classroom join uses only the consent-gated RPC.
+  api.setCloudContext({
+    client,
+    user: { id: "parent-test" },
+    profile: { id: "parent-test", role: "parent" },
+    children: [{ id: "child-test", display_name: "Test Child", age_band: "7-8" }],
+    activeChildId: "child-test"
+  });
+  get("activeChildSelect").innerHTML = '<option value="child-test">Test Child</option>';
+  get("activeChildSelect").value = "child-test";
+  get("joinClassCode").value = "ABCDEFG234";
+  get("shareConsent").checked = true;
+  await api.joinClass();
+  const joinCall = calls.find(call => call.table === "rpc" && call.operation === "join_class_with_child");
+  assert.equal(joinCall?.args.p_child_id, "child-test");
+  assert.equal(joinCall?.args.p_parent_consent, true);
+
+  // Parent can stop sharing; deletion stays scoped to a selected enrolment.
+  await api.revokeEnrolment("enrolment-test");
+  assert.ok(calls.some(call => call.table === "class_enrolments" && call.operation === "delete"));
+  assert.ok(calls.some(call => call.table === "class_enrolments" && call.operation === "eq" && call.value === "enrolment-test"));
+
+  // Teacher roster contains only approved classroom children and summaries.
+  api.setCloudContext({
+    client,
+    user: { id: "teacher-test" },
+    profile: { id: "teacher-test", role: "teacher" },
+    classes: [{ id: "class-test", name: "QA Classroom", join_code: "ABCDEFG234", is_active: true }],
+    enrolments: [{ child_id: "child-test", consent_status: "approved" }],
+    roster: [{ id: "child-test", display_name: "Test Child", age_band: "7-8", avatar: "🦊" }],
+    teacherProgress: [{ child_id: "child-test", stars: 3, score: 100 }]
+  });
+  api.renderTeacherCloud();
+  assert.ok(get("teacherClassesList").textContent.includes("QA Classroom"));
+  assert.ok(get("teacherClassesList").textContent.includes("ABCDEFG234"));
+  assert.ok(get("teacherRoster").textContent.includes("Test Child"));
+  assert.ok(get("teacherRoster").textContent.includes("Parent-approved sharing"));
+
+  console.log("LittleBloom smoke tests passed:");
+  console.log("- " + data.activities.length + " activities × " + ageBands.length + " age bands (" + expectedHistory + " completed quiz flows)");
+  console.log("- " + data.games.length + " games, " + data.stories.length + " stories, " + data.worksheets.length + " printable worksheets");
+  console.log("- Local profile, cloud progress, child editing, parent consent and teacher classroom flows");
+  console.log("- PWA manifest, service-worker cache, privacy page and database safeguards");
+  window.close();
+}
+
+run().catch(error => {
+  console.error(error);
+  window.close();
+  process.exitCode = 1;
+});

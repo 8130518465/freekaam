@@ -58,6 +58,7 @@ jobs:
           PY
           node --check /tmp/littlebloom-inline.js
           node --check littlebloom/sw.js
+          node --check littlebloom/learning-library.js
           node --check littlebloom/build-config.mjs
 
       - name: Validate age paths, accessibility structure and data controls
@@ -124,6 +125,7 @@ jobs:
           node -e "const fs=require('node:fs'); new Function(fs.readFileSync('littlebloom/runtime-config.js','utf8').replace(/^window\\.LITTLEBLOOM_CONFIG\s*=\s*/, 'const config = ').replace(/;\s*$/, '')); console.log('Runtime config syntax valid')"
           test -s littlebloom/index.html
           test -s littlebloom/runtime-config.js
+          test -s littlebloom/learning-library.js
           test -s littlebloom/supabase/schema.sql
           test -s littlebloom/icon.svg
           test -s littlebloom/privacy.html

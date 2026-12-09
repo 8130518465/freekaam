@@ -128,7 +128,7 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v3/);
+  assert.match(worker, /littlebloom-static-v4/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
   assert.match(privacy, /Privacy & child safety/i);
   assert.match(privacy, /parent-approved/i);
@@ -204,6 +204,10 @@ async function run() {
     api.speak();
   }
   assert.equal(spoken.length, data.stories.length);
+  assert.equal(api.state().storiesRead.length, data.stories.length);
+  api.route("parent");
+  assert.match(get("badgeGrid").textContent, /Story lover/);
+  assert.match(get("badgeGrid").textContent, /Unlocked/);
 
   // Every worksheet builds printable content.
   const initialPrintCount = printCount;
@@ -243,6 +247,13 @@ async function run() {
   assert.equal(cloudSnapshot.stars, 3);
   assert.equal(cloudSnapshot.lessons, 1);
   assert.match(get("parentStorageNote").textContent, /synced to this child's cloud profile/i);
+
+  api.openStory(data.stories[0].id);
+  await new Promise(resolve => setImmediate(resolve));
+  const storyInsert = calls.find(call => call.table === "activity_completions" && call.operation === "insert" && call.payload.activity_id === "story:" + data.stories[0].id);
+  assert.ok(storyInsert, "Story reading was not queued for cloud sync");
+  assert.equal(storyInsert.payload.child_id, "child-test");
+  assert.equal(storyInsert.payload.stars, 0);
 
   get("childName").value = "Updated Child";
   get("childAge").value = "7-8";

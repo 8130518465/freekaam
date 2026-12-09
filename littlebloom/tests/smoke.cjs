@@ -187,13 +187,11 @@ async function run() {
     }
   }
   api.state().lang = "hi";
-  api.renderAll();
+  api.setAge("5-6");
   api.openStudyLesson("swar-vyanjan");
-  console.log("HINDI-DEBUG", api.state().lang, JSON.stringify(data.learningLibrary.find(course => course.subject === "Hindi").units.find(unit => unit.id === "swar-vyanjan").levels["5-6"].goal), JSON.stringify(get("studyLessonContent").textContent));
   assert.ok(get("studyLessonContent").textContent.includes("स्वर"), "Hindi lesson text did not render");
   get("studyLessonModal").classList.remove("open");
   api.state().lang = "en";
-  api.setAge("5-6");
 
   // Every activity must start, render four questions, accept answers and award stars
   // for each supported age band.

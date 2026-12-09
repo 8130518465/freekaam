@@ -415,6 +415,9 @@ async function completeStudyLesson(){
         const {error}=await supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activityId,subject:course.subject,stars:0,score:100,duration_minutes:duration});
         if(error)throw error;
       }
+      if(!cloudChildProgress.some(item=>item.activity_id===activityId)){
+        cloudChildProgress.unshift({activity_id:activityId,subject:course.subject,stars:0,score:100,duration_minutes:duration,completed_at:new Date().toISOString()});
+      }
       await loadCloudData();
     }else{
       if(!Array.isArray(state.studyCompleted))state.studyCompleted=[];

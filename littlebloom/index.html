@@ -57,7 +57,18 @@
 @media(max-width:720px){.topbar{height:64px;padding:0 15px}.brand{font-size:19px}.brand-mark{height:35px;width:35px}.top-actions{gap:6px}.top-actions .pill{padding:8px 9px}.layout{display:block;min-height:calc(100vh - 64px)}.sidebar{display:none}.main{padding:22px 15px 95px}.welcome h1{font-size:25px}.date-chip{display:none}.hero{padding:22px 20px;grid-template-columns:1fr 88px;min-height:175px}.hero h2{font-size:23px}.hero-art{font-size:65px}.stats{gap:8px}.stat{padding:12px;gap:8px}.stat-icon{width:34px;height:34px}.stat strong{font-size:17px}.continue{grid-template-columns:1fr}.grid-cards,.quick-grid{grid-template-columns:repeat(2,1fr);gap:9px}.feature-top{height:95px}.feature-body{padding:11px}.quick{padding:10px;gap:8px}.quick .qico{height:35px;width:35px}.activity-grid,.worksheet-grid,.story-grid{grid-template-columns:repeat(2,1fr);gap:9px}.activity-card{padding:13px}.dashboard-grid{grid-template-columns:1fr}.teacher-hero{padding:17px}.teacher-hero span{font-size:43px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:8px 5px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -7px 25px #383a6b0b}.mobile-nav button{border:0;background:transparent;color:#626984;font-size:9px;font-weight:800;display:grid;justify-items:center;gap:3px;min-width:52px}.mobile-nav button span{font-size:19px}.mobile-nav button.active{color:#655dd7}.install-banner{left:12px;right:12px;bottom:75px;max-width:none}.lesson-card{gap:11px;padding:13px}.lesson-art{height:75px;width:72px;font-size:34px}.lesson-info h3{font-size:13px}.small-primary{padding:9px}.section-head h2{font-size:15px}}
 @media(max-width:390px){.stats{grid-template-columns:repeat(2,1fr)}.stat span{font-size:9px}.feature-top{height:82px;font-size:45px}.feature-body h3{font-size:12px}.hero-art{font-size:55px}.hero h2{font-size:21px}}
 @media print{body{background:white}.app,.modal,.toast,.install-banner{display:none!important}.print-area{display:block!important;padding:22px;color:#222;font-family:Arial}.print-area h1{font-size:25px}.print-area .worksheet-print{border:1px solid #888;padding:22px;margin:15px 0;min-height:500px}.print-area .write-line{border-bottom:1px solid #777;height:40px;margin:8px 0}.print-area .big-number{font-size:48px;letter-spacing:10px}}
-</style>
+
+.study-chapter-part{background:#fbfbff;border:1px solid #e7e7f3;border-radius:13px;padding:13px;margin:9px 0}
+.study-chapter-part>strong{display:block;color:#34375c;font-size:12px;line-height:1.5}
+.study-chapter-part>p{margin-top:8px}
+.study-vocab-list{display:grid;gap:7px}
+.study-vocab-item{border:1px solid #ececf7;background:#fbfbff;border-radius:10px;padding:10px;font-size:11px;line-height:1.65;color:#555b78}
+.study-mistakes{border:1px solid #f1e2c6;background:#fffaf1;border-radius:13px;padding:13px}
+.study-mistakes ul{padding-left:19px;margin:6px 0}
+.study-check{border:1px solid #e8e8f3;border-radius:11px;padding:10px 12px;margin:8px 0;background:#fcfcff}
+.study-check summary{cursor:pointer;color:#34375c;font-size:11px;font-weight:850;line-height:1.6}
+.study-check p{margin:8px 0 0}
+\n</style>
 </head>
 <body>
 <div class="app">
@@ -115,7 +126,7 @@
 <section class="view" id="view-learn">
   <div class="page-title"><p class="eyebrow">DISCOVER SOMETHING NEW</p><h1>Explore & learn 📚</h1><p>Short, cheerful activities designed for little learners.</p></div>
   <div class="study-intro panel">
-    <div class="study-intro-top"><div><p class="eyebrow">READ • UNDERSTAND • PRACTISE</p><h2>Learning Library</h2><p>Proper lessons with explanations, worked examples and activities — not only quiz questions.</p></div><div class="study-total"><strong id="studyTopicCount">15</strong><span>topics</span><b id="studyVariantCount">45</b><span>age-level lessons</span></div></div>
+    <div class="study-intro-top"><div><p class="eyebrow">READ • UNDERSTAND • PRACTISE • REVIEW</p><h2>Full Chapter Library</h2><p>Detailed chapters with sub-topics, clear explanations, worked examples, key words, common mistakes, practice and a chapter check.</p></div><div class="study-total"><strong id="studyTopicCount">15</strong><span>chapters</span><b id="studyVariantCount">45</b><span>age-level guides</span></div></div>
     <div class="study-level" id="studyLevelNote">Lessons are selected for your learner's age group.</div>
     <div class="toolbar study-toolbar"><input class="search" id="studySearch" placeholder="Search lessons or topics…" aria-label="Search study lessons"><select class="filter" id="studyFilter" aria-label="Filter study subject"><option value="all">All subjects</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Maths">Maths</option><option value="World">EVS / My World</option><option value="Games">Thinking & life skills</option></select></div>
     <div class="study-grid" id="studyLibraryGrid"></div>
@@ -234,6 +245,7 @@
 </div></div>
 <script src="./runtime-config.js"></script>
 <script src="./learning-library.js"></script>
+<script src="./chapter-depth.js"></script>
 <div class="toast" id="toast" role="status"></div>
 <div class="install-banner" id="installBanner"><div><strong>Install LittleBloom</strong><small>Keep learning one tap away</small></div><button id="installBtn">Install</button><button class="close" id="hideInstall" aria-label="Dismiss">×</button></div>
 <div class="print-area" id="printArea"></div>
@@ -252,7 +264,7 @@ function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+
 function localDateKey(value){const d=value instanceof Date?value:new Date(value);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function currentProgressSnapshot(){
   const cloudMode=Boolean(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId);
-  const localStudyHistory=(state.studyCompleted||[]).map(id=>{const unit=learningLibrary.flatMap(course=>course.units).find(item=>item.id===id);return {id:"lesson_"+id,subject:unit?.subject||"World",date:today(),stars:0,duration_minutes:unit?.levels?.[state.age]?.minutes||8}});
+  const localStudyHistory=(state.studyCompleted||[]).map(id=>{const unit=learningLibrary.flatMap(course=>course.units).find(item=>item.id===id);return {id:"lesson_"+id,subject:unit?.subject||"World",date:today(),stars:0,duration_minutes:unit?studyChapterDuration(unit.levels[state.age],getStudyDepth(unit.id,state.age)):8}});
   const history=cloudMode?cloudChildProgress.map(p=>({id:p.activity_id,subject:p.subject||"World",date:localDateKey(p.completed_at),stars:Number(p.stars)||0,duration_minutes:Number(p.duration_minutes)||0})):[...state.history,...localStudyHistory];
   const ids=[...new Set(history.map(x=>x.id).filter(Boolean))];
   const dayKeys=new Set(cloudMode?history.map(x=>x.date):state.activityDays);
@@ -360,50 +372,80 @@ function card(a){return '<button class="activity-card" data-activity="'+a.id+'">
 function studyText(pair,subject){if(!Array.isArray(pair))return String(pair||"");const hindiFirst=subject==="Hindi";const index=state.lang==="hi"?(hindiFirst?0:1):(hindiFirst?1:0);return pair[index]||pair[0]||""}
 function studyUnitProgressId(id){return "lesson_"+id}
 function isStudyUnitComplete(id){return currentProgressSnapshot().ids.includes(studyUnitProgressId(id))}
+const STUDY_AGE_ORDER={"3-4":0,"5-6":1,"7-8":2};
+function getStudyDepth(id,age=state.age){
+  const source=(window.LITTLEBLOOM_CHAPTER_DEPTH||{})[id]||{};
+  const rank=STUDY_AGE_ORDER[age]??1;
+  const visible=items=>(items||[]).filter(item=>(STUDY_AGE_ORDER[item.minAge||"3-4"]??0)<=rank);
+  return Object.assign({},source,{
+    sections:visible(source.sections),
+    practice:visible(source.practice),
+    quiz:visible(source.quiz),
+    terms:rank===0?[]:(source.terms||[]),
+    mistakes:rank===0?[]:(source.mistakes||[])
+  });
+}
+function studyChapterDuration(level,depth){
+  return Math.max(12,(Number(level?.minutes)||8)+(depth.sections.length*2)+depth.practice.length+depth.quiz.length);
+}
 function renderStudyLibrary(){
   const grid=$("studyLibraryGrid");
   if(!grid)return;
   const term=($("studySearch").value||"").trim().toLowerCase();
   const filter=$("studyFilter").value;
-  const units=learningLibrary.flatMap(course=>course.units.map(unit=>({course,unit,level:unit.levels[state.age]}))).filter(item=>{
-    const {course,unit,level}=item;
-    const haystack=[course.subject,course.label,unit.title,unit.description,studyText(level.goal,course.subject),...(level.teach||[]).flat()].join(" ").toLowerCase();
+  const units=learningLibrary.flatMap(course=>course.units.map(unit=>({course,unit,level:unit.levels[state.age],depth:getStudyDepth(unit.id)}))).filter(item=>{
+    const {course,unit,level,depth}=item;
+    const expanded=(depth.sections||[]).flatMap(section=>[section.title,section.body,...(section.examples||[])]);
+    const haystack=[course.subject,course.label,unit.title,unit.description,studyText(level.goal,course.subject),...(level.teach||[]).flat(),...expanded.flat(),...(depth.terms||[]).flat()].join(" ").toLowerCase();
     return (filter==="all"||course.subject===filter)&&(!term||haystack.includes(term));
   });
   const count=learningLibrary.reduce((n,course)=>n+course.units.length,0);
   $("studyTopicCount").textContent=count;
   $("studyVariantCount").textContent=count*3;
-  $("studyLevelNote").textContent=(state.lang==="hi"?"आपके चुने हुए आयु-वर्ग ":"For age group ")+state.age+(state.lang==="hi"?" के अनुसार पाठ दिखाए जा रहे हैं।":" years, lessons are shown at the matching level.");
-  grid.innerHTML=units.map(({course,unit,level})=>{
+  $("studyLevelNote").textContent=(state.lang==="hi"?"आयु-वर्ग ":"For age group ")+state.age+(state.lang==="hi"?" के लिए अध्याय की गहराई चुनी गई है।":" years, chapter depth is adapted to the learner.");
+  grid.innerHTML=units.map(({course,unit,level,depth})=>{
     const done=isStudyUnitComplete(unit.id);
     const preview=studyText(level.goal,course.subject);
-    return '<button class="study-card" data-study-lesson="'+unit.id+'"><div class="study-card-top"><span class="study-icon">'+course.emoji+'</span><span class="study-subject">'+escapeText(course.subject)+'</span></div><h3>'+escapeText(unit.title)+'</h3><p>'+escapeText(unit.description)+' '+escapeText(preview)+'</p><div class="study-card-foot"><span class="study-minutes">'+level.minutes+' min · Age '+state.age+'</span><span class="study-status '+(done?'done':'')+'">'+(done?(state.lang==="hi"?"पूरा ✓":"Completed ✓"):(state.lang==="hi"?"पाठ पढ़ें →":"Read lesson →"))+'</span></div></button>';
-  }).join("")||'<div class="empty-note">No lesson matches this search. Try another topic.</div>';
+    const minutes=studyChapterDuration(level,depth);
+    return '<button class="study-card" data-study-lesson="'+unit.id+'"><div class="study-card-top"><span class="study-icon">'+course.emoji+'</span><span class="study-subject">'+escapeText(course.subject)+'</span></div><h3>'+escapeText(unit.title)+'</h3><p>'+escapeText(unit.description)+' '+escapeText(preview)+'</p><div class="study-card-foot"><span class="study-minutes">'+minutes+' min · '+depth.sections.length+' sub-topics</span><span class="study-status '+(done?'done':'')+'">'+(done?(state.lang==="hi"?"पूरा ✓":"Completed ✓"):(state.lang==="hi"?"अध्याय पढ़ें →":"Open chapter →"))+'</span></div></button>';
+  }).join("")||'<div class="empty-note">No chapter matches this search. Try another word or subject.</div>';
 }
 function openStudyLesson(id){
   const found=learningLibrary.flatMap(course=>course.units.map(unit=>({course,unit}))).find(item=>item.unit.id===id);
   if(!found)return;
   activeStudyLesson=found;
-  const {course,unit}=found,level=unit.levels[state.age],done=isStudyUnitComplete(id);
+  const {course,unit}=found,level=unit.levels[state.age],depth=getStudyDepth(id),done=isStudyUnitComplete(id);
   const t=(en,hi)=>state.lang==="hi"?hi:en;
-  $("studyLessonMeta").textContent=course.subject.toUpperCase()+" · AGE "+state.age+" · "+level.minutes+" MIN";
+  const minutes=studyChapterDuration(level,depth);
+  const sectionHtml=depth.sections.map((section,i)=>
+    '<article class="study-point study-chapter-part"><strong>'+t("Part ","भाग ")+(i+1)+': '+escapeText(studyText(section.title,course.subject))+'</strong><p>'+escapeText(studyText(section.body,course.subject))+'</p>'+
+    (section.examples||[]).map(example=>'<div class="study-example"><p>'+escapeText(studyText(example,course.subject))+'</p></div>').join("")+'</article>'
+  ).join("");
+  const termsHtml=depth.terms.length?'<section class="study-section"><h3>'+t("Key words to know","महत्वपूर्ण शब्द")+'</h3><div class="study-vocab-list">'+depth.terms.map(term=>'<div class="study-vocab-item">'+escapeText(studyText(term,course.subject))+'</div>').join("")+'</div></section>':'';
+  const mistakesHtml=depth.mistakes.length?'<section class="study-section study-mistakes"><h3>'+t("Common mistakes to avoid","आम गलतियाँ जिनसे बचना है")+'</h3><ul>'+depth.mistakes.map(item=>'<li>'+escapeText(studyText(item,course.subject))+'</li>').join("")+'</ul></section>':'';
+  const practice=[...(level.practice||[]),...(depth.practice||[])];
+  const practiceHtml='<section class="study-section study-practice"><h3>'+t("Practice the chapter","अध्याय का अभ्यास करो")+'</h3><ol>'+practice.map(item=>'<li>'+escapeText(studyText(item?.text||item,course.subject))+'</li>').join("")+'</ol></section>';
+  const testHtml='<section class="study-section study-test"><h3>'+t("Chapter check — open each answer after trying","अध्याय जाँच — पहले खुद हल करो, फिर उत्तर खोलो")+'</h3>'+
+    depth.quiz.map((item,i)=>'<details class="study-check"><summary>'+t("Question ","प्रश्न ")+(i+1)+': '+escapeText(studyText(item.question,course.subject))+'</summary><p><strong>'+t("Answer: ","उत्तर: ")+'</strong>'+escapeText(studyText(item.answer,course.subject))+'</p><p>'+escapeText(studyText(item.why,course.subject))+'</p></details>').join("")+'</section>';
+  $("studyLessonMeta").textContent=course.subject.toUpperCase()+" · AGE "+state.age+" · "+minutes+" MIN";
   $("studyLessonTitle").textContent=unit.title;
   $("studyLessonContent").innerHTML=
-    '<div class="study-goal"><strong>'+t("What you will learn","आज क्या सीखोगे")+'</strong><p>'+escapeText(studyText(level.goal,course.subject))+'</p></div>'+
-    '<section class="study-section"><h3>'+t("Learn step by step","आसान तरीके से सीखो")+'</h3><div class="study-points">'+level.teach.map((point,i)=>'<div class="study-point"><strong>'+t("Step ","चरण ")+(i+1)+'</strong><p>'+escapeText(studyText(point,course.subject))+'</p></div>').join("")+'</div></section>'+
-    '<section class="study-section"><h3>'+t("Worked examples","उदाहरण समझो")+'</h3>'+level.examples.map(example=>'<div class="study-example"><p>'+escapeText(studyText(example,course.subject))+'</p></div>').join("")+'</section>'+
-    '<section class="study-section study-practice"><h3>'+t("Try it yourself","अब खुद अभ्यास करो")+'</h3><ol>'+level.practice.map(item=>'<li>'+escapeText(studyText(item,course.subject))+'</li>').join("")+'</ol></section>'+
-    '<section class="study-section"><h3>'+t("Remember","याद रखो")+'</h3><p>'+escapeText(studyText(level.remember,course.subject))+'</p></section>';
-  $("studyCompletionStatus").textContent=done?t("This lesson is already completed for this learner.","यह पाठ इस विद्यार्थी के लिए पूरा हो चुका है।"):t("Read the lesson, try the practice and then mark it complete.","पाठ पढ़ो, अभ्यास करो और फिर इसे पूरा चिह्नित करो।");
+    '<div class="study-goal"><strong>'+t("Chapter learning goals","इस अध्याय में क्या सीखोगे")+'</strong><p>'+escapeText(studyText(level.goal,course.subject))+'</p><p>'+t("Read every part, study the examples and try the practice before opening the answers.","हर भाग पढ़ो, उदाहरण समझो और उत्तर खोलने से पहले अभ्यास करो।")+'</p></div>'+
+    '<section class="study-section"><h3>'+t("Start with the core ideas","मुख्य बातों से शुरुआत")+'</h3><div class="study-points">'+level.teach.map((point,i)=>'<div class="study-point"><strong>'+t("Foundation ","बुनियाद ")+(i+1)+'</strong><p>'+escapeText(studyText(point,course.subject))+'</p></div>').join("")+'</div></section>'+
+    '<section class="study-section"><h3>'+t("Chapter explained in detail","अध्याय की पूरी व्याख्या")+'</h3><div class="study-points">'+sectionHtml+'</div></section>'+
+    '<section class="study-section"><h3>'+t("Worked examples","हल किए हुए उदाहरण")+'</h3>'+level.examples.map(example=>'<div class="study-example"><p>'+escapeText(studyText(example,course.subject))+'</p></div>').join("")+'</section>'+
+    termsHtml+mistakesHtml+practiceHtml+testHtml+
+    '<section class="study-section"><h3>'+t("Quick revision","झटपट दोहराई")+'</h3><p>'+escapeText(studyText(level.remember,course.subject))+'</p></section>';
+  $("studyCompletionStatus").textContent=done?t("This chapter is already completed for this learner.","यह अध्याय इस विद्यार्थी के लिए पूरा हो चुका है।"):t("Finish the reading and practice. Use the chapter check to review your understanding, then mark it complete.","पढ़ाई और अभ्यास पूरा करो। अध्याय जाँच से अपनी समझ देखो, फिर इसे पूरा चिह्नित करो।");
   $("studyComplete").disabled=done;
-  $("studyComplete").textContent=done?t("Completed ✓","पूरा हुआ ✓"):t("Mark lesson complete","पाठ पूरा करें");
+  $("studyComplete").textContent=done?t("Completed ✓","पूरा हुआ ✓"):t("Mark chapter complete","अध्याय पूरा करें");
   $("studyLessonModal").classList.add("open");
 }
 async function completeStudyLesson(){
   if(!activeStudyLesson)return;
   const {course,unit}=activeStudyLesson;
   if(isStudyUnitComplete(unit.id)){toast(state.lang==="hi"?"यह पाठ पहले ही पूरा है।":"This lesson is already completed.");return}
-  const duration=Number(unit.levels[state.age]?.minutes)||8;
+  const duration=studyChapterDuration(unit.levels[state.age],getStudyDepth(unit.id,state.age));
   const activityId=studyUnitProgressId(unit.id);
   $("studyComplete").disabled=true;
   try{

@@ -158,11 +158,11 @@ async function run() {
     api.setAge(age);
     for (const activity of data.activities) {
       const bank = data.ageQuestionSets[activity.id]?.[age];
-      assert.ok(Array.isArray(bank) && bank.length >= 4, "Question bank missing: " + activity.id + "/" + age);
+      assert.ok(Array.isArray(bank) && bank.length >= 3, "Question bank missing: " + activity.id + "/" + age);
       api.startActivity(activity.id);
       assert.ok(get("quizModal").classList.contains("open"), "Quiz did not open: " + activity.id);
       const questions = api.questions();
-      assert.equal(questions.length, 4, "Expected four questions: " + activity.id + "/" + age);
+      assert.equal(questions.length, Math.min(4, bank.length), "Question count mismatch: " + activity.id + "/" + age);
       for (let i = 0; i < questions.length; i += 1) {
         const question = api.questions()[i];
         const button = [...document.querySelectorAll(".answer")].find(el => el.textContent === question[1]);

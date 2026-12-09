@@ -23,44 +23,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Extract and syntax-check inline JavaScript
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from html.parser import HTMLParser
-          from pathlib import Path
-
-          class Scripts(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.capture = False
-                  self.parts = []
-                  self.blocks = []
-              def handle_starttag(self, tag, attrs):
-                  if tag.lower() == "script":
-                      self.capture = not any(k.lower() == "src" for k, _ in attrs)
-                      if self.capture:
-                          self.parts = []
-              def handle_data(self, data):
-                  if self.capture:
-                      self.parts.append(data)
-              def handle_endtag(self, tag):
-                  if tag.lower() == "script" and self.capture:
-                      self.blocks.append("".join(self.parts))
-                      self.capture = False
-
-          parser = Scripts()
-          parser.feed(Path("littlebloom/index.html").read_text(encoding="utf-8"))
-          if not parser.blocks:
-              raise SystemExit("No inline JavaScript found")
-          Path("/tmp/littlebloom-inline.js").write_text("\n;\n".join(parser.blocks), encoding="utf-8")
-          print(f"Extracted {len(parser.blocks)} inline script block(s)")
-          PY
-          node --check /tmp/littlebloom-inline.js
-          node --check littlebloom/sw.js
-          node --check littlebloom/learning-library.js
-          node --check littlebloom/chapter-depth.js
-          node --check littlebloom/build-config.mjs
+      - name: Syntax-check application scripts
+        run: node --check littlebloom/app-main.js && node --check littlebloom/sw.js && node --check littlebloom/learning-library.js && node --check littlebloom/chapter-depth.js && node --check littlebloom/build-config.mjs
 
       - name: Validate age paths, accessibility structure and data controls
         shell: bash
@@ -125,6 +89,7 @@ jobs:
           node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('littlebloom/manifest.webmanifest','utf8')); if(m.name!=='LittleBloom — Big Little Discoveries') process.exit(1); console.log('Manifest valid')"
           node -e "const fs=require('node:fs'); new Function(fs.readFileSync('littlebloom/runtime-config.js','utf8').replace(/^window\\.LITTLEBLOOM_CONFIG\s*=\s*/, 'const config = ').replace(/;\s*$/, '')); console.log('Runtime config syntax valid')"
           test -s littlebloom/index.html
+          test -s littlebloom/app-main.js
           test -s littlebloom/runtime-config.js
           test -s littlebloom/learning-library.js
           test -s littlebloom/chapter-depth.js

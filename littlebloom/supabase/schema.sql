@@ -17,7 +17,7 @@ create table if not exists public.children (
   parent_id uuid not null references public.profiles(id) on delete cascade,
   display_name text not null check (char_length(display_name) between 1 and 40),
   age_band text not null check (age_band in ('3-4','5-6','7-8')),
-  avatar text not null default '🦊',
+  avatar text not null default '🦊' check (char_length(avatar) between 1 and 16 and avatar !~ '[<>]'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -55,6 +55,14 @@ create table if not exists public.activity_completions (
   duration_minutes integer not null default 0 check (duration_minutes between 0 and 60),
   completed_at timestamptz not null default now()
 );
+
+DO $avatar_guard$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'children_avatar_safe' AND conrelid = 'public.children'::regclass) THEN
+    ALTER TABLE public.children ADD CONSTRAINT children_avatar_safe CHECK (char_length(avatar) BETWEEN 1 AND 16 AND avatar !~ '[<>]');
+  END IF;
+END
+$avatar_guard$;
 
 create index if not exists children_parent_id_idx on public.children(parent_id);
 create index if not exists classes_teacher_id_idx on public.classes(teacher_id);

@@ -368,7 +368,7 @@ async function run() {
     client,
     user: { id: "parent-test" },
     profile: { id: "parent-test", role: "parent" },
-    children: [{ id: "child-test", display_name: "<img src=x>", age_band: "7-8", avatar: "🦊" }],
+    children: [{ id: "child-test", display_name: "<img src=x>", age_band: "7-8", avatar: "<img src=x onerror=alert(1)>" }],
     activeChildId: "child-test",
     childProgress: [{ activity_id: "numbers", subject: "Maths", stars: 3, score: 100, duration_minutes: 5, completed_at: "2026-12-09T06:18:32Z" }]
   });
@@ -429,7 +429,7 @@ async function run() {
     profile: { id: "teacher-test", role: "teacher" },
     classes: [{ id: "class-test", name: "QA Classroom", join_code: "ABCDEFG234", is_active: true }],
     enrolments: [{ child_id: "child-test", consent_status: "approved" }],
-    roster: [{ id: "child-test", display_name: "Test Child", age_band: "7-8", avatar: "🦊" }],
+    roster: [{ id: "child-test", display_name: "Test Child", age_band: "7-8", avatar: "<img src=x onerror=alert(1)>" }],
     teacherProgress: [{ child_id: "child-test", stars: 3, score: 100 }]
   });
   api.renderTeacherCloud();

@@ -71,3 +71,13 @@ The app can be hosted as a static site. The configured Render service publishes 
 - The all-company backup control creates a password-protected AES-256-GCM encrypted JSON backup. A fresh random salt and nonce are used for each export, with PBKDF2-SHA-256 (310,000 iterations) to derive the encryption key.
 - Restore asks for the backup password and decrypts in the browser before validating the backup. A wrong password or damaged file is rejected before any company data is changed.
 - The password is not stored or recoverable. If it is lost, the encrypted backup cannot be restored. This protects exported backup files; it does **not** encrypt live browser storage, so use a device screen lock and a trusted browser profile.
+
+
+## Security and data handling (December 2026)
+
+- The home page publishes a Content Security Policy with same-origin scripts; Google Analytics is disabled until an explicit consent flow exists.
+- QRCode.js is self-hosted under `vendor/` with its MIT license; the app does not load executable code from a third-party CDN.
+- Active company, invoice, cashbook, stock and accounting records are stored in browser storage on the current device. **This live browser storage is not encrypted at rest by FreeKaam.** Never market it as an encrypted vault or enter secrets such as bank passwords/OTPs. Device encryption, a strong screen lock, up-to-date OS/browser and avoiding shared devices are required safeguards.
+- The all-company backup and accounting backup exports use password-derived AES-256-GCM encryption. Keep the password separately. Other exports such as CSV register reports are not encrypted by FreeKaam.
+- Release gate: run GitHub Actions syntax and smoke tests for all security-sensitive changes. Do not mark a release security-complete until live response headers are verified and local-data encryption has been designed/tested for the selected storage model.
+- Render static-site response headers must be configured in the Render Dashboard (Settings → Headers) or a reviewed Blueprint; a CSP meta element does not replace HTTP response headers such as `frame-ancestors`, `X-Frame-Options`, `X-Content-Type-Options`, `Permissions-Policy` or HSTS.

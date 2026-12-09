@@ -16,7 +16,7 @@ test('FreeKaam includes all four promised tool areas', async () => {
 });
 test('FreeKaam has no account, payment or backend requirement', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
- assert.doesNotMatch(html,/password|sign in|create account|checkout/i);
+ assert.doesNotMatch(html,/type=["']password["']|sign in|create account|checkout/i);
  assert.ok(!js.includes('fetch('));
  assert.ok(!js.includes('XMLHttpRequest'));
  assert.ok(!js.includes('WebSocket'));

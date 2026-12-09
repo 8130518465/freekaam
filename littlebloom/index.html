@@ -192,7 +192,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const STORE="littlebloom.v1";
-const defaultState={name:"Aarav",age:"5-6",lang:"en",stars:0,completed:[],activityDays:[],minutes:0,history:[],lastDate:"",streak:0,bestStreak:0,started:false};
+const defaultState={name:"Aarav",age:"5-6",lang:"en",stars:0,completed:[],storiesRead:[],activityDays:[],minutes:0,history:[],lastDate:"",streak:0,bestStreak:0,started:false};
 let state=loadState(),activeActivity=null,quizQuestions=[],questionIndex=0,correctCount=0,answered=false,deferredInstall=null,activeStory=null;
 function loadState(){try{return Object.assign({},defaultState,JSON.parse(localStorage.getItem(STORE)||"{}"))}catch(e){return Object.assign({},defaultState)}}
 function save(){localStorage.setItem(STORE,JSON.stringify(state));renderStats()}
@@ -209,8 +209,9 @@ function currentProgressSnapshot(){
     if(!dayKeys.has(localDateKey(cursor)))cursor.setDate(cursor.getDate()-1);
     while(dayKeys.has(localDateKey(cursor))&&streak<365){streak++;cursor.setDate(cursor.getDate()-1)}
   }
+  const storiesRead=cloudMode?history.filter(x=>x.id.startsWith("story:")).map(x=>x.id.slice(6)):(state.storiesRead||[]);
   const selected=cloudMode?cloudChildren.find(c=>c.id===activeCloudChildId):null;
-  return {cloudMode,history,ids,dayKeys,lessons:history.length,
+  return {cloudMode,history,ids,dayKeys,storiesRead,lessons:history.length,
     stars:cloudMode?history.reduce((n,x)=>n+x.stars,0):state.stars,
     minutes:cloudMode?history.reduce((n,x)=>n+x.duration_minutes,0):state.minutes,
     streak:cloudMode?streak:state.streak,childName:selected?.display_name||state.name};
@@ -294,7 +295,7 @@ function renderStats(){
   const p=currentProgressSnapshot();
   ["starCount","parentStars"].forEach(id=>$(id).textContent=p.stars);
   ["lessonCount","parentLessons"].forEach(id=>$(id).textContent=p.lessons);
-  const badges=[p.lessons>=1,p.stars>=5,false,p.ids.includes("letters"),p.ids.includes("numbers"),p.ids.includes("colours")];
+  const badges=[p.lessons>=1,p.stars>=5,p.storiesRead.length>0,p.ids.includes("letters"),p.ids.includes("numbers"),p.ids.includes("colours")];
   ["badgeCount","parentBadges"].forEach(id=>$(id).textContent=badges.filter(Boolean).length);
   $("streakCount").textContent=p.streak;
   $("parentMinutes").textContent=p.minutes;
@@ -310,7 +311,7 @@ function renderStories(){$("storyGrid").innerHTML=stories.map(s=>'<div class="st
 function renderParent(){
   const p=currentProgressSnapshot(),subjects=["English","Hindi","Maths","World","Games"];
   $("subjectBars").innerHTML=subjects.map(s=>{const n=p.history.filter(x=>x.subject===s).length;return '<div class="bar-line"><span>'+subjectName(s)+'</span><div class="progress"><i style="width:'+Math.min(100,n*25)+'%"></i></div><b>'+n+'</b></div>'}).join("");
-  const badges=[["🌱","First step",p.lessons>=1],["⭐","Five stars",p.stars>=5],["📚","Story lover",false],["🔤","Letter friend",p.ids.includes("letters")],["🔢","Number explorer",p.ids.includes("numbers")],["🌈","Rainbow learner",p.ids.includes("colours")]];
+  const badges=[["🌱","First step",p.lessons>=1],["⭐","Five stars",p.stars>=5],["📚","Story lover",p.storiesRead.length>0],["🔤","Letter friend",p.ids.includes("letters")],["🔢","Number explorer",p.ids.includes("numbers")],["🌈","Rainbow learner",p.ids.includes("colours")]];
   $("badgeGrid").innerHTML=badges.map(b=>'<div class="badge-item" style="opacity:'+(b[2]?1:.42)+'"><div>'+b[0]+'</div><strong>'+b[1]+'</strong><small>'+(b[2]?"Unlocked":"Keep exploring")+'</small></div>').join("");
   const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],now=new Date(),monday=new Date(now);
   monday.setDate(now.getDate()-((now.getDay()+6)%7));
@@ -328,7 +329,18 @@ function renderQuestion(){const q=quizQuestions[questionIndex];answered=false;$(
 function answer(v,btn){if(answered)return;answered=true;const q=quizQuestions[questionIndex],right=v===q[1];if(right)correctCount++;document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(b.textContent===q[1])b.classList.add("correct")});if(!right)btn.classList.add("wrong");$("feedback").textContent=right?"Wonderful! You found it. 🌟":"Good try! The answer is "+q[1]+". Keep going!";$("nextQuestion").disabled=false;$("nextQuestion").textContent=questionIndex===quizQuestions.length-1?"Collect stars ✨":"Next question →"}
 function finishActivity(){const gained=Math.max(1,Math.round(correctCount/quizQuestions.length*3));state.stars+=gained;state.minutes+=Number((activeActivity.duration.match(/\d+/)||[3])[0]);if(!state.completed.includes(activeActivity.id))state.completed.push(activeActivity.id);state.history.push({id:activeActivity.id,subject:activeActivity.subject,date:today(),score:correctCount,total:quizQuestions.length});updateStreak();save();if(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId){supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activeActivity.id,subject:activeActivity.subject||"Games",stars:gained,score:Math.round(correctCount/quizQuestions.length*100),duration_minutes:Number((activeActivity.duration.match(/\d+/)||[3])[0])}).then(({error})=>{if(error){console.warn("Progress sync:",error);toast("Saved on this device; cloud sync failed. Check your connection.")}else{loadCloudData().then(()=>{renderStats();if(document.getElementById("view-parent").classList.contains("active"))renderParent()})}})}$("quizModal").classList.remove("open");toast("Adventure complete! You earned "+gained+" star"+(gained>1?"s":"")+" ⭐");}
 function next(){if(!answered)return;if(questionIndex<quizQuestions.length-1){questionIndex++;renderQuestion()}else finishActivity()}
-function openStory(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;$("storyTitle").textContent=activeStory.title;$("storyBody").textContent=activeStory.text;$("storyModal").classList.add("open")}
+function recordStoryRead(id){
+  if(!Array.isArray(state.storiesRead))state.storiesRead=[];
+  if(!state.storiesRead.includes(id)){state.storiesRead.push(id);save()}
+  const cloudMode=Boolean(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId);
+  const activityId="story:"+id;
+  if(!cloudMode||cloudChildProgress.some(item=>item.activity_id===activityId))return;
+  supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activityId,subject:"World",stars:0,score:100,duration_minutes:0}).then(({error})=>{
+    if(error){console.warn("Story sync:",error);toast("Story opened on this device; cloud sync failed.")}
+    else loadCloudData().then(()=>{renderStats();if(document.getElementById("view-parent").classList.contains("active"))renderParent()});
+  });
+}
+function openStory(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;recordStoryRead(id);$("storyTitle").textContent=activeStory.title;$("storyBody").textContent=activeStory.text;$("storyModal").classList.add("open")}
 function speak(){if(!activeStory||!("speechSynthesis"in window)){toast("Audio reading is not available in this browser.");return}speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(activeStory.text);utter.lang=state.lang==="hi"?"hi-IN":"en-IN";utter.rate=.88;speechSynthesis.speak(utter)}
 const printTemplates={
 letters:{title:"My ABC practice",emoji:"🔤",tasks:["Trace each letter with your finger, then write it.","Say one word that begins with each letter."],rows:["A   A   A","B   B   B","C   C   C","D   D   D"]},

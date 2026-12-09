@@ -163,7 +163,7 @@ async function run() {
     assert.ok(course.units.length >= 2, "Study subject is too small: " + course.subject);
     for (const unit of course.units) {
       const depth = data.chapterDepth[unit.id];
-      assert.ok(depth && depth.sections?.length >= 4, "Full chapter depth missing: " + unit.id);
+      assert.ok(depth && depth.sections?.length >= 8, "Full multi-part chapter sequence missing: " + unit.id);
       assert.ok(depth.terms?.length >= 3, "Chapter vocabulary missing: " + unit.id);
       assert.ok(depth.mistakes?.length >= 2, "Common-mistake guidance missing: " + unit.id);
       for (const age of ["3-4", "5-6", "7-8"]) {
@@ -185,6 +185,9 @@ async function run() {
       }
     }
   }
+  assert.ok(data.chapterDepth["swar-vyanjan"].sections.length >= 12, "Hindi Swar-Vyanjan must be a full multi-part chapter");
+  assert.ok(data.chapterDepth["matras"].sections.length >= 9, "Hindi Matras must cover multiple lesson areas");
+  assert.ok(data.chapterDepth["hindi-reading"].sections.length >= 9, "Hindi reading must cover multiple lesson areas");
   const ageBands = ["3-4", "5-6", "7-8"];
 
   // Every chapter opens with age-appropriate depth, vocabulary, practice and a chapter check.

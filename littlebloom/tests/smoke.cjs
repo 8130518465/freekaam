@@ -7,6 +7,7 @@ const { JSDOM } = require("/tmp/littlebloom-test/node_modules/jsdom");
 
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const appMainSource = fs.readFileSync(path.join(root, "app-main.js"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "learning-library.js"), "utf8");
 const chapterDepthSource = fs.readFileSync(path.join(root, "chapter-depth.js"), "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
@@ -16,9 +17,8 @@ const privacy = fs.readFileSync(path.join(root, "privacy.html"), "utf8");
 const schema = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf8").toLowerCase();
 const deletion = fs.readFileSync(path.join(root, "supabase/functions/delete-littlebloom-account/index.ts"), "utf8");
 
-const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-assert.equal(inlineScripts.length, 1, "Expected one inline application script");
-let appScript = inlineScripts[0][1];
+let appScript = appMainSource;
+assert.ok(html.includes('<script src="./app-main.js"></script>'), "External same-origin app script is required");
 const closeAt = appScript.lastIndexOf("})();");
 assert.ok(closeAt >= 0, "Application IIFE terminator not found");
 
@@ -48,7 +48,7 @@ const testHooks = "\nwindow.__LB_TEST__ = {\n" +
 appScript = appScript.slice(0, closeAt) + testHooks + appScript.slice(closeAt);
 let withLibrary = html.replace('<script src="./learning-library.js"></script>', "<script>" + librarySource + "</script>");
 withLibrary = withLibrary.replace('<script src="./chapter-depth.js"></script>', "<script>" + chapterDepthSource + "</script>");
-const instrumentedHtml = withLibrary.replace(inlineScripts[0][0], "<script>" + appScript + "</script>");
+const instrumentedHtml = withLibrary.replace('<script src="./app-main.js"></script>', "<script>" + appScript + "</script>");
 
 let printCount = 0;
 const spoken = [];
@@ -132,11 +132,20 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v7/);
+  assert.match(worker, /littlebloom-static-v8/);
   assert.match(worker, /chapter-depth\.js/);
   assert.match(worker, /learning-library\.js/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
   assert.match(privacy, /Privacy & child safety/i);
+  const cspMeta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/i);
+  assert.ok(cspMeta, "Content Security Policy is required");
+  assert.doesNotMatch(cspMeta[1], /script-src[^;]*unsafe-inline/i);
+  assert.match(cspMeta[1], /object-src 'none'/);
+  assert.match(cspMeta[1], /base-uri 'self'/);
+  assert.ok(cspMeta[1].includes("https://esm.sh"));
+  assert.ok(cspMeta[1].includes("https://arjhqgclqpgvukiqkrkf.supabase.co"));
+  assert.ok(html.includes('<script src="./app-main.js"></script>'));
+  assert.equal((html.match(/escapeText\(c\.avatar\|\|"🦊"\)/g) || []).length, 2, "Both cloud avatar outputs must be escaped");
   assert.match(privacy, /parent-approved/i);
   assert.match(deletion, /DELETE MY ACCOUNT/);
   assert.match(deletion, /getUser\(token\)/);
@@ -145,7 +154,8 @@ async function run() {
     "p_parent_consent is distinct from true",
     "a parent account is required to share a child profile",
     "grant select, delete on public.class_enrolments",
-    "grant execute on function public.join_class_with_child"
+    "grant execute on function public.join_class_with_child",
+    "children_avatar_safe"
   ]) {
     assert.ok(schema.includes(marker), "Database safeguard missing: " + marker);
   }
@@ -365,6 +375,7 @@ async function run() {
   api.renderCloudParent();
   assert.ok(get("cloudChildrenList").innerHTML.includes("&lt;img"));
   assert.ok(!get("cloudChildrenList").querySelector("img"));
+  assert.ok(get("cloudChildrenList").textContent.includes("<img src=x onerror=alert(1)>"));
 
   // Child creation is parent-only and carries the selected age group and guardian consent.
   get("cloudChildName").value = "New Learner";
@@ -426,6 +437,8 @@ async function run() {
   assert.ok(get("teacherClassesList").textContent.includes("ABCDEFG234"));
   assert.ok(get("teacherRoster").textContent.includes("Test Child"));
   assert.ok(get("teacherRoster").textContent.includes("Parent-approved sharing"));
+  assert.ok(get("teacherRoster").textContent.includes("<img src=x onerror=alert(1)>"));
+  assert.equal(get("teacherRoster").querySelectorAll("img").length, 0);
 
   console.log("LittleBloom smoke tests passed:");
   console.log("- " + data.activities.length + " activities × " + ageBands.length + " age bands (" + expectedHistory + " completed quiz flows)");

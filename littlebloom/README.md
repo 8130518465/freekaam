@@ -4,8 +4,9 @@ A mobile-first Hindi/English learning web app for children ages 3–8, served as
 
 ## Learning features
 
-- 15 guided study topics across English, Hindi, Maths, EVS and thinking/life skills, with age-specific lessons for 3–4, 5–6 and 7–8 (45 age-level lessons total)
-- Each study lesson includes a learning goal, step-by-step explanation, worked examples, independent practice and a recap, in Hindi and English
+- 15 expanded core chapters across English, Hindi, Maths, EVS and thinking/life skills, with age-adapted guides for 3–4, 5–6 and 7–8 (45 age-level guides)
+- Every chapter now has multiple detailed sub-topics, explanatory paragraphs, examples, age-filtered key words, common mistakes, extended practice, chapter-check questions with revealable answers and a quick revision section
+- Chapter explanations and activities are available in Hindi and English; older age bands receive additional sections and more demanding practice
 - Eight short learning/practice activities with age-adaptive question banks
 - Different multiple-choice question banks for ages 3–4, 5–6 and 7–8
 - Randomized four-question learning sessions with star rewards

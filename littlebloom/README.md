@@ -46,3 +46,6 @@ Serve this folder with any static HTTP server. The app has no compile/build step
 - Free-plan quotas are finite; cloud projects can pause after inactivity. No automatic paid upgrade is enabled.
 - Audio reading depends on available device/browser voices.
 - There are no payments, subscription billing, school administrators, parent-teacher messaging or push notifications.
+
+
+Study chapters now use multi-part lesson sequences. Each of the 15 topics has at least eight explanatory sub-topics, age-filtered practice and chapter checks; Hindi Swar-Vyanjan has a 12-part sequence covering vowels, consonant groups, pronunciation and conjunct forms.

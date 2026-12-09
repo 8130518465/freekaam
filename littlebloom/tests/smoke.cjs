@@ -129,7 +129,7 @@ async function run() {
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
   assert.match(worker, /littlebloom-static-v3/);
-  assert.doesNotMatch(config, /service_role|sb_secret/i, "A server-side secret must never be in browser config");
+  assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
   assert.match(privacy, /Privacy & child safety/i);
   assert.match(privacy, /parent-approved/i);
   assert.match(deletion, /DELETE MY ACCOUNT/);

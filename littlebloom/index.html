@@ -357,7 +357,7 @@ function renderStats(){
   $("hello").textContent=(state.lang==="hi"?"नमस्ते, ":"Hello, ")+p.childName+"! 🌈";
 }
 function card(a){return '<button class="activity-card" data-activity="'+a.id+'"><div class="big">'+a.emoji+'</div><h3>'+(state.lang==="hi"?(a.hi||a.title):a.title)+'</h3><p>'+a.desc+'</p><span class="tagline">'+subjectName(a.subject||"Games")+' · '+a.duration+'</span></button>'}
-function studyText(pair){return Array.isArray(pair)?(pair[state.lang==="hi"?1:0]||pair[0]||""):String(pair||"")}
+function studyText(pair){if(!Array.isArray(pair))return String(pair||"");const firstIsHindi=/[\u0900-\u097F]/.test(pair[0]||"");const index=state.lang==="hi"?(firstIsHindi?0:1):(firstIsHindi?1:0);return pair[index]||pair[0]||""}
 function studyUnitProgressId(id){return "lesson_"+id}
 function isStudyUnitComplete(id){return currentProgressSnapshot().ids.includes(studyUnitProgressId(id))}
 function renderStudyLibrary(){

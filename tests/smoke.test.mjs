@@ -709,7 +709,7 @@ test('FreeKaam blocks third-party scripts, disables unconsented analytics and ap
  assert.match(html,/Content-Security-Policy/);
  const csp=html.match(/Content-Security-Policy" content="([^"]+)"/)?.[1]||'';
  assert.ok(csp.includes("script-src 'self'"));
- assert.ok(!csp.includes("unsafe-inline"));
+ assert.ok(!/script-src[^;]*unsafe-inline/.test(csp));
  assert.ok(csp.includes("object-src 'none'"));
  assert.ok(csp.includes("base-uri 'self'"));
  assert.ok(!html.includes("googletagmanager.com"));

@@ -192,7 +192,9 @@ async function run() {
   assert.ok(get("studyLessonContent").textContent.includes("स्वर"), "Hindi lesson text did not render");
   get("studyLessonModal").classList.remove("open");
   api.state().lang = "en";
-  api.setAge("5-6");\n\n  // Every activity must start, render four questions, accept answers and award stars
+  api.setAge("5-6");
+
+  // Every activity must start, render four questions, accept answers and award stars
   // for each supported age band.
   let expectedHistory = 0;
   for (const age of ageBands) {

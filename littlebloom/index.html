@@ -431,7 +431,7 @@ function openStudyLesson(id){
   $("studyLessonTitle").textContent=unit.title;
   $("studyLessonContent").innerHTML=
     '<div class="study-goal"><strong>'+t("Chapter learning goals","इस अध्याय में क्या सीखोगे")+'</strong><p>'+escapeText(studyText(level.goal,course.subject))+'</p><p>'+t("Read every part, study the examples and try the practice before opening the answers.","हर भाग पढ़ो, उदाहरण समझो और उत्तर खोलने से पहले अभ्यास करो।")+'</p></div>'+
-    '<section class="study-section"><h3>'+t("Start with the core ideas","मुख्य बातों से शुरुआत")+'</h3><div class="study-points">'+level.teach.map((point,i)=>'<div class="study-point"><strong>'+t("Foundation ","बुनियाद ")+(i+1)+'</strong><p>'+escapeText(studyText(point,course.subject))+'</p></div>').join("")+'</div></section>'+
+    '<section class="study-section"><h3>'+t("Quick introduction — the detailed chapter follows below","छोटा परिचय — इसके बाद पूरा अध्याय विस्तार से दिया है")+'</h3><div class="study-points">'+level.teach.map((point,i)=>'<div class="study-point"><strong>'+t("Starting idea ","शुरुआती बात ")+(i+1)+'</strong><p>'+escapeText(studyText(point,course.subject))+'</p></div>').join("")+'</div></section>'+
     '<section class="study-section"><h3>'+t("Chapter explained in detail","अध्याय की पूरी व्याख्या")+'</h3><div class="study-points">'+sectionHtml+'</div></section>'+
     '<section class="study-section"><h3>'+t("Worked examples","हल किए हुए उदाहरण")+'</h3>'+level.examples.map(example=>'<div class="study-example"><p>'+escapeText(studyText(example,course.subject))+'</p></div>').join("")+'</section>'+
     termsHtml+mistakesHtml+practiceHtml+testHtml+

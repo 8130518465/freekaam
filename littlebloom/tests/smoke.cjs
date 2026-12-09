@@ -132,7 +132,8 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v5/);
+  assert.match(worker, /littlebloom-static-v6/);
+  assert.match(worker, /chapter-depth\.js/);
   assert.match(worker, /learning-library\.js/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
   assert.match(privacy, /Privacy & child safety/i);

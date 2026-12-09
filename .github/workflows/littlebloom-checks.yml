@@ -59,6 +59,7 @@ jobs:
           node --check /tmp/littlebloom-inline.js
           node --check littlebloom/sw.js
           node --check littlebloom/learning-library.js
+          node --check littlebloom/chapter-depth.js
           node --check littlebloom/build-config.mjs
 
       - name: Validate age paths, accessibility structure and data controls
@@ -126,6 +127,7 @@ jobs:
           test -s littlebloom/index.html
           test -s littlebloom/runtime-config.js
           test -s littlebloom/learning-library.js
+          test -s littlebloom/chapter-depth.js
           test -s littlebloom/supabase/schema.sql
           test -s littlebloom/icon.svg
           test -s littlebloom/privacy.html

@@ -8,6 +8,7 @@ const { JSDOM } = require("/tmp/littlebloom-test/node_modules/jsdom");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "learning-library.js"), "utf8");
+const chapterDepthSource = fs.readFileSync(path.join(root, "chapter-depth.js"), "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const config = fs.readFileSync(path.join(root, "runtime-config.js"), "utf8");
@@ -22,7 +23,7 @@ const closeAt = appScript.lastIndexOf("})();");
 assert.ok(closeAt >= 0, "Application IIFE terminator not found");
 
 const testHooks = "\nwindow.__LB_TEST__ = {\n" +
-"  data: () => ({ activities, games, worksheets, stories, ageQuestionSets, learningLibrary }),\n" +
+"  data: () => ({ activities, games, worksheets, stories, ageQuestionSets, learningLibrary, chapterDepth: window.LITTLEBLOOM_CHAPTER_DEPTH }),\n" +
 "  state: () => state,\n" +
 "  questions: () => quizQuestions,\n" +
 "  setAge: age => { state.age = age; renderAll(); },\n" +
@@ -45,7 +46,8 @@ const testHooks = "\nwindow.__LB_TEST__ = {\n" +
 "  disableCloudReload() { loadCloudData = async () => {}; }\n" +
 "};\n";
 appScript = appScript.slice(0, closeAt) + testHooks + appScript.slice(closeAt);
-const withLibrary = html.replace('<script src="./learning-library.js"></script>', "<script>" + librarySource + "</script>");
+let withLibrary = html.replace('<script src="./learning-library.js"></script>', "<script>" + librarySource + "</script>");
+withLibrary = withLibrary.replace('<script src="./chapter-depth.js"></script>', "<script>" + chapterDepthSource + "</script>");
 const instrumentedHtml = withLibrary.replace(inlineScripts[0][0], "<script>" + appScript + "</script>");
 
 let printCount = 0;
@@ -155,9 +157,22 @@ async function run() {
   assert.equal(data.learningLibrary.length, 5, "Expected five study subject groups");
   const allStudyUnits = data.learningLibrary.flatMap(course => course.units);
   assert.equal(allStudyUnits.length, 15, "Expected fifteen guided study topics");
+  const ageOrder = { "3-4": 0, "5-6": 1, "7-8": 2 };
   for (const course of data.learningLibrary) {
     assert.ok(course.units.length >= 2, "Study subject is too small: " + course.subject);
     for (const unit of course.units) {
+      const depth = data.chapterDepth[unit.id];
+      assert.ok(depth && depth.sections?.length >= 4, "Full chapter depth missing: " + unit.id);
+      assert.ok(depth.terms?.length >= 3, "Chapter vocabulary missing: " + unit.id);
+      assert.ok(depth.mistakes?.length >= 2, "Common-mistake guidance missing: " + unit.id);
+      for (const age of ["3-4", "5-6", "7-8"]) {
+        const visibleSections = depth.sections.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
+        const visiblePractice = depth.practice.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
+        const visibleQuiz = depth.quiz.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
+        assert.ok(visibleSections.length >= (age === "3-4" ? 2 : age === "5-6" ? 3 : 4), "Age-appropriate chapter sections missing: " + unit.id + "/" + age);
+        assert.ok(visiblePractice.length >= 2, "Extended chapter practice missing: " + unit.id + "/" + age);
+        assert.ok(visibleQuiz.length >= 3, "Chapter check missing: " + unit.id + "/" + age);
+      }
       for (const age of ["3-4", "5-6", "7-8"]) {
         const lesson = unit.levels[age];
         assert.ok(lesson, "Missing age level: " + unit.id + "/" + age);
@@ -171,7 +186,7 @@ async function run() {
   }
   const ageBands = ["3-4", "5-6", "7-8"];
 
-  // Every study topic opens at each age level and presents a complete lesson.
+  // Every chapter opens with age-appropriate depth, vocabulary, practice and a chapter check.
   for (const age of ageBands) {
     api.setAge(age);
     assert.equal(get("studyLibraryGrid").querySelectorAll("[data-study-lesson]").length, 15);
@@ -183,6 +198,12 @@ async function run() {
       assert.ok(reader.includes(band.teach[0][0]) || reader.includes(band.teach[0][1]), "Lesson explanation missing: " + unit.id + "/" + age);
       assert.ok(reader.includes(band.examples[0][0]) || reader.includes(band.examples[0][1]), "Lesson example missing: " + unit.id + "/" + age);
       assert.ok(reader.includes(band.practice[0][0]) || reader.includes(band.practice[0][1]), "Lesson practice missing: " + unit.id + "/" + age);
+      const depth = data.chapterDepth[unit.id];
+      const visibleSections = depth.sections.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
+      const visibleQuiz = depth.quiz.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
+      assert.equal(get("studyLessonContent").querySelectorAll(".study-chapter-part").length, visibleSections.length);
+      assert.equal(get("studyLessonContent").querySelectorAll(".study-check").length, visibleQuiz.length);
+      assert.ok(reader.includes("Chapter explained in detail") || reader.includes("अध्याय की पूरी व्याख्या"));
       get("studyLessonModal").classList.remove("open");
     }
   }
@@ -402,8 +423,9 @@ async function run() {
   console.log("- " + data.activities.length + " activities × " + ageBands.length + " age bands (" + expectedHistory + " completed quiz flows)");
   console.log("- " + data.games.length + " games, " + data.stories.length + " stories, " + data.worksheets.length + " printable worksheets");
   console.log("- Local profile, cloud progress, child editing, parent consent and teacher classroom flows");
-  console.log("- " + allStudyUnits.length + " bilingual study topics × 3 age bands (" + allStudyUnits.length * 3 + " guided lessons)");
-  console.log("- Study reader, examples, practice tasks, Hindi text and local/cloud completion tracking");
+  console.log("- " + allStudyUnits.length + " full bilingual chapters × 3 age bands (" + allStudyUnits.length * 3 + " chapter guides)");
+  console.log("- Deep chapter sections, key words, common mistakes, extended practice and revealable chapter checks across all age bands");
+  console.log("- Study reader, examples, Hindi text and local/cloud completion tracking");
   console.log("- PWA manifest, service-worker cache, privacy page and database safeguards");
   window.close();
 }

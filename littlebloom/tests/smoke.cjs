@@ -170,7 +170,7 @@ async function run() {
         const visibleSections = depth.sections.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
         const visiblePractice = depth.practice.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
         const visibleQuiz = depth.quiz.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
-        assert.ok(visibleSections.length >= (age === "3-4" ? 2 : age === "5-6" ? 3 : 4), "Age-appropriate chapter sections missing: " + unit.id + "/" + age);
+        assert.ok(visibleSections.length >= (age === "3-4" ? 5 : age === "5-6" ? 6 : 7), "Age-appropriate full chapter sequence missing: " + unit.id + "/" + age);
         assert.ok(visiblePractice.length >= 2, "Extended chapter practice missing: " + unit.id + "/" + age);
         assert.ok(visibleQuiz.length >= 3, "Chapter check missing: " + unit.id + "/" + age);
       }
@@ -214,7 +214,11 @@ async function run() {
   api.state().lang = "hi";
   api.setAge("5-6");
   api.openStudyLesson("swar-vyanjan");
-  assert.ok(get("studyLessonContent").textContent.includes("स्वर"), "Hindi lesson text did not render");
+  const hindiChapterText = get("studyLessonContent").textContent;
+  assert.ok(hindiChapterText.includes("स्वर"), "Hindi lesson text did not render");
+  assert.ok(hindiChapterText.includes("व्यंजन के पाँच वर्ग"), "Swar-Vyanjan consonant groups are missing");
+  assert.ok(hindiChapterText.includes("संयुक्ताक्षर"), "Swar-Vyanjan conjunct letters are missing");
+  assert.ok(hindiChapterText.includes("छोटा परिचय"), "Three foundation ideas must be labelled as an introduction, not the full chapter");
   get("studyLessonModal").classList.remove("open");
   api.state().lang = "en";
 

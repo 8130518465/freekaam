@@ -129,3 +129,8 @@ jobs:
           test -s littlebloom/privacy.html
           test -s littlebloom/supabase/functions/delete-littlebloom-account/index.ts
           echo "Required LittleBloom files exist"
+
+      - name: Run interactive browser smoke tests
+        run: |
+          npm install --prefix /tmp/littlebloom-test --no-save --no-package-lock jsdom@26
+          node littlebloom/tests/smoke.cjs

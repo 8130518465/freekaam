@@ -212,7 +212,7 @@ async function run() {
     }
   }
   api.state().lang = "hi";
-  api.setAge("5-6");
+  api.setAge("7-8");
   api.openStudyLesson("swar-vyanjan");
   const hindiChapterText = get("studyLessonContent").textContent;
   assert.ok(hindiChapterText.includes("स्वर"), "Hindi lesson text did not render");

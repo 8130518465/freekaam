@@ -75,3 +75,13 @@ Free usage has finite quotas and the platform can change limits or pause an inac
 ## Not yet included
 
 There is no payment/subscription system, school administrator, teacher identity verification, parent–teacher messaging, notifications, public student directory or native Play Store package. This is a live, installable web app/PWA MVP, not a certified school management system.
+
+
+## Security follow-up (9 December 2026)
+
+- All five exposed public tables were reviewed: RLS is enabled; anon receives no table privileges; authenticated grants are limited to required actions.
+- The parent classroom join RPC warning is intentional and reviewed: it is SECURITY DEFINER only to perform the enrolment insert, sets an empty search_path, fully qualifies referenced tables, verifies auth.uid(), parent role, child ownership and explicit consent, and is not executable by anon or PUBLIC.
+- Child avatar output is escaped in both parent and teacher UI, with a database length/markup constraint.
+- The app Content Security Policy restricts scripts to same-origin files and the Supabase module CDN. The main app logic is external rather than inline.
+- Supabase leaked-password protection is documented as Pro Plan and above. The current Free plan cannot enable this setting without a paid upgrade. No upgrade is authorised.
+- Child learning history saved only in browser localStorage is not encrypted at rest. Users must protect their device/browser profile and sign out on shared devices.

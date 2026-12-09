@@ -49,3 +49,14 @@ Serve this folder with any static HTTP server. The app has no compile/build step
 
 
 Study chapters now use multi-part lesson sequences. Each of the 15 topics has at least eight explanatory sub-topics, age-filtered practice and chapter checks; Hindi Swar-Vyanjan has a 12-part sequence covering vowels, consonant groups, pronunciation and conjunct forms.
+
+
+## Security release gates (December 2026)
+
+- Browser code contains only the Supabase publishable key; secret/service-role keys remain server-side.
+- All five exposed public tables have RLS enabled, with user/parent/teacher ownership and consent checks.
+- The classroom-join RPC is intentionally SECURITY DEFINER: it has an empty search path, fully-qualified objects, validates the authenticated parent, child ownership and explicit consent, and is executable only by authenticated (not anon/PUBLIC).
+- A Content Security Policy restricts scripts to same-origin files and the pinned Supabase CDN origin. The main app logic is a separate same-origin file; cloud avatar content is escaped before insertion into HTML.
+- New passwords in the app require at least 12 characters with upper/lowercase, a digit and a symbol; existing sign-in passwords are not forcibly changed.
+- The Free Supabase plan does not include leaked-password protection; current Supabase documentation lists that control as Pro Plan and above. This is a known free-plan limitation. Do not upgrade without the owner's explicit approval.
+- Local child progress is browser storage and is not encrypted at rest by this web app. Protect the device with OS full-disk encryption, a strong screen lock and updated browser/OS; sign out on shared computers.

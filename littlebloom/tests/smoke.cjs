@@ -145,7 +145,7 @@ async function run() {
   assert.ok(cspMeta[1].includes("https://esm.sh"));
   assert.ok(cspMeta[1].includes("https://arjhqgclqpgvukiqkrkf.supabase.co"));
   assert.ok(html.includes('<script src="./app-main.js"></script>'));
-  assert.equal((html.match(/escapeText\(c\.avatar\|\|"🦊"\)/g) || []).length, 2, "Both cloud avatar outputs must be escaped");
+  assert.equal((appMainSource.match(/escapeText\(c\.avatar\|\|"🦊"\)/g) || []).length, 2, "Both cloud avatar outputs must be escaped");
   assert.match(privacy, /parent-approved/i);
   assert.match(deletion, /DELETE MY ACCOUNT/);
   assert.match(deletion, /getUser\(token\)/);

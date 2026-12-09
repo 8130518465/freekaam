@@ -249,7 +249,7 @@ async function run() {
   get("saveProfile").click();
   await new Promise(resolve => setImmediate(resolve));
   const profileUpdate = calls.find(call => call.table === "children" && call.operation === "update");
-  assert.deepEqual(profileUpdate?.payload, { display_name: "Updated Child", age_band: "7-8" });
+  assert.equal(JSON.stringify(profileUpdate?.payload), JSON.stringify({ display_name: "Updated Child", age_band: "7-8" }));
   assert.equal(api.state().age, "7-8");
 
   // Parent child rendering escapes nicknames and displays the selected child.

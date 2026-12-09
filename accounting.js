@@ -80,8 +80,82 @@ function parseCSV(text){const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).fi
 function norm(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 $('twoBFile')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('CSV must be under 5 MB.');const rows=parseCSV(await f.text());if(rows.length<2)throw Error('CSV has no data rows.');const h=rows[0].map(norm),find=(...names)=>names.map(n=>h.indexOf(norm(n))).find(i=>i>=0),ix={gstin:find('GSTIN of supplier','GSTIN','Supplier GSTIN'),no:find('Invoice Number','Invoice No','Document Number'),tax:find('Taxable Value','Taxable'),igst:find('IGST','Integrated Tax'),cgst:find('CGST','Central Tax'),sgst:find('SGST','State/UT Tax')};if([ix.gstin,ix.no,ix.tax].some(i=>i===undefined))throw Error('Required columns not found. Use headers: GSTIN, Invoice Number, Taxable Value, IGST, CGST, SGST.');const imported=rows.slice(1).filter(r=>r.length>1).map(r=>({gstin:norm(r[ix.gstin]),number:norm(r[ix.no]),taxable:Number(r[ix.tax])||0,igst:Number(r[ix.igst])||0,cgst:Number(r[ix.cgst])||0,sgst:Number(r[ix.sgst])||0}));write(twoBKey,imported);const purchases=records().filter(x=>x.voucherType==='Purchase'),matched=[],missing=[],diff=[];for(const x of imported){const p=purchases.find(y=>norm(y.gstin)===x.gstin&&norm(y.voucherNo)===x.number);if(!p)missing.push(x);else if(Math.abs(Number(p.taxable)-x.taxable)>1||Math.abs(Number(p.igst||0)-x.igst)>1||Math.abs(Number(p.cgst||0)-x.cgst)>1||Math.abs(Number(p.sgst||0)-x.sgst)>1)diff.push({x,p});else matched.push(x)}$('gst2bStatus').textContent='2B rows: '+imported.length+' · Matched: '+matched.length+' · Not in books: '+missing.length+' · Value/tax mismatch: '+diff.length+'. Check supplier amendments, credit notes and invoice formatting before claiming ITC.';const report=[['Status','GSTIN','Invoice Number','2B Taxable','Book Taxable','2B GST','Book GST'],...matched.map(x=>['Matched',x.gstin,x.number,x.taxable,'',x.igst+x.cgst+x.sgst,'']),...missing.map(x=>['Missing in books',x.gstin,x.number,x.taxable,'',x.igst+x.cgst+x.sgst,'']),...diff.map(v=>['Mismatch',v.x.gstin,v.x.number,v.x.taxable,v.p.taxable,v.x.igst+v.x.cgst+v.x.sgst,v.p.gst])];exportRows('freekaam-gstr2b-reconciliation.csv',report[0],report.slice(1));}catch(err){$('gst2bStatus').textContent='Import failed: '+err.message;alert(err.message)}finally{e.target.value=''}});
 $('tdsFile')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('CSV must be under 5 MB.');const rows=parseCSV(await f.text());if(rows.length<2)throw Error('CSV has no data rows.');const h=rows[0].map(norm),ix={tan:h.findIndex(x=>x==='TAN' || x==='DEDUCTORTAN'),section:h.findIndex(x=>x==='SECTION' || x==='SECTIONCODE'),amount:h.findIndex(x=>x==='TDSDEDUCTED' || x==='TDSAMOUNT' || x==='AMOUNT'),party:h.findIndex(x=>x==='DEDUCTOR' || x==='DEDUCTORNAME')};if(ix.amount<0)throw Error('Required TDS amount column missing. Headers should include TDS Amount; TAN, Section and Deductor are recommended.');const imported=rows.slice(1).filter(r=>r.length>1).map(r=>({tan:ix.tan>=0?norm(r[ix.tan]):'',section:ix.section>=0?r[ix.section]:'',amount:Number(r[ix.amount])||0,party:ix.party>=0?r[ix.party]:''}));write(tdsKey,imported);const booked=records().filter(x=>x.voucherType==='TDS Receivable'||x.voucherType==='TDS Payable').reduce((a,x)=>a+Number(x.tds||0),0),form26=imported.reduce((a,x)=>a+x.amount,0);$('tdsStatus').textContent='Imported TDS: '+money(form26)+' · Booked TDS vouchers: '+money(booked)+' · Difference (import minus books): '+money(form26-booked)+'. Match TAN, section, deductor and quarter manually before finalising.';exportRows('freekaam-tds-reconciliation.csv',['TAN','Section','Deductor','TDS Amount'],imported.map(x=>[x.tan,x.section,x.party,x.amount]));}catch(err){$('tdsStatus').textContent='Import failed: '+err.message;alert(err.message)}finally{e.target.value=''}});
-$('accBackup')?.addEventListener('click',()=>{const payload={format:'freekaam-accounting-backup',version:1,exportedAt:new Date().toISOString(),vouchers:records(),gstr2b:read(twoBKey),tds:read(tdsKey),audit:read(auditKey)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='freekaam-accounting-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-$('accRestore')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('Backup exceeds 10 MB.');const p=JSON.parse(await f.text());if(p?.format!=='freekaam-accounting-backup'||p.version!==1||!Array.isArray(p.vouchers)||p.vouchers.length>10000)throw Error('Invalid accounting backup.');if(p.vouchers.some(x=>{if(!x||typeof x.id!=='string'||typeof x.date!=='string'||typeof x.voucherNo!=='string'||!['Sales','Purchase','Expense','Receipt','Payment','Contra','Bank Deposit','Debit Note','Credit Note','Journal','TDS Receivable','TDS Payable'].includes(x.voucherType)||!Number.isFinite(Number(x.total)))return true;if(Array.isArray(x.lines)){if(x.lines.length<2||x.lines.length>100||x.lines.some(l=>!l||typeof l.account!=='string'||!l.account.trim()||!Number.isFinite(Number(l.debit))||!Number.isFinite(Number(l.credit))||Number(l.debit)<0||Number(l.credit)<0||(Number(l.debit)>0&&Number(l.credit)>0)))return true;const d=x.lines.reduce((n,l)=>n+Number(l.debit),0),c=x.lines.reduce((n,l)=>n+Number(l.credit),0);if(d<=0||Math.abs(d-c)>0.009)return true;}else if(!x.debitAccount||!x.creditAccount)return true;return false;}))throw Error('Voucher data failed validation, including ledger lines and debit/credit balance.');if(!confirm('Restore accounting backup? This replaces accounting vouchers and imported reconciliation data on this device.'))return;const previous=new Map([[key,localStorage.getItem(key)],[twoBKey,localStorage.getItem(twoBKey)],[tdsKey,localStorage.getItem(tdsKey)],[auditKey,localStorage.getItem(auditKey)]]);try{write(key,p.vouchers);write(twoBKey,Array.isArray(p.gstr2b)?p.gstr2b:[]);write(tdsKey,Array.isArray(p.tds)?p.tds:[]);write(auditKey,Array.isArray(p.audit)?p.audit:[]);}catch(writeError){let rollbackError=null;for(const [storageKey,value] of previous){try{if(value===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,value);}catch(e){rollbackError=e;}}throw Error('Restore failed; previous data '+(rollbackError?'could not be fully restored: '+rollbackError.message:'was restored')+'. '+writeError.message);}audit('RESTORE','backup','accounting','Restored from accounting backup');render();buildTrial();alert('Accounting backup restored.')}catch(err){alert('Restore failed: '+err.message)}finally{e.target.value=''}});
+
+const ACCOUNTING_BACKUP_ITERATIONS=310000;
+const accountingBytesToBase64=bytes=>{let binary='';for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary)};
+const accountingBase64ToBytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
+const deriveAccountingBackupKey=async(password,salt)=>{
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ACCOUNTING_BACKUP_ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+};
+const downloadAccountingJSON=(payload,filename)=>{
+ const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('accBackup')?.addEventListener('click',async()=>{
+ try{
+  const password=prompt('Create a password for this encrypted accounting backup (minimum 12 characters). Keep it safe; it cannot be recovered.');
+  if(password===null)return;
+  if(password.length<12)throw Error('Use a backup password of at least 12 characters.');
+  const confirmPassword=prompt('Re-enter the backup password.');
+  if(confirmPassword===null)return;
+  if(password!==confirmPassword)throw Error('Passwords do not match.');
+  const payload={format:'freekaam-accounting-backup',version:2,exportedAt:new Date().toISOString(),vouchers:records(),gstr2b:read(twoBKey),tds:read(tdsKey),audit:read(auditKey)};
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const encryptionKey=await deriveAccountingBackupKey(password,salt);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},encryptionKey,new TextEncoder().encode(JSON.stringify(payload)));
+  const envelope={format:'freekaam-encrypted-accounting-backup',version:1,algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA256',iterations:ACCOUNTING_BACKUP_ITERATIONS,salt:accountingBytesToBase64(salt),iv:accountingBytesToBase64(iv),ciphertext:accountingBytesToBase64(new Uint8Array(ciphertext))};
+  downloadAccountingJSON(envelope,'freekaam-encrypted-accounting-backup.json');
+  alert('Encrypted accounting backup downloaded. Keep its password separately; it cannot be reset.');
+ }catch(error){alert('Backup failed: '+error.message)}
+});
+$('accRestore')?.addEventListener('change',async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ try{
+  if(f.size>16*1024*1024)throw Error('Backup exceeds 16 MB.');
+  let p=JSON.parse(await f.text());
+  if(p?.format==='freekaam-encrypted-accounting-backup'){
+   if(p.version!==1||p.algorithm!=='AES-256-GCM'||p.kdf!=='PBKDF2-SHA256'||p.iterations!==ACCOUNTING_BACKUP_ITERATIONS||typeof p.salt!=='string'||typeof p.iv!=='string'||typeof p.ciphertext!=='string')throw Error('Unsupported encrypted backup format.');
+   const password=prompt('Enter the password used when this backup was created.');
+   if(password===null)return;
+   try{
+    const encryptionKey=await deriveAccountingBackupKey(password,accountingBase64ToBytes(p.salt));
+    const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:accountingBase64ToBytes(p.iv)},encryptionKey,accountingBase64ToBytes(p.ciphertext));
+    p=JSON.parse(new TextDecoder().decode(clear));
+   }catch{throw Error('Wrong password or damaged backup. No accounting data was changed.')}
+  }else if(p?.format==='freekaam-accounting-backup'&&p.version===1){
+   if(!confirm('This older accounting backup is NOT encrypted and may expose financial records. Restore it only if you trust the file. Continue?'))return;
+  }
+  if(p?.format!=='freekaam-accounting-backup'||![1,2].includes(p.version)||!Array.isArray(p.vouchers)||p.vouchers.length>10000)throw Error('Invalid accounting backup.');
+  for(const field of ['gstr2b','tds','audit'])if(p[field]!==undefined&&(!Array.isArray(p[field])||p[field].length>10000))throw Error('Invalid '+field+' data in backup.');
+  if(p.vouchers.some(x=>{
+   if(!x||typeof x.id!=='string'||typeof x.date!=='string'||typeof x.voucherNo!=='string'||!['Sales','Purchase','Expense','Receipt','Payment','Contra','Bank Deposit','Debit Note','Credit Note','Journal','TDS Receivable','TDS Payable'].includes(x.voucherType)||!Number.isFinite(Number(x.total)))return true;
+   if(Array.isArray(x.lines)){
+    if(x.lines.length<2||x.lines.length>100||x.lines.some(l=>!l||typeof l.account!=='string'||!l.account.trim()||!Number.isFinite(Number(l.debit))||!Number.isFinite(Number(l.credit))||Number(l.debit)<0||Number(l.credit)<0||(Number(l.debit)>0&&Number(l.credit)>0)))return true;
+    const d=x.lines.reduce((n,l)=>n+Number(l.debit),0),cr=x.lines.reduce((n,l)=>n+Number(l.credit),0);
+    if(d<=0||Math.abs(d-cr)>0.009)return true;
+   }else if(!x.debitAccount||!x.creditAccount)return true;
+   return false;
+  }))throw Error('Voucher data failed validation, including ledger lines and debit/credit balance.');
+  if(!confirm('Restore accounting backup? This replaces accounting vouchers and imported reconciliation data on this device.'))return;
+  const previous=new Map([[key,localStorage.getItem(key)],[twoBKey,localStorage.getItem(twoBKey)],[tdsKey,localStorage.getItem(tdsKey)],[auditKey,localStorage.getItem(auditKey)]]);
+  try{
+   write(key,p.vouchers);
+   write(twoBKey,Array.isArray(p.gstr2b)?p.gstr2b:[]);
+   write(tdsKey,Array.isArray(p.tds)?p.tds:[]);
+   write(auditKey,Array.isArray(p.audit)?p.audit:[]);
+  }catch(writeError){
+   let rollbackError=null;
+   for(const [storageKey,value] of previous){try{if(value===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,value)}catch(e){rollbackError=e}}
+   throw Error('Restore failed; previous data '+(rollbackError?'could not be fully restored: '+rollbackError.message:'was restored')+'. '+writeError.message);
+  }
+  audit('RESTORE','backup','accounting','Restored from accounting backup');
+  render();buildTrial();
+  alert('Accounting backup restored.');
+ }catch(err){alert('Restore failed: '+err.message)}
+ finally{e.target.value=''}
+});
+
 
 const builtinLedgers=[['Cash','Asset'],['Bank','Asset'],['Customer Control','Asset'],['Inventory','Asset'],['Supplier Control','Liability'],['Sales','Income'],['Purchase','Expense'],['Expense','Expense'],['Cost of Goods Sold','Expense'],['Input GST','Asset'],['Input Cess','Asset'],['Output GST','Liability'],['Output IGST','Liability'],['Output CGST','Liability'],['Output SGST','Liability'],['Output Cess','Liability'],['TDS Receivable','Asset'],['TDS Payable','Liability'],['Capital','Capital'],['Suspense','Asset']];
 function ledgerList(){const custom=read(ledgerKey).filter(x=>x&&typeof x.name==='string'&&typeof x.group==='string');return [...builtinLedgers.map(([name,group])=>({name,group,builtin:true})),...custom.filter(x=>!builtinLedgers.some(b=>b[0].toLowerCase()===x.name.toLowerCase()))]}

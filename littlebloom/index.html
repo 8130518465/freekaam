@@ -357,7 +357,7 @@ function renderStats(){
   $("hello").textContent=(state.lang==="hi"?"नमस्ते, ":"Hello, ")+p.childName+"! 🌈";
 }
 function card(a){return '<button class="activity-card" data-activity="'+a.id+'"><div class="big">'+a.emoji+'</div><h3>'+(state.lang==="hi"?(a.hi||a.title):a.title)+'</h3><p>'+a.desc+'</p><span class="tagline">'+subjectName(a.subject||"Games")+' · '+a.duration+'</span></button>'}
-function studyText(pair){if(!Array.isArray(pair))return String(pair||"");const firstIsHindi=/[\u0900-\u097F]/.test(pair[0]||"");const index=state.lang==="hi"?(firstIsHindi?0:1):(firstIsHindi?1:0);return pair[index]||pair[0]||""}
+function studyText(pair,subject){if(!Array.isArray(pair))return String(pair||"");const hindiFirst=subject==="Hindi";const index=state.lang==="hi"?(hindiFirst?0:1):(hindiFirst?1:0);return pair[index]||pair[0]||""}
 function studyUnitProgressId(id){return "lesson_"+id}
 function isStudyUnitComplete(id){return currentProgressSnapshot().ids.includes(studyUnitProgressId(id))}
 function renderStudyLibrary(){
@@ -367,7 +367,7 @@ function renderStudyLibrary(){
   const filter=$("studyFilter").value;
   const units=learningLibrary.flatMap(course=>course.units.map(unit=>({course,unit,level:unit.levels[state.age]}))).filter(item=>{
     const {course,unit,level}=item;
-    const haystack=[course.subject,course.label,unit.title,unit.description,studyText(level.goal),...(level.teach||[]).flat()].join(" ").toLowerCase();
+    const haystack=[course.subject,course.label,unit.title,unit.description,studyText(level.goal,course.subject),...(level.teach||[]).flat()].join(" ").toLowerCase();
     return (filter==="all"||course.subject===filter)&&(!term||haystack.includes(term));
   });
   const count=learningLibrary.reduce((n,course)=>n+course.units.length,0);
@@ -376,7 +376,7 @@ function renderStudyLibrary(){
   $("studyLevelNote").textContent=(state.lang==="hi"?"आपके चुने हुए आयु-वर्ग ":"For age group ")+state.age+(state.lang==="hi"?" के अनुसार पाठ दिखाए जा रहे हैं।":" years, lessons are shown at the matching level.");
   grid.innerHTML=units.map(({course,unit,level})=>{
     const done=isStudyUnitComplete(unit.id);
-    const preview=studyText(level.goal);
+    const preview=studyText(level.goal,course.subject);
     return '<button class="study-card" data-study-lesson="'+unit.id+'"><div class="study-card-top"><span class="study-icon">'+course.emoji+'</span><span class="study-subject">'+escapeText(course.subject)+'</span></div><h3>'+escapeText(unit.title)+'</h3><p>'+escapeText(unit.description)+' '+escapeText(preview)+'</p><div class="study-card-foot"><span class="study-minutes">'+level.minutes+' min · Age '+state.age+'</span><span class="study-status '+(done?'done':'')+'">'+(done?(state.lang==="hi"?"पूरा ✓":"Completed ✓"):(state.lang==="hi"?"पाठ पढ़ें →":"Read lesson →"))+'</span></div></button>';
   }).join("")||'<div class="empty-note">No lesson matches this search. Try another topic.</div>';
 }
@@ -389,11 +389,11 @@ function openStudyLesson(id){
   $("studyLessonMeta").textContent=course.subject.toUpperCase()+" · AGE "+state.age+" · "+level.minutes+" MIN";
   $("studyLessonTitle").textContent=unit.title;
   $("studyLessonContent").innerHTML=
-    '<div class="study-goal"><strong>'+t("What you will learn","आज क्या सीखोगे")+'</strong><p>'+escapeText(studyText(level.goal))+'</p></div>'+
-    '<section class="study-section"><h3>'+t("Learn step by step","आसान तरीके से सीखो")+'</h3><div class="study-points">'+level.teach.map((point,i)=>'<div class="study-point"><strong>'+t("Step ","चरण ")+(i+1)+'</strong><p>'+escapeText(studyText(point))+'</p></div>').join("")+'</div></section>'+
-    '<section class="study-section"><h3>'+t("Worked examples","उदाहरण समझो")+'</h3>'+level.examples.map(example=>'<div class="study-example"><p>'+escapeText(studyText(example))+'</p></div>').join("")+'</section>'+
-    '<section class="study-section study-practice"><h3>'+t("Try it yourself","अब खुद अभ्यास करो")+'</h3><ol>'+level.practice.map(item=>'<li>'+escapeText(studyText(item))+'</li>').join("")+'</ol></section>'+
-    '<section class="study-section"><h3>'+t("Remember","याद रखो")+'</h3><p>'+escapeText(studyText(level.remember))+'</p></section>';
+    '<div class="study-goal"><strong>'+t("What you will learn","आज क्या सीखोगे")+'</strong><p>'+escapeText(studyText(level.goal,course.subject))+'</p></div>'+
+    '<section class="study-section"><h3>'+t("Learn step by step","आसान तरीके से सीखो")+'</h3><div class="study-points">'+level.teach.map((point,i)=>'<div class="study-point"><strong>'+t("Step ","चरण ")+(i+1)+'</strong><p>'+escapeText(studyText(point,course.subject))+'</p></div>').join("")+'</div></section>'+
+    '<section class="study-section"><h3>'+t("Worked examples","उदाहरण समझो")+'</h3>'+level.examples.map(example=>'<div class="study-example"><p>'+escapeText(studyText(example,course.subject))+'</p></div>').join("")+'</section>'+
+    '<section class="study-section study-practice"><h3>'+t("Try it yourself","अब खुद अभ्यास करो")+'</h3><ol>'+level.practice.map(item=>'<li>'+escapeText(studyText(item,course.subject))+'</li>').join("")+'</ol></section>'+
+    '<section class="study-section"><h3>'+t("Remember","याद रखो")+'</h3><p>'+escapeText(studyText(level.remember,course.subject))+'</p></section>';
   $("studyCompletionStatus").textContent=done?t("This lesson is already completed for this learner.","यह पाठ इस विद्यार्थी के लिए पूरा हो चुका है।"):t("Read the lesson, try the practice and then mark it complete.","पाठ पढ़ो, अभ्यास करो और फिर इसे पूरा चिह्नित करो।");
   $("studyComplete").disabled=done;
   $("studyComplete").textContent=done?t("Completed ✓","पूरा हुआ ✓"):t("Mark lesson complete","पाठ पूरा करें");

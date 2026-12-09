@@ -170,7 +170,7 @@ async function run() {
         const visibleSections = depth.sections.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
         const visiblePractice = depth.practice.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
         const visibleQuiz = depth.quiz.filter(item => ageOrder[item.minAge || "3-4"] <= ageOrder[age]);
-        assert.ok(visibleSections.length >= (age === "3-4" ? 4 : age === "5-6" ? 5 : 6), "Age-appropriate full chapter sequence missing: " + unit.id + "/" + age);
+        assert.ok(visibleSections.length >= (age === "3-4" ? 3 : age === "5-6" ? 6 : 8), "Age-appropriate full chapter sequence missing: " + unit.id + "/" + age);
         assert.ok(visiblePractice.length >= 2, "Extended chapter practice missing: " + unit.id + "/" + age);
         assert.ok(visibleQuiz.length >= 3, "Chapter check missing: " + unit.id + "/" + age);
       }

@@ -24,8 +24,9 @@ if(sidebar&&!sidebar.querySelector('[data-view="world"]'))sidebar.insertAdjacent
 if(mobile&&!mobile.querySelector('[data-view="world"]'))mobile.insertAdjacentHTML("beforeend",'<button data-view="world"><span>🗺️</span>World</button>');
 if(home&&!document.getElementById("lbHomeLaunch")){
  const hero=home.querySelector(".hero");
- if(hero)hero.insertAdjacentHTML("afterend",'<div class="lb-home-launch" id="lbHomeLaunch"><div class="lb-launch-copy"><div class="lb-launch-kicker">YOUR NEXT BIG ADVENTURE</div><h2>Five playful worlds. A thousand little discoveries.</h2><p>Explore letter forests, number safaris and puzzle planets. Every game helps your journey grow.</p><button class="lb-launch-btn" type="button" data-go="world">Explore Adventure World&nbsp; →</button></div><div class="lb-launch-art" aria-hidden="true"><span>🌳</span><span>🦁</span><span>🪐</span></div></div>');
- const oldCta=home.querySelector(".hero [data-go='learn']");if(oldCta){oldCta.dataset.go="world";oldCta.textContent="Enter Adventure World →";}
+ const launchMarkup='<div class="lb-home-launch" id="lbHomeLaunch"><div class="lb-launch-copy"><div class="lb-launch-kicker">YOUR NEXT BIG ADVENTURE</div><h2>Five playful worlds. A thousand little discoveries.</h2><p>Explore letter forests, number safaris and puzzle planets. Every game helps your journey grow.</p><button class="lb-launch-btn" type="button" data-go="world">Explore Adventure World&nbsp; →</button></div><div class="lb-launch-art" aria-hidden="true"><span>🌳</span><span>🦁</span><span>🪐</span></div></div>';
+ const stats=home.querySelector(".stats");
+ if(stats)stats.insertAdjacentHTML("afterend",launchMarkup);else if(hero)hero.insertAdjacentHTML("afterend",launchMarkup);
 }
 if(main&&!document.getElementById("view-world")){
  const section=document.createElement("section");section.className="view lb-page";section.id="view-world";

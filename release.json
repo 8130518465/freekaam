@@ -1,0 +1,15 @@
+{
+  "app": "FreeKaam",
+  "version": "2026.12.10-security-v54",
+  "sourceBranch": "main",
+  "serviceWorkerCache": "freekaam-v54",
+  "localVault": {
+    "enabled": true,
+    "cipher": "AES-256-GCM",
+    "keyDerivation": "PBKDF2-HMAC-SHA256",
+    "iterations": 310000,
+    "firstRun": "encrypt existing browser records before app scripts load",
+    "autoLockMinutes": 10
+  },
+  "delivery": ["official-render-url", "installed-pwa", "github-source-zip"]
+}

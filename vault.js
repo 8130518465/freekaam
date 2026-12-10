@@ -14,6 +14,7 @@
   const PREFIX = cryptoVault.PREFIX;
   const APP_SCRIPTS = [
     './date-utils.js',
+    './csv-export.js',
     './india-locations.js',
     './company-manager.js',
     './app.js',

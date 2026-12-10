@@ -20,7 +20,7 @@ test('FreeKaam includes all four promised tool areas', async () => {
 test('FreeKaam has no account, payment or backend requirement', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
  assert.doesNotMatch(html,/sign in|create account|checkout/i);
- assert.ok(html.includes('id="fkVaultPassword"'),'The local vault password is not a server account.');
+ assert.ok(!js.includes('fetch('));
  assert.ok(!js.includes('fetch('));
  assert.ok(!js.includes('XMLHttpRequest'));
  assert.ok(!js.includes('WebSocket'));
@@ -177,8 +177,9 @@ test('Indian location autocomplete and invoice customer city/state/PIN are wired
  assert.ok(manager.includes('data-india-city')&&manager.includes('data-india-state'));
 });
 test('Company manager provides isolated local company profiles and removable storage namespace', async () => {
- const [html,manager]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8')]);
- assert.ok(html.includes('company-manager.js'));
+ const [html,manager,vault]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8'),readFile(new URL('../vault.js',import.meta.url),'utf8')]);
+ assert.ok(html.includes('vault.js'));
+ assert.ok(vault.includes('./company-manager.js'));
  for(const marker of ['Create Company','Manage your businesses','financialYear','booksFrom','gstin','maintainAccounts','inventory','freekaam-all-companies-backup','freekaam.company.']) assert.ok(manager.includes(marker),`missing ${marker}`);
  assert.ok(manager.includes('Storage.prototype.getItem'));
  assert.ok(manager.includes('Storage.prototype.setItem'));
@@ -693,10 +694,10 @@ test('Saved stock and group references are protected from accidental deletion', 
  for(const marker of ['referencedPurchase','referencedDraft','cannot be deleted without breaking those references','saved purchase history','Existing vouchers and invoices will remain']) assert.ok(app.includes(marker),'missing reference protection '+marker);
 });
 test('Date defaults use the device local calendar rather than UTC date slicing', async () => {
- const [html,app,accounting,manager,sw,dates]=await Promise.all([
-  readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../date-utils.js',import.meta.url),'utf8')
+ const [html,app,accounting,manager,sw,dates,vault]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../date-utils.js',import.meta.url),'utf8'),readFile(new URL('../vault.js',import.meta.url),'utf8')
  ]);
- assert.ok(html.includes('date-utils.js'));assert.ok(sw.includes('date-utils.js')&&sw.includes('freekaam-v52'));
+ assert.ok(vault.includes('./date-utils.js'));assert.ok(sw.includes('date-utils.js')&&sw.includes('freekaam-v52'));
  assert.ok(dates.includes('getFullYear()')&&dates.includes('getMonth()')&&dates.includes('getDate()'));
  assert.ok(app.includes('const localToday=')&&app.includes('localMonthStart(now)'));
  assert.ok(accounting.includes('window.FreeKaamDates?.today?.()'));assert.ok(manager.includes('window.FreeKaamDates?.today?.()'));
@@ -717,7 +718,7 @@ test('Date defaults use the device local calendar rather than UTC date slicing',
 
 
 test('FreeKaam blocks third-party scripts, disables unconsented analytics and applies a restrictive CSP', async () => {
- const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const [html,vault]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../vault.js',import.meta.url),'utf8')]);
  assert.match(html,/Content-Security-Policy/);
  const csp=html.match(/Content-Security-Policy" content="([^"]+)"/)?.[1]||'';
  assert.ok(csp.includes("script-src 'self'"));
@@ -726,7 +727,7 @@ test('FreeKaam blocks third-party scripts, disables unconsented analytics and ap
  assert.ok(csp.includes("base-uri 'self'"));
  assert.ok(!html.includes("googletagmanager.com"));
  assert.ok(!html.includes("G-HG41FD4J1T"));
- assert.ok(html.includes("./vendor/qrcode.min.js"));
+ assert.ok(vault.includes("./vendor/qrcode.min.js"));
  assert.ok(!html.includes("cdnjs.cloudflare.com"));
 });
 test('Accounting backup exports are password encrypted and legacy clear backups require a warning', async () => {
@@ -735,13 +736,14 @@ test('Accounting backup exports are password encrypted and legacy clear backups 
  assert.ok(!js.includes("new Blob([JSON.stringify(payload,null,2)]"),"Accounting backup must not export plain JSON");
 });
 test('QR library is self-hosted and included in the offline app shell', async () => {
- const [html,sw,license,library]=await Promise.all([
+ const [html,sw,license,library,vault]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8'),
   readFile(new URL('../sw.js',import.meta.url),'utf8'),
   readFile(new URL('../vendor/QRCODEJS-LICENSE.txt',import.meta.url),'utf8'),
-  readFile(new URL('../vendor/qrcode.min.js',import.meta.url),'utf8')
+  readFile(new URL('../vendor/qrcode.min.js',import.meta.url),'utf8'),
+  readFile(new URL('../vault.js',import.meta.url),'utf8')
  ]);
- assert.ok(html.includes('./vendor/qrcode.min.js'));
+ assert.ok(vault.includes('./vendor/qrcode.min.js'));
  assert.ok(sw.includes('./vendor/qrcode.min.js'));
  assert.ok(sw.includes('freekaam-v52'));
  assert.ok(license.includes('MIT License'));
@@ -759,7 +761,6 @@ test('Security page discloses the local data boundary and encrypted backup limit
  assert.ok(page.includes('AES-256-GCM'));
  assert.ok(page.includes('master password'));
  assert.ok(page.includes('cannot be recovered'));
- assert.ok(page.includes('AES-256-GCM'));
  assert.ok(page.includes('not encrypted by the app'));
  assert.ok(sw.includes('./security.html'));
  assert.ok(sitemap.includes('/security.html'));

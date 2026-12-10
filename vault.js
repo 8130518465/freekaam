@@ -33,6 +33,7 @@
 
   const rawGet = key => native.getItem.call(storage, key);
   const rawSet = (key, value) => native.setItem.call(storage, key, value);
+  const clearVaultKey = () => { if (Array.isArray(vaultKey)) vaultKey.fill(0); vaultKey = null; };
 
   function storageKeys() {
     const keys = [];
@@ -151,7 +152,7 @@
           overlay = null;
           await loadApplication();
         } catch (error) {
-          vaultKey = null;
+          clearVaultKey();
           // If the first migration already wrote its verifier, never create a new
           // salt/key on retry. Resume the existing migration using the same password.
           if (setup) {
@@ -233,7 +234,7 @@
       document.addEventListener('visibilitychange', handleVisibility);
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update().catch(() => {})).catch(() => {});
     } catch (error) {
-      vaultKey = null;
+      clearVaultKey();
       showGate('unlock', error.message);
     }
   }
@@ -273,7 +274,7 @@
     if (!vaultKey) return;
     if (idleTimer) window.clearTimeout(idleTimer);
     idleTimer = null;
-    vaultKey = null;
+    clearVaultKey();
     // Drop decrypted records from the DOM and JS heap, then restart at the unlock gate.
     window.location.reload();
   }

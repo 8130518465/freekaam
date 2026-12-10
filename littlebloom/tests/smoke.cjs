@@ -359,14 +359,14 @@ async function run() {
   await api.submitAuth();
   const signupCall = authCalls.find(call => call.table === "auth" && call.operation === "signUp");
   assert.ok(signupCall, "Valid adult signup must call Supabase Auth");
-  assert.equal(signupCall.options.emailRedirectTo, "https://littlebloom.test/");
+  assert.equal(signupCall.options.emailRedirectTo, "https://littlebloom.test");
   assert.equal(signupCall.options.data.preferred_role, "parent");
 
   api.setAuthMode("signin");
   await api.sendPasswordReset();
   const resetCall = authCalls.find(call => call.table === "auth" && call.operation === "resetPasswordForEmail");
   assert.equal(resetCall.email, "parent@example.test");
-  assert.equal(resetCall.options.redirectTo, "https://littlebloom.test/");
+  assert.equal(resetCall.options.redirectTo, "https://littlebloom.test");
 
   api.setAuthMode("recovery");
   get("authPassword").value = "StrongLittleBloom#2026";

@@ -343,6 +343,8 @@ async function run() {
 
   // Signup, reset-email request and recovery are exercised without sending a real email.
   const { client: authClient, calls: authCalls } = makeMockClient();
+  window.LITTLEBLOOM_CONFIG.url = "https://littlebloom.test.supabase.co";
+  window.LITTLEBLOOM_CONFIG.publishableKey = "sb_publishable_test";
   api.setCloudContext({ client: authClient, user: { id: "auth-test" }, profile: { id: "auth-test", role: "parent" } });
   api.setAuthMode("signup");
   get("authEmail").value = "parent@example.test";

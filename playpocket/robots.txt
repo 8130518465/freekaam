@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://playpocket-arcade.onrender.com/sitemap.xml

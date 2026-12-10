@@ -613,6 +613,34 @@ async function saveLearnerProfile(){
     button.disabled=false;
   }
 }
+
+window.LittleBloomBridge = {
+ snapshot() {
+   const p=currentProgressSnapshot();
+   return {name:p.childName,age:state.age,lang:state.lang,stars:p.stars,lessons:p.lessons,streak:p.streak,minutes:p.minutes,ids:p.ids,storiesRead:p.storiesRead,history:p.history};
+ },
+ async completeAdventure(gameId,stars,score,minutes) {
+   const safeId=String(gameId||"game").replace(/[^a-z0-9-]/gi,"").slice(0,32)||"game";
+   const earned=Math.max(1,Math.min(3,Number(stars)||1));
+   const duration=Math.max(1,Math.min(20,Number(minutes)||5));
+   const percent=Math.max(0,Math.min(100,Number(score)||0));
+   const cloudMode=Boolean(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId);
+   const activityId="adventure:"+safeId+":"+Date.now();
+   if(cloudMode){
+     const {error}=await supa.from("activity_completions").insert({child_id:activeCloudChildId,activity_id:activityId,subject:"Games",stars:earned,score:percent,duration_minutes:duration});
+     if(error)throw error;
+     await loadCloudData();
+   }else{
+     state.stars+=earned;state.minutes+=duration;
+     state.history.push({id:activityId,subject:"Games",date:today(),score:percent,total:100,stars:earned,duration_minutes:duration});
+     updateStreak();save();
+   }
+   renderStats();
+   if(document.getElementById("view-parent")?.classList.contains("active"))renderParent();
+   return this.snapshot();
+ }
+};
+
 function renderAll(){renderStats();renderStudyLibrary();renderLearn();renderGames();renderWorksheets();renderStories();$("dateLabel").textContent=new Intl.DateTimeFormat(state.lang==="hi"?"hi-IN":"en-IN",{weekday:"short",month:"short",day:"numeric"}).format(new Date());$("ageBtn").textContent="Age "+state.age+" ▾";$("childName").value=state.name;$("childAge").value=state.age;const cloudLinked=Boolean(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId);$("profileStorageNote").textContent=cloudLinked?"This learner is linked to your parent account. Saving here updates the cloud child profile.":"This profile stays on this device."}
 document.addEventListener("click",e=>{const v=e.target.closest("[data-view]");if(v){route(v.dataset.view);return}const go=e.target.closest("[data-go]");if(go){route(go.dataset.go);return}const act=e.target.closest("[data-activity]");if(act){startActivity(act.dataset.activity);return}const ans=e.target.closest("[data-answer]");if(ans){answer(ans.dataset.answer,ans);return}const pr=e.target.closest("[data-print]");if(pr){printSheet(pr.dataset.print);return}const sl=e.target.closest("[data-study-lesson]");if(sl){openStudyLesson(sl.dataset.studyLesson);return}const st=e.target.closest("[data-story]");if(st){openStory(st.dataset.story);return}if(e.target.matches("[data-close]")){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"));if("speechSynthesis"in window)speechSynthesis.cancel()}});
 $("nextQuestion").addEventListener("click",next);$("studySearch").addEventListener("input",renderStudyLibrary);$("studyFilter").addEventListener("change",renderStudyLibrary);$("studyComplete").addEventListener("click",completeStudyLesson);$("learnSearch").addEventListener("input",renderLearn);$("learnFilter").addEventListener("change",renderLearn);$("speakStory").addEventListener("click",speak);$("stopStory").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});$("profileBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("ageBtn").addEventListener("click",()=>$("profileModal").classList.add("open"));$("saveProfile").addEventListener("click",saveLearnerProfile);$("langBtn").addEventListener("click",()=>{state.lang=state.lang==="en"?"hi":"en";save();renderAll();toast(state.lang==="hi"?"हिंदी चुनी गई":"English selected")});$("printPlan").addEventListener("click",()=>printSheet("colours"));$("hideInstall").addEventListener("click",()=>$("installBanner").style.display="none");$("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBanner").style.display="none"});

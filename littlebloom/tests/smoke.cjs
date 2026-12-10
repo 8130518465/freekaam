@@ -8,6 +8,7 @@ const { JSDOM } = require("/tmp/littlebloom-test/node_modules/jsdom");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const appMainSource = fs.readFileSync(path.join(root, "app-main.js"), "utf8");
+const premiumSource = fs.readFileSync(path.join(root, "premium-experience.js"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "learning-library.js"), "utf8");
 const chapterDepthSource = fs.readFileSync(path.join(root, "chapter-depth.js"), "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
@@ -20,6 +21,8 @@ const classJoin = fs.readFileSync(path.join(root, "supabase/functions/join-littl
 
 let appScript = appMainSource;
 assert.ok(html.includes('<script src="./app-main.js"></script>'), "External same-origin app script is required");
+assert.ok(html.includes('<script src="./premium-experience.js"></script>'), "Premium experience script is required");
+assert.ok(html.includes('href="./premium-experience.css"'), "Premium experience stylesheet is required");
 const closeAt = appScript.lastIndexOf("})();");
 assert.ok(closeAt >= 0, "Application IIFE terminator not found");
 
@@ -51,7 +54,7 @@ const testHooks = "\nwindow.__LB_TEST__ = {\n" +
 appScript = appScript.slice(0, closeAt) + testHooks + appScript.slice(closeAt);
 let withLibrary = html.replace('<script src="./learning-library.js"></script>', "<script>" + librarySource + "</script>");
 withLibrary = withLibrary.replace('<script src="./chapter-depth.js"></script>', "<script>" + chapterDepthSource + "</script>");
-const instrumentedHtml = withLibrary.replace('<script src="./app-main.js"></script>', "<script>" + appScript + "</script>");
+const instrumentedHtml = withLibrary.replace('<script src="./app-main.js"></script>', "<script>" + appScript + "</script><script>" + premiumSource + "</script>");
 
 let printCount = 0;
 const spoken = [];
@@ -140,10 +143,15 @@ async function run() {
   // Markup and PWA basics.
   const ids = [...document.querySelectorAll("[id]")].map(el => el.id);
   assert.equal(new Set(ids).size, ids.length, "Duplicate DOM IDs found");
+  assert.ok(get("view-world"), "Adventure World page did not render");
+  assert.equal(get("lbWorldGrid").querySelectorAll("[data-lb-game]").length, 5, "Five adventure worlds should render");
+  assert.equal(get("lbGameGrid").querySelectorAll("[data-lb-game]").length, 5, "Five distinct mini-games should render");
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v10/);
+  assert.match(worker, /littlebloom-static-v11/);
+  assert.match(worker, /premium-experience\.js/);
+  assert.match(worker, /premium-experience\.css/);
   assert.match(worker, /chapter-depth\.js/);
   assert.match(worker, /learning-library\.js/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
@@ -280,6 +288,17 @@ async function run() {
   assert.equal(api.state().stars, expectedHistory * 3, "Star reward total is incorrect");
   assert.equal(api.currentProgressSnapshot().lessons, expectedHistory);
   assert.equal(api.currentProgressSnapshot().stars, expectedHistory * 3);
+  const experience = window.LittleBloomExperience;
+  assert.ok(experience, "Premium mini-game experience did not initialise");
+  experience.start("letter-lab");
+  for (let i = 0; i < 5; i += 1) {
+    const gameState = experience.state();
+    await experience.choose(gameState.rounds[gameState.index].answer);
+    await experience.next();
+  }
+  assert.ok(experience.state()?.done, "Mini-game should finish after five rounds");
+  assert.ok(api.currentProgressSnapshot().stars > expectedHistory * 3, "Mini-game completion should award progress stars");
+  experience.close();
   assert.equal(get("starCount").textContent, String(expectedHistory * 3));
 
   // Learning search, category filter and game cards.

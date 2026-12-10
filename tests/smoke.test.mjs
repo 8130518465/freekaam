@@ -11,7 +11,7 @@ test('Photo Bill and OCR feature are removed while manual purchase entry and ite
  for(const marker of ['billPhoto','billOcrLanguage','readBill','parseBill','saveScannedPurchase','scanItemRows','ocrStatus','data-tab="scan"','Bill Photo Entry']) assert.ok(!html.includes(marker), 'Photo Bill UI should be removed: '+marker);
  for(const marker of ['Tesseract','billOcrWorker','parseBillRows','saveScannedPurchase','scannedPurchaseRows']) assert.ok(!app.includes(marker), 'Photo Bill code should be removed: '+marker);
  for(const marker of ['piSave','piAddItem','piRows','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker), 'manual purchase or item group feature missing: '+marker);
- assert.ok(sw.includes('freekaam-v54'));
+ assert.ok(sw.includes('freekaam-v55'));
 });
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
@@ -32,6 +32,34 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
  const js=await readFile(new URL('../app.js',import.meta.url),'utf8');
  for(const key of ['sales:','expenses:','payroll:','Invoice Total','ITC Review Notes','Net Pay']) assert.ok(js.includes(key),`missing ${key}`);
 });
+test('CSV encryption round-trips a real CSV and authenticates the filename and contents', async () => {
+ const source=await readFile(new URL('../vault-crypto.js',import.meta.url),'utf8');
+ const sjcl=require('../vendor/sjcl.js');
+ const context={window:{sjcl,crypto:webcrypto},TextEncoder};
+ runInNewContext(source,context);
+ const api=context.window.FreeKaamVaultCrypto;
+ const password='Csv-Export-Password-2026!';
+ const csv='\ufeff"Date","Party","Amount INR"\r\n"2026-12-10","Customer A","12500.00"\r\n';
+ const envelope=api.createCsvEnvelope(password,csv,'freekaam-cashbook.csv');
+ const parsed=JSON.parse(envelope);
+ assert.equal(parsed.format,'freekaam-encrypted-csv');
+ assert.equal(parsed.algorithm,'AES-256-GCM');
+ assert.equal(parsed.kdf,'PBKDF2-HMAC-SHA256');
+ assert.equal(parsed.iterations,310000);
+ assert.equal(parsed.filename,'freekaam-cashbook.csv');
+ assert.ok(!envelope.includes('Customer A'));
+ assert.ok(!envelope.includes('12500.00'));
+ const restored=api.decryptCsvEnvelope(envelope,password);
+ assert.equal(restored.filename,'freekaam-cashbook.csv');
+ assert.equal(restored.mimeType,'text/csv;charset=utf-8');
+ assert.equal(restored.plaintext,csv);
+ assert.throws(()=>api.decryptCsvEnvelope(envelope,'Wrong-Password-2026!'),/Incorrect CSV password/i);
+ const renamed={...parsed,filename:'freekaam-payroll.csv'};
+ assert.throws(()=>api.decryptCsvEnvelope(JSON.stringify(renamed),password),/Incorrect CSV password/i);
+ assert.throws(()=>api.createCsvEnvelope('weak',csv,'export.csv'),/at least 12 characters/i);
+ assert.throws(()=>api.createCsvEnvelope(password,csv,'../../export.csv'),/invalid|filename|format/i);
+});
+
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
  assert.ok(sw.includes('freekaam-v54'));
@@ -607,14 +635,14 @@ test('Static app package loads the encrypted vault before business application s
  const appList=vault.match(/const APP_SCRIPTS = \[([\s\S]*?)\];/);
  assert.ok(appList,'vault must declare app script loading order');
  const appScripts=[...appList[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]);
- assert.deepEqual(appScripts,['date-utils.js','india-locations.js','company-manager.js','app.js','costing.js','accounting.js','vendor/qrcode.min.js','einvoice.js']);
+ assert.deepEqual(appScripts,['date-utils.js','csv-export.js','india-locations.js','company-manager.js','app.js','costing.js','accounting.js','vendor/qrcode.min.js','einvoice.js']);
  for(const file of [...htmlScripts,...appScripts]) await readFile(new URL('../'+file,import.meta.url),'utf8');
  const source=app+'\n'+accounting+'\n'+costing+'\n'+einvoice+'\n'+manager+'\n'+vault;
  const cache=sw.match(/const CORE_FILES\s*=\s*\[([^\]]+)\]/);
  assert.ok(cache,'service worker core asset list must exist');
  const cached=[...cache[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]).filter(x=>x!=='');
  for(const file of cached) await readFile(new URL('../'+file,import.meta.url),'utf8');
- for(const file of ['vendor/sjcl.js','vault-crypto.js','vault.js','vendor/SJCL-LICENSE.txt']) assert.ok(cached.includes(file),'vault asset missing from offline cache: '+file);
+ for(const file of ['vendor/sjcl.js','vault-crypto.js','vault.js','csv-export.js','csv-decrypt.html','csv-decrypt.js','vendor/SJCL-LICENSE.txt']) assert.ok(cached.includes(file),'vault asset missing from offline cache: '+file);
  const buttons=[...html.matchAll(/<button\b[^>]*\bid=["']([^"']+)["']/gi)].map(m=>m[1]);
  assert.equal(buttons.length,new Set(buttons).size,'button ids must be unique');
  for(const id of buttons) assert.ok(source.includes("'"+id+"'")||source.includes('"'+id+'"'), 'button id has no app code reference: '+id);
@@ -849,4 +877,14 @@ test('Vault gates legacy-data migration, reload-locks and documents unrecoverabl
  assert.ok(cryptoCode.includes('keyBits.fill(0)'));
  assert.ok(cryptoCode.includes('associatedName'));
  assert.ok(sw.includes('freekaam-v54'));
+});
+
+test('CSV decryptor is a standalone local-only page with same-origin cryptography scripts', async () => {
+ const [page,js,sw]=await Promise.all([readFile(new URL('../csv-decrypt.html',import.meta.url),'utf8'),readFile(new URL('../csv-decrypt.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
+ assert.ok(page.includes('script-src \'self\''));
+ assert.ok(page.includes('./vendor/sjcl.js')&&page.includes('./vault-crypto.js')&&page.includes('./csv-decrypt.js'));
+ assert.ok(js.includes('decryptCsvEnvelope'));
+ assert.ok(js.includes('new Blob([result.plaintext]'));
+ assert.ok(!js.includes('fetch(')&&!js.includes('XMLHttpRequest'));
+ assert.ok(sw.includes('./csv-decrypt.html')&&sw.includes('./csv-decrypt.js'));
 });

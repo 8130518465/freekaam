@@ -1,0 +1,19 @@
+{
+  "name": "PlayPocket Arcade",
+  "short_name": "PlayPocket",
+  "description": "Ten free arcade games for mobile and desktop.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080b16",
+  "theme_color": "#080b16",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

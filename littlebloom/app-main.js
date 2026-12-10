@@ -152,11 +152,45 @@ function renderStudyLibrary(){
   $("studyTopicCount").textContent=count;
   $("studyVariantCount").textContent=count*3;
   $("studyLevelNote").textContent=(state.lang==="hi"?"आयु-वर्ग ":"For age group ")+state.age+(state.lang==="hi"?" के लिए अध्याय की गहराई चुनी गई है।":" years, chapter depth is adapted to the learner.");
+  const artByCourse={
+    english:{className:"english",label:["WORD WORLD","शब्दों की दुनिया"],icons:{"letter-sounds":"🔤","blend-words":"🧩","sentences":"📚"}},
+    hindi:{className:"hindi",label:["HINDI GARDEN","हिंदी बगिया"],icons:{"swar-vyanjan":"अ","matras":"आ","hindi-reading":"कख"}},
+    maths:{className:"maths",label:["NUMBER PLAYGROUND","गिनती का मैदान"],icons:{"numbers-place":"🔢","add-subtract":"➕","shapes-patterns":"🔶","measure-time-money":"⏰"}},
+    evs:{className:"world",label:["LITTLE EXPLORERS","नन्हे खोजी"],icons:{"body-senses":"🖐️","plants-living-things":"🌱","weather-water":"🌦️"}},
+    thinking:{className:"thinking",label:["BRAINY ADVENTURES","दिमागी खेल"],icons:{"patterns-reasoning":"🧠","feelings-kindness":"💛"}}
+  };
+  const ageLabel=state.age==="3-4"?(state.lang==="hi"?"पहले कदम":"FIRST STEPS"):state.age==="5-6"?(state.lang==="hi"?"आगे बढ़ो":"GROWING SKILLS"):(state.lang==="hi"?"सुपर लर्नर":"SUPER LEARNER");
   grid.innerHTML=units.map(({course,unit,level,depth})=>{
     const done=isStudyUnitComplete(unit.id);
     const preview=studyText(level.goal,course.subject);
     const minutes=studyChapterDuration(level,depth);
-    return '<button class="study-card" data-study-lesson="'+unit.id+'"><div class="study-card-top"><span class="study-icon">'+course.emoji+'</span><span class="study-subject">'+escapeText(course.subject)+'</span></div><h3>'+escapeText(unit.title)+'</h3><p>'+escapeText(unit.description)+' '+escapeText(preview)+'</p><div class="study-card-foot"><span class="study-minutes">'+minutes+' min · '+depth.sections.length+' sub-topics</span><span class="study-status '+(done?'done':'')+'">'+(done?(state.lang==="hi"?"पूरा ✓":"Completed ✓"):(state.lang==="hi"?"अध्याय पढ़ें →":"Open chapter →"))+'</span></div></button>';
+    const art=artByCourse[course.id]||{className:"english",label:["LEARNING ADVENTURE","सीखने का सफर"],icons:{}};
+    const icon=art.icons[unit.id]||course.emoji;
+    const unitIndex=course.units.findIndex(entry=>entry.id===unit.id)+1;
+    const count=String(unitIndex).padStart(2,"0");
+    const total=String(course.units.length).padStart(2,"0");
+    const progress=done?100:0;
+    const cta=done?(state.lang==="hi"?"दोबारा पढ़ें":"Review chapter"):(state.lang==="hi"?"अध्याय खोलें":"Open chapter");
+    const subject=escapeText(course.subject);
+    const themeClass="study-card--"+art.className;
+    return '<button class="study-card '+themeClass+(done?' is-complete':'')+'" data-study-lesson="'+unit.id+'" aria-label="'+escapeText(unit.title)+' — '+cta+'">'+
+      '<div class="study-art">'+
+        '<span class="study-art-kicker">'+(state.lang==="hi"?art.label[1]:art.label[0])+'</span>'+
+        '<span class="study-art-index">'+count+' / '+total+'</span>'+
+        '<span class="study-art-orbit study-art-orbit-a"></span><span class="study-art-orbit study-art-orbit-b"></span>'+
+        '<span class="study-art-icon">'+icon+'</span>'+
+        '<span class="study-art-spark study-art-spark-a">✦</span><span class="study-art-spark study-art-spark-b">✧</span>'+
+        '<span class="study-art-bottom">'+(state.lang==="hi"?"चलो सीखें":"LET’S LEARN")+'</span>'+
+      '</div>'+
+      '<div class="study-card-body">'+
+        '<div class="study-card-top"><span class="study-subject">'+subject+'</span><span class="study-level-tag">'+ageLabel+'</span></div>'+
+        '<h3>'+escapeText(unit.title)+'</h3>'+
+        '<p>'+escapeText(unit.description)+' '+escapeText(preview)+'</p>'+
+        '<div class="study-card-meta"><span><b>◷</b> '+minutes+' '+(state.lang==="hi"?"मिनट":"min")+'</span><i></i><span><b>▦</b> '+depth.sections.length+' '+(state.lang==="hi"?"टॉपिक":"sub-topics")+'</span></div>'+
+        '<div class="study-progress-row"><div class="study-progress-track"><i style="width:'+progress+'%"></i></div><span>'+(done?(state.lang==="hi"?"पूरा":"Done"):(state.lang==="hi"?"शुरू करें":"New"))+'</span></div>'+
+        '<div class="study-card-foot"><span class="study-status '+(done?'done':'')+'">'+(done?(state.lang==="hi"?"पूरा हुआ":"Completed"):(state.lang==="hi"?"अध्याय खोलें":"Open chapter"))+'</span><span class="study-card-arrow" aria-hidden="true">↗</span></div>'+
+      '</div>'+
+    '</button>';
   }).join("")||'<div class="empty-note">No chapter matches this search. Try another word or subject.</div>';
 }
 function openStudyLesson(id){

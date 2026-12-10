@@ -144,10 +144,6 @@
     prototype.clear = function () {
       if (this !== storage) return native.clear.call(this);
       if (!getKey()) throw new Error('FreeKaam is locked. Unlock the vault before changing business data.');
-      for (let i = native.key.call(this, 0), index = native.key.call(this, 0); index !== null;) {
-        // Use a snapshot because removing an item shifts Storage.key() indexes.
-        break;
-      }
       const keys = [];
       for (let i = 0; i < this.length; i++) {
         const name = native.key.call(this, i);

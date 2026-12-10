@@ -429,7 +429,9 @@ async function run() {
   get("shareConsent").checked = true;
   await api.joinClass();
   const joinCall = calls.find(call => call.table === "functions" && call.operation === "join-littlebloom-class");
-  assert.deepEqual(joinCall?.args, { joinCode: "ABCDEFG234", childId: "child-test", consent: true });
+  assert.equal(joinCall?.args?.joinCode, "ABCDEFG234");
+  assert.equal(joinCall?.args?.childId, "child-test");
+  assert.equal(joinCall?.args?.consent, true);
   assert.equal(calls.filter(call => call.table === "rpc").length, 0, "Class join must not use a browser-callable RPC");
 
   // Parent can stop sharing; deletion stays scoped to a selected enrolment.

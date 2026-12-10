@@ -2,13 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
+import { createRequire } from 'node:module';
+import { webcrypto } from 'node:crypto';
+const require = createRequire(import.meta.url);
 
 test('Photo Bill and OCR feature are removed while manual purchase entry and item groups remain', async () => {
  const [html,app,sw]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['billPhoto','billOcrLanguage','readBill','parseBill','saveScannedPurchase','scanItemRows','ocrStatus','data-tab="scan"','Bill Photo Entry']) assert.ok(!html.includes(marker), 'Photo Bill UI should be removed: '+marker);
  for(const marker of ['Tesseract','billOcrWorker','parseBillRows','saveScannedPurchase','scannedPurchaseRows']) assert.ok(!app.includes(marker), 'Photo Bill code should be removed: '+marker);
  for(const marker of ['piSave','piAddItem','piRows','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker), 'manual purchase or item group feature missing: '+marker);
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
 });
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
@@ -16,7 +19,8 @@ test('FreeKaam includes all four promised tool areas', async () => {
 });
 test('FreeKaam has no account, payment or backend requirement', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8')]);
- assert.doesNotMatch(html,/type=["']password["']|sign in|create account|checkout/i);
+ assert.doesNotMatch(html,/sign in|create account|checkout/i);
+ assert.ok(html.includes('id="fkVaultPassword"'),'The local vault password is not a server account.');
  assert.ok(!js.includes('fetch('));
  assert.ok(!js.includes('XMLHttpRequest'));
  assert.ok(!js.includes('WebSocket'));
@@ -31,7 +35,7 @@ test('CSV exports include sales, expenses and payroll columns', async () => {
 });
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
  assert.ok(sw.includes('self.skipWaiting()'));
  assert.ok(sw.includes('self.clients.claim()'));
  assert.ok(sw.includes('fetch(request)'));
@@ -137,7 +141,7 @@ test('Accounting core includes balanced double-entry postings, parties, ledgers 
  for(const marker of ['accDebit','accCredit','partySave','ledgerSave','ledgerBuild','trialRows']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['debitAccount','creditAccount','debit:total','credit:total','freekaam.parties.v1','freekaam.ledgers.v1','buildTrial']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ['freekaam.parties.v1','freekaam.ledgers.v1']) assert.ok(app.includes(marker),`backup missing ${marker}`);
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
 });
 test('Accounting supports balanced multi-line journals, account ledgers and provisional statements', async () => {
  const [html,js]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8')]);
@@ -214,7 +218,7 @@ test('e-Invoice provides B2B INV-01 export, signed IRP response import and clear
  for(const marker of ['einvoiceSellerAddress','einvoiceBuyerGstin','exportEInvoiceJson','importEInvoiceResponse','einvoiceResponseFile','einvoiceResult']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['hsn:String(line.hsn','einvoiceSellerState','einvoiceBuyerState']) assert.ok(js.includes(marker),`missing ${marker}`);
  for(const marker of ["Version:version","SupTyp:supply","Typ:docType","SignedQRCode","64-character IRN","beforeprint"]) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v51'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
+ assert.ok(sw.includes('freekaam-v52'));assert.ok(sw.includes('./einvoice.js'));assert.ok(readme.includes('manual IRP workflow'));
 });
 
 
@@ -222,7 +226,7 @@ test('e-Invoice covers SEZ/export/RCM, credit-debit notes, transport and cancell
  const [html,mod,sw,readme]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../einvoice.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../README.md',import.meta.url),'utf8')]);
  for(const marker of ['einvoiceSupplyType','SEZWP','EXPWP','SEZWPA','RCMDOM','einvoiceDocType','CRN','DBN','einvoiceReverseCharge','einvoiceShipBillNo','einvoiceTransportMode','importEInvoiceCancel','einvoiceCancelFile']) assert.ok(html.includes(marker),`missing ${marker}`);
  for(const marker of ['Version','Schema 1.2','ExpDtls','EwbDtls','RegRev','SignedQRCode','CancelDate','cancelled','Schema 1.2']) assert.ok(mod.includes(marker),`missing ${marker}`);
- assert.ok(sw.includes('freekaam-v51'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
+ assert.ok(sw.includes('freekaam-v52'));assert.ok(readme.toLowerCase().includes('schema 1.2'));
 });
 
 
@@ -256,7 +260,7 @@ test('e-Invoice print remains informative offline when the QR image library is u
  assert.ok(mod.includes("QR image library is unavailable offline; use the signed payload below."));
  assert.ok(mod.includes("QR image could not be generated; use the signed payload below."));
  assert.ok(mod.includes("s.querySelector('.einvoice-payload').textContent=r.SignedQRCode"));
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
 });
 
 test('All static HTML ids are unique; accounting party fields do not collide with operations fields', async () => {
@@ -366,7 +370,7 @@ test('GST working nets sales credit notes and purchase debit notes, shows tax sp
  const [js,html,sw]=await Promise.all([readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['function gstTaxParts(v)','function buildGSTWorking(source=filtered())','salesCreditNotes','purchaseDebitNotes','window.FreeKaamGSTWorking={summarize:buildGSTWorking}','net.total']) assert.ok(js.includes(marker),`missing GST working logic: ${marker}`);
  for(const id of ['gst1Igst','gst1Cgst','gst1Sgst','gst1Unallocated','gst3IgstItc','gst3CgstItc','gst3SgstItc','gst3UnallocatedItc']) assert.ok(html.includes('id="'+id+'"'),`missing GST breakdown ${id}`);
- assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(html.includes('may be negative'));assert.ok(sw.includes('freekaam-v52'));
 });
 
 
@@ -381,7 +385,7 @@ test('Sales invoice posting includes discounts, output tax, COGS and linked stoc
  const [app,acc,sw]=await Promise.all([readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8')]);
  for(const marker of ['voucherType:\'Sales\'','account:\'Customer Control\'','account:\'Output IGST\'','account:\'Output CGST\'','account:\'Output SGST\'','account:\'Cost of Goods Sold\'','account:\'Inventory\'','invoiceDiscount>taxable','Unit mismatch for','demand.set(item.id']) assert.ok(app.includes(marker),'missing sales accounting posting '+marker);
  for(const marker of ['Cost of Goods Sold','Output IGST','Output CGST','Output SGST','Output Cess']) assert.ok(acc.includes(marker));
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
 });
 
 
@@ -417,7 +421,7 @@ test('Manual purchase entry posts GST splits, cess, ITC, supplier control and it
  for(const marker of ['function piLineValues','account:\'Input GST\'','account:\'Input Cess\'','Supplier Control','account:creditAccount','freekaam.accounting.v1','freekaam.parties.v1','weighted','supplier invoice number','Previous stock, cashbook, purchase, accounting and supplier records were restored']) assert.ok(app.includes(marker),'missing purchase accounting safeguard '+marker);
  assert.ok(!app.includes('scanGroup'),'stale OCR group selector reference remains');
  assert.ok(accounting.includes("['Input Cess','Asset']"));
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
 });
 
 test('Every visible navigation tab points to an existing panel', async () => {
@@ -586,28 +590,36 @@ test('Product costing calculates wastage-adjusted landed unit cost and rejects i
  assert.equal(get('costResults').hidden,true);
 });
 
-test('Static app package contains every local script, cached asset and referenced button handler', async () => {
- const [html,sw,app,accounting,costing,einvoice,manager]=await Promise.all([
+test('Static app package loads the encrypted vault before business application scripts', async () => {
+ const [html,sw,vault,cryptoCode,app,accounting,costing,einvoice,manager]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8'),
   readFile(new URL('../sw.js',import.meta.url),'utf8'),
+  readFile(new URL('../vault.js',import.meta.url),'utf8'),
+  readFile(new URL('../vault-crypto.js',import.meta.url),'utf8'),
   readFile(new URL('../app.js',import.meta.url),'utf8'),
   readFile(new URL('../accounting.js',import.meta.url),'utf8'),
   readFile(new URL('../costing.js',import.meta.url),'utf8'),
   readFile(new URL('../einvoice.js',import.meta.url),'utf8'),
   readFile(new URL('../company-manager.js',import.meta.url),'utf8')
  ]);
- const source=app+'\n'+accounting+'\n'+costing+'\n'+einvoice+'\n'+manager;
- const scripts=[...html.matchAll(/<script[^>]+src=["']\.\/([^"']+)["']/g)].map(m=>m[1]);
- assert.ok(scripts.length>=7,'expected core application scripts to be loaded');
- for(const file of scripts) await readFile(new URL('../'+file,import.meta.url),'utf8');
+ const htmlScripts=[...html.matchAll(/<script[^>]+src=["']\.\/([^"']+)["']/g)].map(m=>m[1]);
+ assert.deepEqual(htmlScripts,['vendor/sjcl.js','vault-crypto.js','vault.js']);
+ const appList=vault.match(/const APP_SCRIPTS = \[([\s\S]*?)\];/);
+ assert.ok(appList,'vault must declare app script loading order');
+ const appScripts=[...appList[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]);
+ assert.deepEqual(appScripts,['date-utils.js','india-locations.js','company-manager.js','app.js','costing.js','accounting.js','vendor/qrcode.min.js','einvoice.js']);
+ for(const file of [...htmlScripts,...appScripts]) await readFile(new URL('../'+file,import.meta.url),'utf8');
+ const source=app+'\n'+accounting+'\n'+costing+'\n'+einvoice+'\n'+manager+'\n'+vault;
  const cache=sw.match(/const CORE_FILES\s*=\s*\[([^\]]+)\]/);
  assert.ok(cache,'service worker core asset list must exist');
  const cached=[...cache[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]).filter(x=>x!=='');
  for(const file of cached) await readFile(new URL('../'+file,import.meta.url),'utf8');
+ for(const file of ['vendor/sjcl.js','vault-crypto.js','vault.js','vendor/SJCL-LICENSE.txt']) assert.ok(cached.includes(file),'vault asset missing from offline cache: '+file);
  const buttons=[...html.matchAll(/<button\b[^>]*\bid=["']([^"']+)["']/gi)].map(m=>m[1]);
- assert.equal(buttons.length,new Set(buttons).size,'static button ids must be unique');
- for(const id of buttons) assert.ok(source.includes("'"+id+"'")||source.includes('"'+id+'"'),"button id has no code reference: "+id);
- assert.ok(app.includes("if(saleButton){saleButton.disabled=isRcm"),'RCM mode must disable the stock-sale action');
+ assert.equal(buttons.length,new Set(buttons).size,'button ids must be unique');
+ for(const id of buttons) assert.ok(source.includes("'"+id+"'")||source.includes('"'+id+'"'), 'button id has no app code reference: '+id);
+ assert.ok(app.includes("if(saleButton){saleButton.disabled=isRcm"),'RCM mode must disable stock sale action');
+ assert.ok(cryptoCode.includes('sjcl.mode.gcm'));
 });
 
 test('Public launch metadata clearly presents FreeKaam as free and discoverable', async () => {
@@ -626,7 +638,7 @@ test('PWA manifest declares an app identity and an install icon cached for offli
  assert.equal(app.start_url,'./');
  assert.ok(app.icons.some(icon=>icon.src==='./icon.svg'&&icon.type==='image/svg+xml'));
  assert.ok(sw.includes("'./icon.svg'"));
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
 });
 
 test('All-company restore rejects incomplete data and malformed company settings before writing', async () => {
@@ -654,7 +666,7 @@ test('Cashbook, stock items and customer/vendor contacts support safe editing an
  ]);
  for(const id of ['cancelLedgerEdit','cancelStockEdit','cancelPartyEdit']) assert.ok(html.includes('id="'+id+'"'), 'missing '+id+' control');
  for(const marker of ['data-ledger-edit','ledgerEditingId','Update entry','data-stock-edit','stockEditingId','Unit cannot be changed while stock quantity is above zero','data-party-edit','partyEditingId','Update contact']) assert.ok(app.includes(marker), 'missing edit workflow '+marker);
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
  assert.ok(readme.includes('add/edit/delete'));
 });
 
@@ -667,7 +679,7 @@ test('Accounting supports safe editing only for standalone two-ledger vouchers a
  ]);
  for(const marker of ['accCancelEdit','accStatus']) assert.ok(html.includes(marker),'missing accounting edit UI '+marker);
  for(const marker of ['data-acc-edit','editableVoucherTypes','editingVoucherId','Update voucher','Only standalone two-ledger vouchers can be edited here','buildTrial();buildStatements();buildMonthlyAccountingReport();']) assert.ok(js.includes(marker),'missing safe voucher edit behavior '+marker);
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
  assert.ok(readme.includes('Standalone two-ledger vouchers can be edited'));
 });
 
@@ -684,7 +696,7 @@ test('Date defaults use the device local calendar rather than UTC date slicing',
  const [html,app,accounting,manager,sw,dates]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../app.js',import.meta.url),'utf8'),readFile(new URL('../accounting.js',import.meta.url),'utf8'),readFile(new URL('../company-manager.js',import.meta.url),'utf8'),readFile(new URL('../sw.js',import.meta.url),'utf8'),readFile(new URL('../date-utils.js',import.meta.url),'utf8')
  ]);
- assert.ok(html.includes('date-utils.js'));assert.ok(sw.includes('date-utils.js')&&sw.includes('freekaam-v51'));
+ assert.ok(html.includes('date-utils.js'));assert.ok(sw.includes('date-utils.js')&&sw.includes('freekaam-v52'));
  assert.ok(dates.includes('getFullYear()')&&dates.includes('getMonth()')&&dates.includes('getDate()'));
  assert.ok(app.includes('const localToday=')&&app.includes('localMonthStart(now)'));
  assert.ok(accounting.includes('window.FreeKaamDates?.today?.()'));assert.ok(manager.includes('window.FreeKaamDates?.today?.()'));
@@ -731,7 +743,7 @@ test('QR library is self-hosted and included in the offline app shell', async ()
  ]);
  assert.ok(html.includes('./vendor/qrcode.min.js'));
  assert.ok(sw.includes('./vendor/qrcode.min.js'));
- assert.ok(sw.includes('freekaam-v51'));
+ assert.ok(sw.includes('freekaam-v52'));
  assert.ok(license.includes('MIT License'));
  assert.ok(library.length>10000);
 });
@@ -744,9 +756,78 @@ test('Security page discloses the local data boundary and encrypted backup limit
   readFile(new URL('../sitemap.xml',import.meta.url),'utf8')
  ]);
  assert.ok(html.includes('./security.html'));
- assert.ok(page.includes('does not currently encrypt those active records at rest'));
+ assert.ok(page.includes('AES-256-GCM'));
+ assert.ok(page.includes('master password'));
+ assert.ok(page.includes('cannot be recovered'));
  assert.ok(page.includes('AES-256-GCM'));
  assert.ok(page.includes('not encrypted by the app'));
  assert.ok(sw.includes('./security.html'));
  assert.ok(sitemap.includes('/security.html'));
+});
+
+
+test('Local vault performs PBKDF2-derived AES-256-GCM encryption and authenticates storage keys', async () => {
+ const source=await readFile(new URL('../vault-crypto.js',import.meta.url),'utf8');
+ const sjcl=require('../vendor/sjcl.js');
+ const context={window:{sjcl,crypto:webcrypto}};
+ runInNewContext(source,context);
+ const api=context.window.FreeKaamVaultCrypto;
+ const password='Secure-Local-Vault-2026!';
+ const created=api.createMetadata(password);
+ assert.equal(created.meta.algorithm,'AES-256-GCM');
+ assert.equal(created.meta.kdf,'PBKDF2-HMAC-SHA256');
+ assert.equal(created.meta.iterations,310000);
+ assert.equal(created.meta.state,'migrating');
+ assert.equal(Array.from(api.unlock(password,created.meta)).join(','),Array.from(created.keyBits).join(','));
+ const plaintext='Customer GSTIN 09ABCDE1234F1Z5 invoice value 125000';
+ const keyName='freekaam.company.company1.freekaam.accounting.v1';
+ const sealed=api.encrypt(created.keyBits,plaintext,keyName);
+ assert.ok(sealed.startsWith(api.PREFIX));
+ assert.ok(!sealed.includes('09ABCDE1234F1Z5'));
+ assert.equal(api.decrypt(created.keyBits,sealed,keyName),plaintext);
+ assert.throws(()=>api.decrypt(created.keyBits,sealed,'freekaam.company.company2.freekaam.accounting.v1'),/authentication failed/i);
+ class MemoryStorage {
+  constructor(){this.items=new Map()}
+  get length(){return this.items.size}
+  key(index){return [...this.items.keys()][index]??null}
+  getItem(name){return this.items.has(String(name))?this.items.get(String(name)):null}
+  setItem(name,value){this.items.set(String(name),String(value))}
+  removeItem(name){this.items.delete(String(name))}
+  clear(){this.items.clear()}
+ }
+ const store=new MemoryStorage();
+ store.setItem(api.META_KEY,JSON.stringify(created.meta));
+ let activeKey=created.keyBits;
+ api.installStorageAdapter(store,MemoryStorage,()=>activeKey);
+ const secret='supplier-bank-ledger-sensitive-data';
+ store.setItem('freekaam.accounting.v1',secret);
+ assert.ok(store.items.get('freekaam.accounting.v1').startsWith(api.PREFIX));
+ assert.ok(!store.items.get('freekaam.accounting.v1').includes(secret));
+ assert.equal(store.getItem('freekaam.accounting.v1'),secret);
+ store.clear();
+ assert.notEqual(store.getItem(api.META_KEY),null);
+ assert.equal(store.getItem('freekaam.accounting.v1'),null);
+ store.setItem('freekaam.cashbook.v1',secret);
+ activeKey=null;
+ assert.throws(()=>store.getItem('freekaam.cashbook.v1'),/locked/i);
+ assert.throws(()=>store.setItem('freekaam.cashbook.v1','new value'),/locked/i);
+});
+
+test('Vault gates legacy-data migration, reload-locks and documents unrecoverable master password', async () => {
+ const [html,vault,cryptoCode,sw]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../vault.js',import.meta.url),'utf8'),
+  readFile(new URL('../vault-crypto.js',import.meta.url),'utf8'),
+  readFile(new URL('../sw.js',import.meta.url),'utf8')
+ ]);
+ assert.ok(html.includes('./vendor/sjcl.js')&&html.includes('./vault-crypto.js')&&html.includes('./vault.js'));
+ assert.ok(vault.includes("currentMeta.state = 'migrating'"));
+ assert.ok(vault.includes('await finishMigration()'));
+ assert.ok(vault.includes('10 * 60 * 1000'));
+ assert.ok(vault.includes('5 * 60 * 1000'));
+ assert.ok(vault.includes('window.location.reload()'));
+ assert.ok(vault.includes('This password cannot be reset'));
+ assert.ok(cryptoCode.includes('PBKDF2-HMAC-SHA256'));
+ assert.ok(cryptoCode.includes('associatedName'));
+ assert.ok(sw.includes('freekaam-v52'));
 });

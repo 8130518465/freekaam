@@ -70,7 +70,8 @@ test('CSV encryption round-trips a real CSV and authenticates the filename and c
  const renamed={...parsed,filename:'freekaam-payroll.csv'};
  assert.throws(()=>api.decryptCsvEnvelope(JSON.stringify(renamed),password),/Incorrect CSV password/i);
  assert.throws(()=>api.createCsvEnvelope('weak',csv,'export.csv'),/at least 12 characters/i);
- assert.throws(()=>api.createCsvEnvelope(password,csv,'../../export.csv'),/invalid|filename|format/i);
+ const pathLike=JSON.parse(api.createCsvEnvelope(password,csv,'../../export.csv'));
+ assert.equal(pathLike.filename,'.._.._export.csv');
 });
 
 test('PWA updates take effect promptly and refresh cached core assets', async () => {
@@ -815,7 +816,7 @@ test('Security page discloses the local data boundary and encrypted backup limit
  assert.ok(page.includes('AES-256-GCM'));
  assert.ok(page.includes('master password'));
  assert.ok(page.includes('cannot be recovered'));
- assert.ok(page.includes('CSV and report exports are plain files'));
+ assert.ok(page.includes('CSV exports are password-encrypted'));
  assert.ok(sw.includes('./security.html'));
  assert.ok(sitemap.includes('/security.html'));
 });

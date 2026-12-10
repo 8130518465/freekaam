@@ -311,70 +311,9 @@ grant select, insert, update, delete on public.classes to authenticated;
 grant select, delete on public.class_enrolments to authenticated;
 grant select, insert, delete on public.activity_completions to authenticated;
 
--- Secure join operation: the only way a parent can resolve a private classroom code.
--- SECURITY DEFINER is narrowly required to insert into class_enrolments, which has no
--- client INSERT grant. It verifies the signed-in parent owns the selected child.
-create or replace function public.join_class_with_child(p_join_code text, p_child_id uuid, p_parent_consent boolean)
-returns table(class_id uuid, class_name text, teacher_id uuid)
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-declare
-  v_parent_id uuid := auth.uid();
-  v_class public.classes%rowtype;
-begin
-  if v_parent_id is null then
-    raise exception 'Sign in is required';
-  end if;
-
-  if p_parent_consent is distinct from true then
-    raise exception 'Parent consent is required to share child progress';
-  end if;
-
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = v_parent_id and p.role = 'parent'
-  ) then
-    raise exception 'A parent account is required to share a child profile';
-  end if;
-
-  if not exists (
-    select 1 from public.children ch
-    where ch.id = p_child_id and ch.parent_id = v_parent_id
-  ) then
-    raise exception 'This child profile does not belong to your account';
-  end if;
-
-  select c.* into v_class
-  from public.classes c
-  join public.profiles p on p.id = c.teacher_id and p.role = 'teacher'
-  where c.join_code = upper(trim(p_join_code))
-    and c.is_active = true
-  limit 1;
-
-  if not found then
-    raise exception 'Class code not found or inactive';
-  end if;
-
-  insert into public.class_enrolments(
-    class_id, child_id, parent_id, class_name, consent_status, consented_at
-  )
-  values(v_class.id, p_child_id, v_parent_id, v_class.name, 'approved', now())
-  on conflict (class_id, child_id)
-  do update set
-    parent_id = excluded.parent_id,
-    class_name = excluded.class_name,
-    consent_status = 'approved',
-    consented_at = now();
-
-  return query select v_class.id, v_class.name, v_class.teacher_id;
-end;
-$fn$;
-
-revoke all on function public.join_class_with_child(text, uuid, boolean) from public;
-revoke all on function public.join_class_with_child(text, uuid, boolean) from anon;
-grant execute on function public.join_class_with_child(text, uuid, boolean) to authenticated;
+-- Parent classroom joins are handled by the JWT-verified join-littlebloom-class
+-- Edge Function. No browser-callable database RPC is exposed for private codes.
+drop function if exists public.join_class_with_child(text, uuid, boolean);
 
 -- Auth trigger creates a minimal profile. The requested role is only a UI preference;
 -- no RLS policy or authorization decision trusts user_metadata.

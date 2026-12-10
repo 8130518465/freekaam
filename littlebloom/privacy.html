@@ -18,7 +18,7 @@
 <p class="eyebrow">FOR PARENTS & EDUCATORS</p>
 <h1>Privacy & child safety</h1>
 <p class="intro">LittleBloom is a learning activity app for children. An adult manages the account and any child profile. This page explains what the current version stores and when a teacher can see learning progress.</p>
-<p class="updated">Last updated: 8 December 2026 · Product version: LittleBloom MVP</p>
+<p class="updated">Last updated: 10 December 2026 · Product version: LittleBloom MVP</p>
 
 <div class="note"><strong>Parent-first design.</strong> Children do not create accounts or sign in. Use a nickname rather than a child's full name, and do not enter a child's address, phone number, school, exact date of birth or photo.</div>
 
@@ -34,7 +34,7 @@
 <p>Without sign-in and a cloud child profile, learning progress stays in this browser's local storage on this device. When an adult signs in and selects a child profile, completed activities can be synced to the dedicated LittleBloom Supabase project in the Asia-Pacific (Mumbai) region. Supabase Auth stores the adult account and session. The browser also stores the sign-in session so it can keep the adult signed in.</p>
 
 <h2>3. When a teacher can see a child</h2>
-<p>A teacher cannot browse all LittleBloom children. A parent must select their own child, enter the teacher's private 10-character classroom code and tick the explicit progress-sharing consent. The database checks the signed-in parent's ownership and the consent flag before adding the enrolment. The teacher can then see the child's nickname, age band and learning summaries only while the classroom is active and the enrolment remains approved. A parent can stop sharing by removing the classroom enrolment.</p>
+<p>A teacher cannot browse all LittleBloom children. A parent must select their own child, enter the teacher's private 10-character classroom code and tick the explicit progress-sharing consent. A JWT-verified server function checks the signed-in parent's identity, Parent role, ownership of the selected child, explicit consent, active classroom code and Teacher role before adding the enrolment. The teacher can then see the child's nickname, age band and learning summaries only while the classroom is active and the enrolment remains approved. A parent can stop sharing by removing the classroom enrolment.</p>
 
 <h2>4. How information is used</h2>
 <p>Information is used to provide sign-in, child profiles, saved learning progress and parent-approved classroom summaries. LittleBloom does not currently run advertising, sell personal information, build advertising profiles, or send child learning records to generative AI services. No payment details are collected in this version.</p>
@@ -51,7 +51,7 @@
 </ul>
 
 <h2>7. Security</h2>
-<p>All LittleBloom data tables have Row Level Security enabled. The browser uses a publishable key, not a database secret. Access to child profiles and progress is limited by account ownership and parent-approved classroom enrolment. No app can promise absolute security; do not enter information that is not needed for learning.</p>
+<p>All LittleBloom data tables have Row Level Security enabled. The browser uses a publishable key, not a database secret. Classroom joining and account deletion use JWT-verified server functions; classroom sharing re-checks parent identity, child ownership, guardian consent and teacher role on the server. Access to child profiles and progress is limited by account ownership and parent-approved classroom enrolment. No app can promise absolute security; do not enter information that is not needed for learning.</p>
 
 <h2>8. Free service limits</h2>
 <p>LittleBloom currently uses the Supabase Free plan and free static hosting. This service may be temporarily unavailable if a free-plan project is paused for inactivity or reaches a free-tier limit. No automatic paid upgrade is enabled. If a paid service becomes necessary, the owner must decide whether to proceed.</p>

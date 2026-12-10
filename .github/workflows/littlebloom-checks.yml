@@ -65,7 +65,7 @@ jobs:
               if ('"' + age + '"') not in banks.group(1):
                   raise SystemExit("Missing age band " + age)
 
-          required_ui = ["childGuardianConsent", "shareConsent", "adultConsent", "privacy.html", "delete-littlebloom-account"]
+          required_ui = ["childGuardianConsent", "shareConsent", "adultConsent", "privacy.html", "delete-littlebloom-account", "join-littlebloom-class"]
           for marker in required_ui:
               if marker not in source + app_source:
                   raise SystemExit("Missing privacy/consent safeguard: " + marker)
@@ -73,9 +73,8 @@ jobs:
           required_sql = [
               "enable row level security",
               "grant select, delete on public.class_enrolments",
-              "p_parent_consent is distinct from true",
-              "a parent account is required to share a child profile",
-              "select c.* into v_class",
+              "children_select_parent_or_consented_teacher",
+              "progress_select_parent_or_consented_teacher",
               "p.role = 'teacher'",
               "p.role = 'parent'",
           ]
@@ -98,6 +97,7 @@ jobs:
           test -s littlebloom/icon.svg
           test -s littlebloom/privacy.html
           test -s littlebloom/supabase/functions/delete-littlebloom-account/index.ts
+          test -s littlebloom/supabase/functions/join-littlebloom-class/index.ts
           echo "Required LittleBloom files exist"
 
       - name: Run interactive browser smoke tests

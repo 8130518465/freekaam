@@ -20,7 +20,7 @@ A mobile-first Hindi/English learning web app for children ages 3–8, served as
 - Dedicated Supabase project in Mumbai
 - Parent-managed child nickname profiles and cloud progress
 - Teacher-owned classrooms with private 10-character codes
-- Parent-approved child progress sharing, checked by both the UI and database
+- Parent-approved child progress sharing, checked in the UI and a JWT-verified Supabase Edge Function
 - Teacher roster and lesson summary access limited to active approved classes
 - Parent sharing revocation and adult account deletion
 - Public privacy and child-safety page at `privacy.html`
@@ -55,7 +55,7 @@ Study chapters now use multi-part lesson sequences. Each of the 15 topics has at
 
 - Browser code contains only the Supabase publishable key; secret/service-role keys remain server-side.
 - All five exposed public tables have RLS enabled, with user/parent/teacher ownership and consent checks.
-- The classroom-join RPC is intentionally SECURITY DEFINER: it has an empty search path, fully-qualified objects, validates the authenticated parent, child ownership and explicit consent, and is executable only by authenticated (not anon/PUBLIC).
+- Classroom joining uses the `join-littlebloom-class` Edge Function with JWT verification. It re-validates the caller, parent role, child ownership, explicit consent, active classroom code and teacher role before saving an enrolment; the browser has no direct classroom-join RPC.
 - A Content Security Policy restricts scripts to same-origin files and the pinned Supabase CDN origin. The main app logic is a separate same-origin file; cloud avatar content is escaped before insertion into HTML.
 - New passwords in the app require at least 12 characters with upper/lowercase, a digit and a symbol; existing sign-in passwords are not forcibly changed.
 - The Free Supabase plan does not include leaked-password protection; current Supabase documentation lists that control as Pro Plan and above. This is a known free-plan limitation. Do not upgrade without the owner's explicit approval.

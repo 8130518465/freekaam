@@ -16,6 +16,7 @@ const config = fs.readFileSync(path.join(root, "runtime-config.js"), "utf8");
 const privacy = fs.readFileSync(path.join(root, "privacy.html"), "utf8");
 const schema = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf8").toLowerCase();
 const deletion = fs.readFileSync(path.join(root, "supabase/functions/delete-littlebloom-account/index.ts"), "utf8");
+const classJoin = fs.readFileSync(path.join(root, "supabase/functions/join-littlebloom-class/index.ts"), "utf8");
 
 let appScript = appMainSource;
 assert.ok(html.includes('<script src="./app-main.js"></script>'), "External same-origin app script is required");
@@ -85,6 +86,7 @@ function makeMockClient() {
   const calls = [];
   const client = {
     auth: { async signOut() { return { error: null }; } },
+    functions: { async invoke(name, options) { calls.push({ table: "functions", operation: name, args: options?.body }); return { data: { success: true }, error: null }; } },
     from(table) {
       let result = { data: [], error: null };
       const query = {
@@ -132,7 +134,7 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v8/);
+  assert.match(worker, /littlebloom-static-v9/);
   assert.match(worker, /chapter-depth\.js/);
   assert.match(worker, /learning-library\.js/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
@@ -151,14 +153,24 @@ async function run() {
   assert.match(deletion, /getUser\(token\)/);
   for (const marker of [
     "enable row level security",
-    "p_parent_consent is distinct from true",
-    "a parent account is required to share a child profile",
     "grant select, delete on public.class_enrolments",
-    "grant execute on function public.join_class_with_child",
+    "children_select_parent_or_consented_teacher",
+    "progress_select_parent_or_consented_teacher",
+    "drop function if exists public.join_class_with_child",
     "children_avatar_safe"
   ]) {
     assert.ok(schema.includes(marker), "Database safeguard missing: " + marker);
   }
+
+  assert.doesNotMatch(schema, /create\s+(or replace\s+)?function\s+public\.join_class_with_child/i, "A browser-callable join RPC must not remain");
+  assert.match(classJoin, /getUser\(token\)/, "The class-join function must verify the JWT user");
+  assert.match(classJoin, /body\.consent !== true/, "The class-join function must require explicit consent");
+  assert.match(classJoin, /parent\?\.role !== "parent"/, "The class-join function must require a parent account");
+  assert.match(classJoin, /child\.parent_id !== parentId/, "The class-join function must verify child ownership");
+  assert.match(classJoin, /teacher\?\.role !== "teacher"/, "The class-join function must verify the teacher role");
+  assert.match(classJoin, /\.eq\("is_active", true\)/, "The class-join function must reject inactive classrooms");
+  assert.match(classJoin, /upsert\(/, "The class-join function must save the approved enrolment");
+  assert.match(classJoin, /APP_ORIGIN/, "The class-join function must restrict CORS to the app origin");
 
   const data = api.data();
   assert.equal(data.activities.length, 8, "Expected eight learning activities");
@@ -400,7 +412,7 @@ async function run() {
   assert.equal(classInsert?.payload.teacher_id, "teacher-test");
   assert.match(classInsert?.payload.join_code || "", /^[A-HJ-NP-Z2-9]{10}$/);
 
-  // Parent classroom join uses only the consent-gated RPC.
+  // Parent classroom join cannot submit without guardian consent and uses only the JWT-verified Edge Function.
   api.setCloudContext({
     client,
     user: { id: "parent-test" },
@@ -411,11 +423,14 @@ async function run() {
   get("activeChildSelect").innerHTML = '<option value="child-test">Test Child</option>';
   get("activeChildSelect").value = "child-test";
   get("joinClassCode").value = "ABCDEFG234";
+  get("shareConsent").checked = false;
+  await api.joinClass();
+  assert.equal(calls.filter(call => call.table === "functions" && call.operation === "join-littlebloom-class").length, 0, "Class join must not submit without parent consent");
   get("shareConsent").checked = true;
   await api.joinClass();
-  const joinCall = calls.find(call => call.table === "rpc" && call.operation === "join_class_with_child");
-  assert.equal(joinCall?.args.p_child_id, "child-test");
-  assert.equal(joinCall?.args.p_parent_consent, true);
+  const joinCall = calls.find(call => call.table === "functions" && call.operation === "join-littlebloom-class");
+  assert.deepEqual(joinCall?.args, { joinCode: "ABCDEFG234", childId: "child-test", consent: true });
+  assert.equal(calls.filter(call => call.table === "rpc").length, 0, "Class join must not use a browser-callable RPC");
 
   // Parent can stop sharing; deletion stays scoped to a selected enrolment.
   await api.revokeEnrolment("enrolment-test");

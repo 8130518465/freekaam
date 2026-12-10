@@ -532,8 +532,9 @@ async function joinClass(){
   if(!/^[A-Z0-9]{10}$/.test(code)){toast("Enter the 10-character class code.");return}
   if(!$("shareConsent").checked){toast("Please confirm the child-progress sharing consent.");return}
   try{
-    const {data,error}=await supa.rpc("join_class_with_child",{p_join_code:code,p_child_id:childId,p_parent_consent:true});
+    const {data,error}=await supa.functions.invoke("join-littlebloom-class",{body:{joinCode:code,childId,consent:true}});
     if(error)throw error;
+    if(!data?.success)throw new Error(data?.error||"Class sharing was not confirmed.");
     $("joinClassCode").value="";$("shareConsent").checked=false;await loadCloudData();toast("Class joined. Parent-approved progress sharing is active.");
   }catch(err){toast("Could not join class: "+err.message)}
 }

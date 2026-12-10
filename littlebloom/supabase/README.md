@@ -30,10 +30,10 @@ The database has explicit table grants. Anonymous table access is revoked. A sig
 - A teacher account is selected at signup; it is not independently verified as a school employee.
 - Only a selected Teacher account can create/manage its own classroom rows.
 - A parent selects a child, enters a teacher's private join code and checks the sharing-consent box.
-- The database RPC independently confirms the authenticated parent owns that child and that `p_parent_consent = true`.
+- The `join-littlebloom-class` Edge Function requires a valid JWT and independently confirms the authenticated parent owns that child, has the Parent role, and sent `consent = true`. It also validates the active class code and Teacher role before saving the enrolment.
 - A teacher can see only children and learning summaries enrolled in their own active class with approved consent.
 - Parent or teacher can remove a classroom enrolment; the parent can stop sharing.
-- `join_class_with_child` is a narrow `SECURITY DEFINER` RPC because direct table INSERT is revoked. It has an empty search path, fully qualified table references, checks `auth.uid()`, child ownership, explicit consent and an active matching code. EXECUTE is revoked from PUBLIC/anon and granted only to authenticated users. Supabase's linter still reports a warning because signed-in users can call this intentionally exposed function; this is documented, not suppressed.
+- The browser cannot call a classroom-join database RPC. The JWT-verified `join-littlebloom-class` Edge Function validates the caller with `auth.getUser(token)`, checks Parent role, child ownership, explicit consent, the active 10-character class code and Teacher role, then writes the enrolment with server-side credentials. The privileged key remains in Supabase's function environment.
 
 ## Authentication redirect — one owner dashboard action still required
 
@@ -53,7 +53,7 @@ Email confirmation and reset use Supabase Auth's built-in email sender. It has p
 - Public privacy information is served at `/privacy.html` and linked from signup.
 - The app asks for adult signup confirmation and guardian consent before creating child records.
 - Child information is deliberately minimal: nickname, age band, avatar and learning records; no child DOB, address, school, phone number or photo is requested.
-- The `delete-littlebloom-account` Edge Function is deployed with JWT verification enabled. It checks the caller token and a second deletion confirmation before hard-deleting only that adult's account. Foreign-key cascades remove owned child profiles, enrolments and cloud progress.
+- The `delete-littlebloom-account` and `join-littlebloom-class` Edge Functions are deployed with JWT verification enabled. Account deletion checks the caller token and a second deletion confirmation before hard-deleting only that adult's account. Classroom joining validates the signed-in parent and guardian consent before writing an enrolment. Foreign-key cascades remove owned child profiles, enrolments and cloud progress.
 - The Edge Function's secret key remains in Supabase's server environment; it is not in GitHub or browser config.
 - Browser-only progress is not automatically imported into a cloud profile. Cloud sync requires sign-in and a selected child.
 
@@ -77,10 +77,10 @@ Free usage has finite quotas and the platform can change limits or pause an inac
 There is no payment/subscription system, school administrator, teacher identity verification, parent–teacher messaging, notifications, public student directory or native Play Store package. This is a live, installable web app/PWA MVP, not a certified school management system.
 
 
-## Security follow-up (9 December 2026)
+## Security follow-up (10 December 2026)
 
 - All five exposed public tables were reviewed: RLS is enabled; anon receives no table privileges; authenticated grants are limited to required actions.
-- The parent classroom join RPC warning is intentional and reviewed: it is SECURITY DEFINER only to perform the enrolment insert, sets an empty search_path, fully qualifies referenced tables, verifies auth.uid(), parent role, child ownership and explicit consent, and is not executable by anon or PUBLIC.
+- Classroom joining now runs through a dedicated JWT-verified Edge Function, with the caller, parent role, child ownership, guardian consent, class activation and teacher role checked server-side. The browser-callable `join_class_with_child` RPC is removed from the database.
 - Child avatar output is escaped in both parent and teacher UI, with a database length/markup constraint.
 - The app Content Security Policy restricts scripts to same-origin files and the Supabase module CDN. The main app logic is external rather than inline.
 - Supabase leaked-password protection is documented as Pro Plan and above. The current Free plan cannot enable this setting without a paid upgrade. No upgrade is authorised.

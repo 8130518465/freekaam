@@ -151,7 +151,7 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v12/);
+  assert.match(worker, /littlebloom-static-v13/);
   assert.match(worker, /premium-experience\.js/);
   assert.match(worker, /premium-experience\.css/);
   assert.match(worker, /chapter-depth\.js/);
@@ -235,6 +235,9 @@ async function run() {
   for (const age of ageBands) {
     api.setAge(age);
     assert.equal(get("studyLibraryGrid").querySelectorAll("[data-study-lesson]").length, 15);
+    assert.equal(get("studyLibraryGrid").querySelectorAll(".study-art").length, 15, "Every chapter needs an illustrated premium art panel");
+    assert.ok(get("studyLibraryGrid").querySelector(".study-progress-track"), "Study cards must show their progress indicator");
+    assert.ok(get("studyLibraryGrid").querySelector(".study-level-tag"), "Study cards must show the age-adaptive level label");
     for (const unit of allStudyUnits) {
       api.openStudyLesson(unit.id);
       const band = unit.levels[age];

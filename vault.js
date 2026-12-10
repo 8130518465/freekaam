@@ -257,7 +257,8 @@
     if (idleTimer) window.clearTimeout(idleTimer);
     idleTimer = null;
     vaultKey = null;
-    showGate('unlock');
+    // Drop decrypted records from the DOM and JS heap, then restart at the unlock gate.
+    window.location.reload();
   }
 
   function start() {

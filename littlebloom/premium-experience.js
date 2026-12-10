@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const bridge = window.LittleBloomBridge;
 if (!document.querySelector(".app") || !bridge) return;
-const link=document.createElement("link");link.rel="stylesheet";link.href="./premium-experience.css";document.head.appendChild(link);
 const t=(en,hi)=>(bridge.snapshot().lang==="hi"?hi:en);
 const esc=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const worlds=[
@@ -156,7 +155,7 @@ function flipCard(index){
  if(open.length===2){
   current.attempts++;
   if(open[0].key===open[1].key){open.forEach(item=>item.matched=true);current.pairs++;current.score++;renderMemory();if(current.pairs===6)finishGame(current.score,6);}
-  else{current.locked=true;window.setTimeout(()=>{open.forEach(item=>item.flipped=false);current.locked=false;renderMemory();},720);}
+  else{const game=current;game.locked=true;window.setTimeout(()=>{if(current!==game)return;open.forEach(item=>item.flipped=false);game.locked=false;renderMemory();},720);}
  }
 }
 async function finishGame(score,total){
@@ -178,5 +177,6 @@ document.addEventListener("click",event=>{
 document.addEventListener("click",event=>{const nav=event.target.closest('[data-view="world"],[data-go="world"]');if(nav)window.setTimeout(renderWorld,0);});
 if($("lbGameModal"))$("lbGameModal").addEventListener("click",event=>{if(event.target===$("lbGameModal"))closeGame();});
 window.LittleBloomExperience={render:renderWorld,start:openGame,choose:chooseOption,next:nextRound,flip:flipCard,state:()=>current?{id:current.id,index:current.index,score:current.score,rounds:questions[current.id]||[],cards:current.cards?.map(c=>c.key)||[],done:!!current.done}:null,close:closeGame};
+const languageButton=$("langBtn");if(languageButton)languageButton.addEventListener("click",()=>window.setTimeout(renderWorld,0));
 renderWorld();
 })();

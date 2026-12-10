@@ -8,7 +8,7 @@ let state=loadState(),activeActivity=null,quizQuestions=[],questionIndex=0,corre
 const learningLibrary=Array.isArray(window.LITTLEBLOOM_LEARNING_LIBRARY)?window.LITTLEBLOOM_LEARNING_LIBRARY:[];
 let activeStudyLesson=null;
 function loadState(){try{return Object.assign({},defaultState,JSON.parse(localStorage.getItem(STORE)||"{}"))}catch(e){return Object.assign({},defaultState)}}
-function save(){localStorage.setItem(STORE,JSON.stringify(state));renderStats()}
+function save(){const cloudChildActive=Boolean(supa&&cloudUser&&activeCloudChildId&&(cloudProfile?.role==="parent"||!cloudProfile));if(!cloudChildActive)localStorage.setItem(STORE,JSON.stringify(state));renderStats()}
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function localDateKey(value){const d=value instanceof Date?value:new Date(value);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function currentProgressSnapshot(){
@@ -309,7 +309,7 @@ async function initCloud(){
       if(event==="PASSWORD_RECOVERY"){authMode="recovery";renderAuthMode();$("authModal").classList.add("open");}
       cloudUser=sessionNow?.user||null;cloudProfile=null;updateAccountUI();
       if(cloudUser)window.setTimeout(()=>loadCloudData(),0);
-      else{cloudChildren=[];cloudClasses=[];cloudEnrolments=[];cloudRoster=[];activeCloudChildId=null;renderCloudParent();renderTeacherCloud()}
+      else{cloudChildren=[];cloudClasses=[];cloudEnrolments=[];cloudRoster=[];cloudTeacherProgress=[];cloudChildProgress=[];activeCloudChildId=null;state=loadState();renderCloudParent();renderTeacherCloud();renderAll();if(document.getElementById("view-parent").classList.contains("active"))renderParent()}
     });
     const {data:{session}}=await supa.auth.getSession();
     cloudUser=session?.user||null;
@@ -346,7 +346,7 @@ async function loadCloudData(){
     cloudEnrolments=enrolRes.data||[];
     if(cloudProfile?.role==="parent"){
       if(!activeCloudChildId||!cloudChildren.some(c=>c.id===activeCloudChildId))activeCloudChildId=cloudChildren[0]?.id||null;
-    const activeChild=cloudChildren.find(c=>c.id===activeCloudChildId);if(activeChild){state.name=activeChild.display_name;state.age=activeChild.age_band;localStorage.setItem(STORE,JSON.stringify(state))}
+    const activeChild=cloudChildren.find(c=>c.id===activeCloudChildId);if(activeChild){state.name=activeChild.display_name;state.age=activeChild.age_band}
     }else{
       activeCloudChildId=null;
     }
@@ -570,8 +570,8 @@ function handleCloudControls(){
   $("saveCloudChild").addEventListener("click",addCloudChild);
   $("createClassBtn").addEventListener("click",createClass);
   $("joinClassBtn").addEventListener("click",joinClass);
-  $("activeChildSelect").addEventListener("change",async()=>{activeCloudChildId=$("activeChildSelect").value||null;cloudChildProgress=[];const child=cloudChildren.find(c=>c.id===activeCloudChildId);if(child){state.name=child.display_name;state.age=child.age_band;localStorage.setItem(STORE,JSON.stringify(state))}if(supa&&activeCloudChildId){const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(500);if(error){toast("Could not load child progress: "+error.message)}else{cloudChildProgress=data||[]}}renderAll();renderCloudParent();if(document.getElementById("view-parent").classList.contains("active"))renderParent()});
-  $("signOutBtn").addEventListener("click",async()=>{if(supa)await supa.auth.signOut();cloudUser=null;cloudProfile=null;updateAccountUI();toast("Signed out.")});
+  $("activeChildSelect").addEventListener("change",async()=>{activeCloudChildId=$("activeChildSelect").value||null;cloudChildProgress=[];const child=cloudChildren.find(c=>c.id===activeCloudChildId);if(child){state.name=child.display_name;state.age=child.age_band}if(supa&&activeCloudChildId){const {data,error}=await supa.from("activity_completions").select("activity_id,subject,stars,score,duration_minutes,completed_at").eq("child_id",activeCloudChildId).order("completed_at",{ascending:false}).limit(500);if(error){toast("Could not load child progress: "+error.message)}else{cloudChildProgress=data||[]}}renderAll();renderCloudParent();if(document.getElementById("view-parent").classList.contains("active"))renderParent()});
+  $("signOutBtn").addEventListener("click",async()=>{if(supa){const {error}=await supa.auth.signOut();if(error){toast("Could not sign out: "+error.message);return}}cloudUser=null;cloudProfile=null;cloudChildren=[];cloudClasses=[];cloudEnrolments=[];cloudRoster=[];cloudTeacherProgress=[];cloudChildProgress=[];activeCloudChildId=null;state=loadState();updateAccountUI();renderCloudParent();renderTeacherCloud();renderAll();if(document.getElementById("view-parent").classList.contains("active"))renderParent();toast("Signed out.")});
   $("deleteAccountBtn").addEventListener("click",deleteAccountForever);
   document.addEventListener("click",async e=>{
     const copy=e.target.closest("[data-copy-code]");if(copy){try{await navigator.clipboard.writeText(copy.dataset.copyCode);toast("Class code copied.")}catch{toast("Class code: "+copy.dataset.copyCode)}}
@@ -598,7 +598,7 @@ async function saveLearnerProfile(){
     if(supa&&cloudUser&&cloudProfile?.role==="parent"&&activeCloudChildId){
       const {error}=await supa.from("children").update({display_name:name,age_band:age}).eq("id",activeCloudChildId);
       if(error)throw error;
-      state.name=name;state.age=age;localStorage.setItem(STORE,JSON.stringify(state));
+      state.name=name;state.age=age;
       await loadCloudData();
       $("profileModal").classList.remove("open");
       toast("Cloud child profile updated.");

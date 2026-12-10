@@ -31,6 +31,8 @@ const testHooks = "\nwindow.__LB_TEST__ = {\n" +
 "  startActivity, answer, next, openStory, speak, printSheet, route, renderAll,\n" +
 "  renderParent, renderCloudParent, renderTeacherCloud, renderStudyLibrary, openStudyLesson, completeStudyLesson, isStudyUnitComplete,\n" +
 "  currentProgressSnapshot, addCloudChild, createClass, joinClass, revokeEnrolment,\n" +
+"  save, submitAuth, sendPasswordReset,\n" +
+"  setAuthMode(mode) { authMode = mode; renderAuthMode(); },\n" +
 "  removeCloudChild,\n" +
 "  setCloudContext(values) {\n" +
 "    supa = values.client || null;\n" +
@@ -85,7 +87,14 @@ const get = id => document.getElementById(id);
 function makeMockClient() {
   const calls = [];
   const client = {
-    auth: { async signOut() { return { error: null }; } },
+    auth: {
+      async signOut() { calls.push({ table: "auth", operation: "signOut" }); return { error: null }; },
+      async resetPasswordForEmail(email, options) { calls.push({ table: "auth", operation: "resetPasswordForEmail", email, options }); return { error: null }; },
+      async updateUser(payload) { calls.push({ table: "auth", operation: "updateUser", payload }); return { data: { user: { id: "auth-test" } }, error: null }; },
+      async signUp({ email, password, options }) { calls.push({ table: "auth", operation: "signUp", email, password, options }); return { data: { user: { id: "new-parent" }, session: null }, error: null }; },
+      async resend(payload) { calls.push({ table: "auth", operation: "resend", payload }); return { error: null }; },
+      async signInWithPassword({ email, password }) { calls.push({ table: "auth", operation: "signInWithPassword", email, password }); return { data: { user: { id: "auth-test" } }, error: null }; }
+    },
     functions: { async invoke(name, options) { calls.push({ table: "functions", operation: name, args: options?.body }); return { data: { success: true }, error: null }; } },
     from(table) {
       let result = { data: [], error: null };
@@ -134,7 +143,7 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v9/);
+  assert.match(worker, /littlebloom-static-v10/);
   assert.match(worker, /chapter-depth\.js/);
   assert.match(worker, /learning-library\.js/);
   assert.doesNotMatch(config.replace(/\/\/.*$/gm, ""), /service_role|sb_secret/i, "A server-side secret must never be in browser config");
@@ -332,9 +341,41 @@ async function run() {
   assert.equal(api.state().name, "Little Learner QA");
   assert.equal(JSON.parse(window.localStorage.getItem("littlebloom.v1")).name, "Little Learner QA");
 
+  // Signup, reset-email request and recovery are exercised without sending a real email.
+  const { client: authClient, calls: authCalls } = makeMockClient();
+  api.setCloudContext({ client: authClient, user: { id: "auth-test" }, profile: { id: "auth-test", role: "parent" } });
+  api.setAuthMode("signup");
+  get("authEmail").value = "parent@example.test";
+  get("authName").value = "Test Parent";
+  get("authRole").value = "parent";
+  get("adultConsent").checked = true;
+  get("authPassword").value = "WeakPass#1";
+  await api.submitAuth();
+  assert.equal(authCalls.filter(call => call.table === "auth" && call.operation === "signUp").length, 0, "Weak signup passwords must be rejected before calling Auth");
+  assert.match(get("authFeedback").textContent, /12 characters/i);
+  get("authPassword").value = "StrongLittleBloom#2026";
+  await api.submitAuth();
+  const signupCall = authCalls.find(call => call.table === "auth" && call.operation === "signUp");
+  assert.ok(signupCall, "Valid adult signup must call Supabase Auth");
+  assert.equal(signupCall.options.emailRedirectTo, "https://littlebloom.test/");
+  assert.equal(signupCall.options.data.preferred_role, "parent");
+
+  api.setAuthMode("signin");
+  await api.sendPasswordReset();
+  const resetCall = authCalls.find(call => call.table === "auth" && call.operation === "resetPasswordForEmail");
+  assert.equal(resetCall.email, "parent@example.test");
+  assert.equal(resetCall.options.redirectTo, "https://littlebloom.test/");
+
+  api.setAuthMode("recovery");
+  get("authPassword").value = "StrongLittleBloom#2026";
+  await api.submitAuth();
+  const recoveryCall = authCalls.find(call => call.table === "auth" && call.operation === "updateUser");
+  assert.equal(recoveryCall.payload.password, "StrongLittleBloom#2026");
+
   // Cloud-profile mode: dashboard reflects synced activity and editing changes the
   // selected cloud child's record, not just local storage.
   const { client, calls } = makeMockClient();
+  const guestStorageBeforeCloud = window.localStorage.getItem("littlebloom.v1");
   api.setCloudContext({
     client,
     user: { id: "parent-test" },
@@ -344,6 +385,11 @@ async function run() {
     childProgress: [{ activity_id: "numbers", subject: "Maths", stars: 3, score: 100, duration_minutes: 5, completed_at: "2026-12-09T06:18:32Z" }]
   });
   api.disableCloudReload();
+  api.state().name = "Private Cloud Child";
+  api.save();
+  assert.equal(window.localStorage.getItem("littlebloom.v1"), guestStorageBeforeCloud, "Signed-in child profile/progress must not be written to guest browser storage");
+  assert.ok(!window.localStorage.getItem("littlebloom.v1").includes("Private Cloud Child"), "Cloud child nickname must not be persisted in the local progress key");
+  api.state().name = "Little Learner QA";
   api.renderAll();
   api.route("parent");
   const cloudSnapshot = api.currentProgressSnapshot();

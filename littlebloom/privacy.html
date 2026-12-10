@@ -31,7 +31,7 @@
 </ul>
 
 <h2>2. Where information is stored</h2>
-<p>Without sign-in and a cloud child profile, learning progress stays in this browser's local storage on this device. When an adult signs in and selects a child profile, completed activities can be synced to the dedicated LittleBloom Supabase project in the Asia-Pacific (Mumbai) region. Supabase Auth stores the adult account and session. The browser also stores the sign-in session so it can keep the adult signed in.</p>
+<p>Without sign-in and a cloud child profile, learning progress stays in this browser's local storage on this device. When an adult signs in and selects their child profile, activity progress is saved to the dedicated LittleBloom Supabase project in the Asia-Pacific (Mumbai) region. The selected child's cloud progress is held in the active page session and is not copied into the browser's guest-progress key. The browser still stores the Supabase Auth session so the adult can remain signed in. Progress created earlier in guest mode remains device-local and is not automatically merged into a cloud child profile.</p>
 
 <h2>3. When a teacher can see a child</h2>
 <p>A teacher cannot browse all LittleBloom children. A parent must select their own child, enter the teacher's private 10-character classroom code and tick the explicit progress-sharing consent. A JWT-verified server function checks the signed-in parent's identity, Parent role, ownership of the selected child, explicit consent, active classroom code and Teacher role before adding the enrolment. The teacher can then see the child's nickname, age band and learning summaries only while the classroom is active and the enrolment remains approved. A parent can stop sharing by removing the classroom enrolment.</p>

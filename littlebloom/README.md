@@ -42,7 +42,7 @@ Serve this folder with any static HTTP server. The app has no compile/build step
 
 - It is a PWA/web app, not yet a native Android/iOS app or Play Store package.
 - Parent/Teacher is a self-selected account type. Teacher identity is not verified.
-- Supabase Auth Site URL/Redirect allow-list needs one dashboard setting; see the cloud setup guide.
+- Production Supabase Auth Site URL and redirect allow-list have been configured for `https://littlebloom-kids.onrender.com`; re-check them if the production domain changes.
 - Free-plan quotas are finite; cloud projects can pause after inactivity. No automatic paid upgrade is enabled.
 - Audio reading depends on available device/browser voices.
 - There are no payments, subscription billing, school administrators, parent-teacher messaging or push notifications.
@@ -59,4 +59,5 @@ Study chapters now use multi-part lesson sequences. Each of the 15 topics has at
 - A Content Security Policy restricts scripts to same-origin files and the pinned Supabase CDN origin. The main app logic is a separate same-origin file; cloud avatar content is escaped before insertion into HTML.
 - New passwords in the app require at least 12 characters with upper/lowercase, a digit and a symbol; existing sign-in passwords are not forcibly changed.
 - The Free Supabase plan does not include leaked-password protection; current Supabase documentation lists that control as Pro Plan and above. This is a known free-plan limitation. Do not upgrade without the owner's explicit approval.
-- Local child progress is browser storage and is not encrypted at rest by this web app. Protect the device with OS full-disk encryption, a strong screen lock and updated browser/OS; sign out on shared computers.
+- A signed-in parent-selected child's progress is stored in Supabase and is not copied into the browser guest-progress key; Supabase Auth still persists the adult session in the browser. Guest/offline progress remains in browser local storage and is not encrypted by this app. Protect the device with OS full-disk encryption, a strong screen lock and an updated browser/OS; sign out on shared computers.
+- The CI smoke suite checks password strength validation, the signup redirect request, the password-reset request and the recovery password update. It cannot confirm delivery to a real inbox.

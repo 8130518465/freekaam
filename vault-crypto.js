@@ -91,11 +91,14 @@
       throw new Error('The vault settings are invalid or unsupported. Do not reset or clear this browser data.');
     }
     const keyBits = keyFromPassword(password, base64ToBits(meta.salt));
-    const check = open(keyBits, meta.verifier, META_KEY);
-    if (check !== VERIFIER) {
-      throw new Error('Incorrect vault password. No data was changed.');
+    try {
+      const check = open(keyBits, meta.verifier, META_KEY);
+      if (check !== VERIFIER) throw new Error('Incorrect vault password.');
+      return keyBits;
+    } catch {
+      keyBits.fill(0);
+      throw new Error('Incorrect master password or damaged vault verifier. No data was changed.');
     }
-    return keyBits;
   }
 
   function installStorageAdapter(storage, StorageConstructor, getKey) {

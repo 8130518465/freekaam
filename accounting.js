@@ -18,7 +18,7 @@ function render(){const rows=filtered().sort((a,b)=>b.date.localeCompare(a.date)
 const sum=(types,field)=>rows.filter(x=>types.includes(x.voucherType)).reduce((a,x)=>a+Number(x[field]||0),0);
 $('accSales').textContent=money(sum(['Sales'],'taxable'));$('accPurchases').textContent=money(sum(['Purchase'],'taxable'));$('accExpenses').textContent=money(sum(['Expense'],'total'));$('accTdsTotal').textContent=money(sum(['TDS Receivable','TDS Payable'],'tds'));
 }
-function exportRows(name,headers,rows){const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportRows(name,headers,rows){const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');return window.FreeKaamCSVExport.download(name,'\ufeff'+csv)}
 let editingVoucherId=null;
 function resetVoucherEditor(){editingVoucherId=null;$('accType').disabled=false;$('accSave').textContent='Save voucher on this device';$('accCancelEdit').hidden=true;}
 $('accSave')?.addEventListener('click',()=>{

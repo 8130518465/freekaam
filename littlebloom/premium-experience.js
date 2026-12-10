@@ -177,6 +177,6 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("click",event=>{const nav=event.target.closest('[data-view="world"],[data-go="world"]');if(nav)window.setTimeout(renderWorld,0);});
 if($("lbGameModal"))$("lbGameModal").addEventListener("click",event=>{if(event.target===$("lbGameModal"))closeGame();});
-window.LittleBloomExperience={render:renderWorld,start:openGame,choose:chooseOption,next:nextRound,state:()=>current?{id:current.id,index:current.index,score:current.score,rounds:questions[current.id]||[],done:!!current.done}:null,close:closeGame};
+window.LittleBloomExperience={render:renderWorld,start:openGame,choose:chooseOption,next:nextRound,flip:flipCard,state:()=>current?{id:current.id,index:current.index,score:current.score,rounds:questions[current.id]||[],cards:current.cards?.map(c=>c.key)||[],done:!!current.done}:null,close:closeGame};
 renderWorld();
 })();

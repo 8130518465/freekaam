@@ -23,6 +23,8 @@ let appScript = appMainSource;
 assert.ok(html.includes('<script src="./app-main.js"></script>'), "External same-origin app script is required");
 assert.ok(html.includes('<script src="./premium-experience.js"></script>'), "Premium experience script is required");
 assert.ok(html.includes('href="./premium-experience.css"'), "Premium experience stylesheet is required");
+assert.ok(html.includes('href="./home-redesign.css"'), "Premium homepage redesign stylesheet is required");
+assert.ok(html.includes('class="hero lb-hero"') && html.includes("lb-hero-character"), "Redesigned child-friendly homepage hero is required");
 const closeAt = appScript.lastIndexOf("})();");
 assert.ok(closeAt >= 0, "Application IIFE terminator not found");
 
@@ -149,7 +151,7 @@ async function run() {
   assert.equal(manifest.name, "LittleBloom — Big Little Discoveries");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.match(worker, /littlebloom-static-v11/);
+  assert.match(worker, /littlebloom-static-v12/);
   assert.match(worker, /premium-experience\.js/);
   assert.match(worker, /premium-experience\.css/);
   assert.match(worker, /chapter-depth\.js/);

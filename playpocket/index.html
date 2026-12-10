@@ -94,6 +94,65 @@ function quest(id){
  beginLevel(1);loop();
 }
 
+
+/* Flagship gameplay pass: replace placeholder loops with distinct, animated arcade challenges. */
+function flagshipCanvas(id, intro, height=340){
+ arena.innerHTML='<div style="width:min(100%,720px)"><p class="instructions">'+intro+'</p><canvas class="canvas" id="flagcanvas" width="720" height="'+height+'" style="max-width:100%;touch-action:none"></canvas><p class="instructions" id="flaghint">Ready? Go!</p><div class="row" id="flagpad"></div></div>';
+ const c=$('flagcanvas'),x=c.getContext('2d'); return {c,x};
+}
+function runner(id){
+ const {c,x}=flagshipCanvas(id,'SKY DASH · Swipe or use ← → to switch lanes, ↑ to jump and ↓ to slide. Collect stars and dodge hazards.',390);
+ let lane=1,y=0,vy=0,jump=false,slide=0,items=[],tick=0,dist=0,alive=true,spd=difficulty==='easy'?4:difficulty==='hard'?7:5.3;
+ const lanes=[235,360,485],player={x:360,y:300};
+ $('flagpad').innerHTML='<button class="pad" id="fl">◀</button><button class="pad" id="fj">JUMP</button><button class="pad" id="fr">▶</button>';
+ const move=d=>lane=Math.max(0,Math.min(2,lane+d));$('fl').onclick=()=>move(-1);$('fr').onclick=()=>move(1);$('fj').onclick=()=>{if(!jump){vy=-13;jump=true}};
+ let key=e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key==='ArrowUp'&&!jump){vy=-13;jump=true}if(e.key==='ArrowDown')slide=25};document.addEventListener('keydown',key);timers.push(()=>document.removeEventListener('keydown',key));
+ let sx=0;c.ontouchstart=e=>sx=e.touches[0].clientX;c.ontouchend=e=>{let d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>25)move(d>0?1:-1)};
+ function frame(){if(id!==run||!alive)return;tick++;dist+=spd*.12;y+=vy;vy+=.65;if(y>0){y=0;vy=0;jump=false}if(slide>0)slide--;
+ if(tick%Math.max(24,58-Math.floor(dist/80))===0){let l=Math.random()*3|0;items.push({lane:l,z:0,type:Math.random()<.23?'star':'hazard'})}
+ x.clearRect(0,0,720,390);let g=x.createLinearGradient(0,0,0,390);g.addColorStop(0,'#101e3c');g.addColorStop(1,'#152c45');x.fillStyle=g;x.fillRect(0,0,720,390);
+ x.strokeStyle='#ffffff24';x.lineWidth=3;[297,423].forEach(v=>{x.beginPath();x.moveTo(v,0);x.lineTo(v,390);x.stroke()});
+ for(let i=0;i<14;i++){let yy=(i*42+tick*spd*1.4)%390;x.fillStyle='#ffffff22';x.fillRect(180,yy,360,2)}
+ items=items.filter(o=>{o.z+=spd*.72;let yy=o.z;let xx=lanes[o.lane];let size=13+yy*.075;if(yy>270&&yy<330&&o.lane===lane&&Math.abs(y)<30&&o.type==='hazard'){alive=false;finish('Run ended · distance '+Math.floor(dist)+' m · score '+score);return false}if(yy>270&&yy<330&&o.lane===lane&&o.type==='star'){o.hit=true;setScore(score+10)}if(yy>410)return false;x.fillStyle=o.type==='star'?'#ffe18a':'#ff718c';x.beginPath();if(o.type==='star'){x.arc(xx,yy,size*.7,0,Math.PI*2)}else x.roundRect(xx-size,yy-size,size*2,size*2,8);x.fill();return !o.hit});
+ x.fillStyle='#70f2d1';x.shadowColor='#70f2d1';x.shadowBlur=18;x.beginPath();x.roundRect(lanes[lane]-18,300+y-(slide?0:0),36,slide?22:48,10);x.fill();x.shadowBlur=0;
+ x.fillStyle='#fff';x.font='bold 18px system-ui';x.fillText('DISTANCE '+Math.floor(dist)+' m',22,30);if(tick%60===0)setScore(score+1);raf=requestAnimationFrame(frame)}frame()
+}
+function fruit(id){
+ const {c,x}=flagshipCanvas(id,'FRUIT NINJA RUSH · Swipe across fruit to slice. Avoid the bombs! Build combos for bonus points.',390);
+ let objects=[],particles=[],tick=0,seconds=difficulty==='easy'?45:difficulty==='hard'?25:35,alive=true,drag=false,last=null,combo=0;
+ function spawn(){for(let i=0;i<1+(Math.random()<.35?1:0);i++)objects.push({x:100+Math.random()*520,y:390,vx:(Math.random()-.5)*4,vy:-10-Math.random()*5,r:17+Math.random()*8,bomb:Math.random()<.17,hit:false})}
+ function slice(px,py){let found=0;objects.forEach(o=>{if(!o.hit&&Math.hypot(o.x-px,o.y-py)<o.r+17){o.hit=true;if(o.bomb){alive=false;finish('Boom! Final score '+score);return}found++;for(let j=0;j<9;j++)particles.push({x:o.x,y:o.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:25})}});if(found){combo++;setScore(score+found*10+(found>1?found*10:0));$('flaghint').textContent=found>1?'COMBO x'+found+'!':'Nice slice!'}else combo=0}
+ c.onpointerdown=e=>{drag=true;last=e;let r=c.getBoundingClientRect();slice((e.clientX-r.left)*720/r.width,(e.clientY-r.top)*390/r.height)};c.onpointermove=e=>{if(!drag)return;let r=c.getBoundingClientRect();slice((e.clientX-r.left)*720/r.width,(e.clientY-r.top)*390/r.height)};c.onpointerup=()=>drag=false;c.onpointerleave=()=>drag=false;
+ function frame(){if(id!==run||!alive)return;tick++;if(tick%42===0)spawn();x.clearRect(0,0,720,390);let bg=x.createLinearGradient(0,0,0,390);bg.addColorStop(0,'#172b4d');bg.addColorStop(1,'#0a1728');x.fillStyle=bg;x.fillRect(0,0,720,390);
+ objects=objects.filter(o=>{o.x+=o.vx;o.y+=o.vy;o.vy+=.25;if(!o.hit){x.fillStyle=o.bomb?'#ff657f':['#ff668f','#ffb85e','#70e7bd','#9b9cff'][Math.floor(o.x/100)%4];x.beginPath();x.arc(o.x,o.y,o.r,0,Math.PI*2);x.fill();x.fillStyle='#ffffff99';x.beginPath();x.arc(o.x-o.r*.3,o.y-o.r*.3,o.r*.25,0,Math.PI*2);x.fill();if(o.bomb){x.strokeStyle='#ffd2dc';x.lineWidth=3;x.beginPath();x.moveTo(o.x-7,o.y-7);x.lineTo(o.x+7,o.y+7);x.moveTo(o.x+7,o.y-7);x.lineTo(o.x-7,o.y+7);x.stroke()}}return o.y<430&&!o.hit});
+ particles=particles.filter(p=>p.life-->0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.2;x.fillStyle='#ffe08a';x.fillRect(p.x,p.y,4,4)});
+ x.fillStyle='#fff';x.font='bold 18px system-ui';x.fillText('SCORE '+score,22,30);raf=requestAnimationFrame(frame)}frame();
+ every(()=>{seconds--;$('flaghint').textContent=seconds+' seconds left · slice fast!';if(seconds<=0){alive=false;finish('Time! You scored '+score+' points.')}},1000)
+}
+function stack(id){
+ const {c,x}=flagshipCanvas(id,'STACK STUDIO · Tap / click to drop each moving platform. Perfect alignment builds a combo; misses shrink your tower.',390);
+ let blocks=[{x:250,w:220,y:345}],moving={x:0,w:220,y:319,dir:1},speed=difficulty==='easy'?2.8:difficulty==='hard'?5.2:3.8,level=0,alive=true;
+ function frame(){if(id!==run||!alive)return;x.clearRect(0,0,720,390);let g=x.createLinearGradient(0,0,0,390);g.addColorStop(0,'#20234e');g.addColorStop(1,'#10172b');x.fillStyle=g;x.fillRect(0,0,720,390);
+ blocks.forEach((b,i)=>{x.fillStyle=['#70e7cf','#8ba5ff','#ff8bab','#ffd27c'][i%4];x.shadowColor=x.fillStyle;x.shadowBlur=12;x.fillRect(b.x,b.y,b.w,25);x.shadowBlur=0});
+ moving.x+=moving.dir*speed;if(moving.x<0||moving.x+moving.w>720)moving.dir*=-1;x.fillStyle='#fff';x.shadowColor='#fff';x.shadowBlur=15;x.fillRect(moving.x,moving.y,moving.w,25);x.shadowBlur=0;
+ x.fillStyle='#fff';x.font='bold 18px system-ui';x.fillText('FLOOR '+(level+1),22,30);x.fillText('PERFECTS '+score,550,30);raf=requestAnimationFrame(frame)}
+ function drop(){if(!alive)return;let prev=blocks[blocks.length-1],left=Math.max(prev.x,moving.x),right=Math.min(prev.x+prev.w,moving.x+moving.w),w=right-left;if(w<=8){alive=false;finish('Tower collapsed at floor '+level+'. Height score '+score);return}let diff=Math.abs(prev.w-w);if(diff<7){setScore(score+2);$('flaghint').textContent='PERFECT DROP! +2'}else setScore(score+1);blocks.push({x:left,w,y:prev.y-26});level++;moving={x:Math.random()<.5?0:720-w,w,y:prev.y-52,dir:Math.random()<.5?1:-1};speed+=.12;if(level>=25){alive=false;finish('SKYSCRAPER! 25 floors cleared.')} }
+ c.onclick=drop;c.onpointerdown=drop;let key=e=>{if(e.code==='Space'){e.preventDefault();drop()}};document.addEventListener('keydown',key);timers.push(()=>document.removeEventListener('keydown',key));frame()
+}
+function brick(id){
+ const {c,x}=flagshipCanvas(id,'GALAXY BLASTER · Move with pointer / touch or arrows. Fire with Space or tap. Clear waves and survive.',390);
+ let ship=360,shots=[],foes=[],tick=0,lives=3,alive=true,keys={};$('flagpad').innerHTML='<button class="pad" id="bl">◀</button><button class="pad" id="bf">FIRE ✦</button><button class="pad" id="br">▶</button>';
+ $('bl').onpointerdown=()=>keys.left=true;$('bl').onpointerup=$('bl').onpointerleave=()=>keys.left=false;$('br').onpointerdown=()=>keys.right=true;$('br').onpointerup=$('br').onpointerleave=()=>keys.right=false;$('bf').onpointerdown=()=>shots.push({x:ship,y:320});
+ let key=e=>{keys[e.key]=e.type==='keydown';if(e.code==='Space'&&e.type==='keydown'){e.preventDefault();shots.push({x:ship,y:320})}};document.addEventListener('keydown',key);document.addEventListener('keyup',key);timers.push(()=>{document.removeEventListener('keydown',key);document.removeEventListener('keyup',key)});
+ c.onpointermove=e=>{let r=c.getBoundingClientRect();ship=Math.max(25,Math.min(695,(e.clientX-r.left)*720/r.width))};
+ function frame(){if(id!==run||!alive)return;tick++;if(tick%48===0){for(let i=0;i<4+Math.min(4,Math.floor(tick/500));i++)foes.push({x:50+Math.random()*620,y:-20-Math.random()*80,v:1.4+Math.random()*1.5,hp:1})}
+ if(keys.ArrowLeft||keys.left)ship-=6;if(keys.ArrowRight||keys.right)ship+=6;ship=Math.max(20,Math.min(700,ship));x.clearRect(0,0,720,390);let g=x.createLinearGradient(0,0,0,390);g.addColorStop(0,'#090f2c');g.addColorStop(1,'#1b2851');x.fillStyle=g;x.fillRect(0,0,720,390);
+ for(let i=0;i<65;i++){x.fillStyle='#ffffff66';x.fillRect((i*131)%720,(i*67+tick*2)%390,2,2)}
+ shots=shots.filter(s=>{s.y-=9;x.fillStyle='#78f6d7';x.fillRect(s.x-3,s.y,6,15);return s.y>-20});
+ foes=foes.filter(f=>{f.y+=f.v;x.fillStyle='#ff789d';x.beginPath();x.moveTo(f.x,f.y+15);x.lineTo(f.x-13,f.y-9);x.lineTo(f.x+13,f.y-9);x.closePath();x.fill();shots.forEach(s=>{if(Math.abs(s.x-f.x)<17&&Math.abs(s.y-f.y)<17){f.hp=0;s.y=-30;setScore(score+5)}});if(f.y>330&&Math.abs(f.x-ship)<24){f.hp=0;lives--;if(lives<=0){alive=false;finish('Ship destroyed · score '+score)}}return f.y<410&&f.hp>0});
+ x.fillStyle='#74f3d2';x.beginPath();x.moveTo(ship,300);x.lineTo(ship-19,338);x.lineTo(ship,329);x.lineTo(ship+19,338);x.closePath();x.fill();x.fillStyle='#fff';x.font='bold 18px system-ui';x.fillText('WAVE '+(1+Math.floor(tick/500))+' · HULL '+lives,22,30);raf=requestAnimationFrame(frame)}frame()
+}
+
 document.querySelectorAll('.best').forEach(()=>{});games.forEach(g=>{try{$('cardbest-'+g[4]).textContent='BEST '+(localStorage.getItem('pp-best-'+g[4])||0)}catch(e){}});
 
 /* Player progress is stored only in this browser; no account or server tracking. */

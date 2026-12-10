@@ -11,7 +11,7 @@ test('Photo Bill and OCR feature are removed while manual purchase entry and ite
  for(const marker of ['billPhoto','billOcrLanguage','readBill','parseBill','saveScannedPurchase','scanItemRows','ocrStatus','data-tab="scan"','Bill Photo Entry']) assert.ok(!html.includes(marker), 'Photo Bill UI should be removed: '+marker);
  for(const marker of ['Tesseract','billOcrWorker','parseBillRows','saveScannedPurchase','scannedPurchaseRows']) assert.ok(!app.includes(marker), 'Photo Bill code should be removed: '+marker);
  for(const marker of ['piSave','piAddItem','piRows','newItemGroup','newItemSubGroup','stockGroup','stockSubGroup']) assert.ok(html.includes(marker), 'manual purchase or item group feature missing: '+marker);
- assert.ok(sw.includes('freekaam-v55'));
+ assert.ok(sw.includes('freekaam-v56'));
 });
 test('FreeKaam includes all four promised tool areas', async () => {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
@@ -656,7 +656,7 @@ test('Static app package loads the encrypted vault before business application s
  assert.ok(cache,'service worker core asset list must exist');
  const cached=[...cache[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]).filter(x=>x!=='');
  for(const file of cached) await readFile(new URL('../'+file,import.meta.url),'utf8');
- for(const file of ['vendor/sjcl.js','vault-crypto.js','vault.js','csv-export.js','csv-decrypt.html','csv-decrypt.js','vendor/SJCL-LICENSE.txt']) assert.ok(cached.includes(file),'vault asset missing from offline cache: '+file);
+ for(const file of ['vendor/sjcl.js','vault-crypto.js','vault.js','csv-export.js','csv-decrypt.html','csv-decrypt.js','download.html','app-install.js','vendor/SJCL-LICENSE.txt']) assert.ok(cached.includes(file),'vault asset missing from offline cache: '+file);
  const buttons=[...html.matchAll(/<button\b[^>]*\bid=["']([^"']+)["']/gi)].map(m=>m[1]);
  assert.equal(buttons.length,new Set(buttons).size,'button ids must be unique');
  for(const id of buttons) assert.ok(source.includes("'"+id+"'")||source.includes('"'+id+'"'), 'button id has no app code reference: '+id);
@@ -798,9 +798,15 @@ test('Release marker is bundled in the website source and PWA offline cache', as
   readFile(new URL('../release.json',import.meta.url),'utf8')
  ]);
  const marker=JSON.parse(release);
- assert.equal(marker.version,'2026.12.10-security-v55-csv');
+ assert.equal(marker.version,'2026.12.10-security-v56-distribution');
  assert.equal(marker.serviceWorkerCache,'freekaam-v55');
  assert.ok(html.includes(marker.version));
+ assert.ok(html.includes('./app-install.js'));
+ assert.ok(html.includes('./download.html'));
+ assert.equal(marker.canonicalUrl,'https://freekaam.onrender.com/');
+ assert.equal(marker.sourceBranch,'main');
+ assert.equal(marker.distribution.nativeApkPublished,false);
+ assert.equal(marker.distribution.autoUpdateWhileOnline,true);
  assert.ok(sw.includes('./release.json'));
  assert.ok(sw.includes(marker.serviceWorkerCache));
  assert.equal(marker.localVault.enabled,true);
@@ -901,4 +907,29 @@ test('CSV decryptor is a standalone local-only page with same-origin cryptograph
  assert.ok(js.includes('new Blob([result.plaintext]'));
  assert.ok(!js.includes('fetch(')&&!js.includes('XMLHttpRequest'));
  assert.ok(sw.includes('./csv-decrypt.html')&&sw.includes('./csv-decrypt.js'));
+});
+
+test('Official install guide and native PWA install prompt point customers to the canonical latest source', async () => {
+ const [page,install,html,worker,release,readme]=await Promise.all([
+  readFile(new URL('../download.html',import.meta.url),'utf8'),
+  readFile(new URL('../app-install.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../sw.js',import.meta.url),'utf8'),
+  readFile(new URL('../release.json',import.meta.url),'utf8'),
+  readFile(new URL('../README.md',import.meta.url),'utf8')
+ ]);
+ const marker=JSON.parse(release);
+ assert.ok(page.includes('https://freekaam.onrender.com/'));
+ assert.ok(page.includes('https://github.com/8130518465/freekaam/archive/refs/heads/main.zip'));
+ assert.ok(page.includes('PWA'));
+ assert.ok(page.includes('static copy'));
+ assert.ok(page.includes('not a published Android APK'));
+ assert.ok(install.includes("beforeinstallprompt"));
+ assert.ok(install.includes("appinstalled"));
+ assert.ok(html.includes('./app-install.js'));
+ assert.ok(html.includes('./download.html'));
+ assert.ok(worker.includes('./download.html')&&worker.includes('./app-install.js'));
+ assert.ok(readme.includes(marker.version));
+ assert.equal(marker.distribution.sourceBranch,'main');
+ assert.equal(marker.distribution.autoUpdateWhileOnline,true);
 });

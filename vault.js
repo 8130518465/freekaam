@@ -214,7 +214,7 @@
       document.addEventListener('keydown', resetIdleTimer, { passive: true });
       document.addEventListener('touchstart', resetIdleTimer, { passive: true });
       document.addEventListener('visibilitychange', handleVisibility);
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update().catch(() => {})).catch(() => {});
     } catch (error) {
       vaultKey = null;
       showGate('unlock', error.message);

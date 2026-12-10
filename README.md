@@ -85,3 +85,11 @@ The app can be hosted as a static site. The configured Render service publishes 
 - Render response headers are configured through `render.yaml`: CSP with `frame-ancestors 'none'`, HSTS, X-Frame-Options, nosniff, Referrer-Policy and Permissions-Policy.
 - Render auto-deploy is set to `checksPass`: production deploys only after GitHub Actions CI passes. The same `main` branch is the source for official URL, PWA and GitHub source downloads.
 - The local vault protects saved data at rest while locked. It cannot protect a compromised OS/browser, malicious extension, or data while the user has unlocked the app. Device encryption, strong OS login and timely app locking remain important.
+
+
+## Getting the latest security release
+
+- Official browser/PWA users: open `https://freekaam.onrender.com/` while online. The entry page runs the local vault gate and checks the service worker for updates every time it opens.
+- New installs: use the repository's `main` branch or GitHub **Code → Download ZIP**. The ZIP contains the vault gate, crypto library, license files and current PWA cache version.
+- Previously downloaded copies are static snapshots and cannot update themselves unless they are served from a repository-backed hosting target that pulls the latest `main` branch. Re-download or update the source to receive later security patches.
+- Release marker: `2026.12.10-security-v54`.

@@ -92,4 +92,4 @@ The app can be hosted as a static site. The configured Render service publishes 
 - Official browser/PWA users: open `https://freekaam.onrender.com/` while online. The entry page runs the local vault gate and checks the service worker for updates every time it opens.
 - New installs: use the repository's `main` branch or GitHub **Code → Download ZIP**. The ZIP contains the vault gate, crypto library, license files and current PWA cache version.
 - Previously downloaded copies are static snapshots and cannot update themselves unless they are served from a repository-backed hosting target that pulls the latest `main` branch. Re-download or update the source to receive later security patches.
-- Release marker: `2026.12.10-security-v54`.
+- Release marker: `2026.12.10-security-v55-csv`.

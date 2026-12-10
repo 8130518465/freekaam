@@ -749,6 +749,20 @@ test('QR library is self-hosted and included in the offline app shell', async ()
  assert.ok(library.length>10000);
 });
 
+test('Release marker is bundled in the website source and PWA offline cache', async () => {
+ const [html,sw,release]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../sw.js',import.meta.url),'utf8'),
+  readFile(new URL('../release.json',import.meta.url),'utf8')
+ ]);
+ const marker=JSON.parse(release);
+ assert.equal(marker.version,'2026.12.10-security-v54');
+ assert.equal(marker.serviceWorkerCache,'freekaam-v54');
+ assert.ok(html.includes(marker.version));
+ assert.ok(sw.includes('./release.json'));
+ assert.ok(sw.includes(marker.serviceWorkerCache));
+ assert.equal(marker.localVault.enabled,true);
+});
 test('Security page discloses the local data boundary and encrypted backup limits', async () => {
  const [html,page,sw,sitemap]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8'),

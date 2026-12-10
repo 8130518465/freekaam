@@ -299,6 +299,32 @@ async function run() {
   assert.ok(experience.state()?.done, "Mini-game should finish after five rounds");
   assert.ok(api.currentProgressSnapshot().stars > expectedHistory * 3, "Mini-game completion should award progress stars");
   experience.close();
+  // Exercise every quiz-style mini-game and verify each one can be completed.
+  for (const gameId of ["number-safari", "pattern-train", "color-lab"]) {
+    experience.start(gameId);
+    for (let i = 0; i < 5; i += 1) {
+      const gameState = experience.state();
+      await experience.choose(gameState.rounds[gameState.index].answer);
+      await experience.next();
+    }
+    assert.ok(experience.state()?.done, gameId + " should finish after five rounds");
+    experience.close();
+  }
+  // Match all six pairs in the memory game; every card must be reachable.
+  experience.start("memory-garden");
+  const memoryCards = experience.state().cards;
+  const pairIndexes = new Map();
+  memoryCards.forEach((key, index) => {
+    if (!pairIndexes.has(key)) pairIndexes.set(key, []);
+    pairIndexes.get(key).push(index);
+  });
+  for (const indexes of pairIndexes.values()) {
+    assert.equal(indexes.length, 2, "Memory deck must contain two copies of each picture");
+    experience.flip(indexes[0]);
+    experience.flip(indexes[1]);
+  }
+  assert.ok(experience.state()?.done, "Memory game should complete after six matched pairs");
+  experience.close();
   assert.equal(get("starCount").textContent, String(api.currentProgressSnapshot().stars));
 
   // Learning search, category filter and game cards.

@@ -72,6 +72,7 @@
 .study-check summary{cursor:pointer;color:#34375c;font-size:11px;font-weight:850;line-height:1.6}
 .study-check p{margin:8px 0 0}
 \n</style>
+<link rel="stylesheet" href="./home-redesign.css">
 </head>
 <body>
 <div class="app">
@@ -99,7 +100,27 @@
 <main class="main">
 <section class="view active" id="view-home">
   <div class="welcome"><div><p class="eyebrow">YOUR HAPPY LEARNING PLACE</p><h1 id="hello">Good afternoon, Aarav! 🌈</h1><p class="sub">Ready for a little adventure today?</p></div><div class="date-chip" id="dateLabel"></div></div>
-  <div class="hero"><div><div class="tag">TODAY'S LITTLE ADVENTURE</div><h2>Small steps make<br>superstars grow.</h2><p>Explore, play and discover something new today.</p><button class="white-btn" type="button" data-go="learn">Start learning&nbsp; →</button></div><div class="hero-art" aria-hidden="true">🦊🌟</div></div>
+  <div class="hero lb-hero">
+    <div class="lb-hero-copy">
+      <div class="tag"><span class="lb-hero-live"></span> LITTLEBLOOM LEARNING CLUB</div>
+      <h2>Big little adventures.<br><em>Brighter every day.</em></h2>
+      <p>A happy place to play, practise and discover something wonderful — one little step at a time.</p>
+      <div class="lb-hero-actions">
+        <button class="white-btn" type="button" data-go="world">Play Adventure World <span aria-hidden="true">↗</span></button>
+        <button class="lb-hero-secondary" type="button" data-go="learn">Explore lessons</button>
+      </div>
+      <div class="lb-hero-proof"><span>🌱 Made for ages 3–8</span><i></i><span>⭐ Learn at your own pace</span></div>
+    </div>
+    <div class="hero-art lb-hero-scene" aria-hidden="true">
+      <div class="lb-hero-sun"></div>
+      <div class="lb-hero-orbit"></div>
+      <span class="lb-hero-character">🦊</span>
+      <span class="lb-hero-float lb-float-one">⭐</span>
+      <span class="lb-hero-float lb-float-two">🧩</span>
+      <span class="lb-hero-float lb-float-three">🌈</span>
+      <span class="lb-hero-caption">little explorer club</span>
+    </div>
+  </div>
   <div class="stats">
     <div class="stat"><div class="stat-icon" style="background:#fff2df">⭐</div><div><strong id="starCount">0</strong><span>Stars earned</span></div></div>
     <div class="stat"><div class="stat-icon" style="background:#e3f8ef">🌿</div><div><strong id="lessonCount">0</strong><span>Lessons finished</span></div></div>

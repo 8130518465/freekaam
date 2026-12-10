@@ -152,6 +152,23 @@
           await loadApplication();
         } catch (error) {
           vaultKey = null;
+          // If the first migration already wrote its verifier, never create a new
+          // salt/key on retry. Resume the existing migration using the same password.
+          if (setup) {
+            try {
+              const persisted = JSON.parse(rawGet(META_KEY) || 'null');
+              if (persisted?.state === 'migrating') {
+                node.remove();
+                overlay = null;
+                showGate(
+                  'unlock',
+                  error?.message || 'The first-time migration was interrupted.',
+                  'Migration is paused. Free up device space, then enter the same master password to resume. Do not clear site data.'
+                );
+                return;
+              }
+            } catch {}
+          }
           node.querySelector('#fkVaultError').textContent = error?.message || 'Vault operation failed.';
           node.querySelector('#fkVaultStatus').textContent =
             error?.name === 'QuotaExceededError'

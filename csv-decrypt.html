@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
+<meta name="description" content="Decrypt FreeKaam password-protected CSV exports locally in your browser. No file or password is uploaded.">
+<title>Decrypt Encrypted CSV | FreeKaam</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#1c3655 0,#101b2b 42%,#09111d 100%);color:#edf4ff;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}.top{padding:18px max(20px,calc((100vw - 760px)/2));border-bottom:1px solid #314863}.top a{color:#fff;text-decoration:none;font-weight:900}.top a span{color:#c7f36b}main{max-width:760px;margin:48px auto;padding:0 20px 50px}.card{padding:clamp(24px,5vw,38px);border:1px solid #314863;border-radius:20px;background:#101f31;box-shadow:0 26px 80px #0007}h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:8px 0 12px}p,li{color:#bdcada}.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:900;color:#c7f36b;text-transform:uppercase}.form{display:grid;gap:16px;margin-top:24px}.form label{display:grid;gap:8px;font-weight:750;font-size:13px;color:#e5edf6}.form input{width:100%;min-height:48px;border:1px solid #536982;border-radius:10px;background:#091523;color:#fff;padding:12px 14px;font-size:16px}.form input:focus{outline:3px solid #c7f36b44;border-color:#c7f36b}.submit{min-height:49px;border:0;border-radius:10px;background:#c7f36b;color:#16210d;font-weight:900;font-size:15px;cursor:pointer}.submit:disabled{opacity:.6;cursor:wait}.status{min-height:26px;color:#c7f36b;font-size:13px;overflow-wrap:anywhere}.notice{margin-top:18px;padding:14px 16px;border:1px solid #735e36;border-radius:12px;background:#44351f55;color:#f1d8a7;font-size:13px}.foot{margin-top:22px;color:#91a6bd;font-size:12px}.foot a{color:#c7f36b;margin-right:16px}@media(max-width:600px){main{margin:24px auto}}
+</style>
+<script src="./vendor/sjcl.js" defer></script>
+<script src="./vault-crypto.js" defer></script>
+<script src="./csv-decrypt.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="./"><span>F</span> FreeKaam</a></header>
+<main>
+<section class="card">
+<p class="eyebrow">Offline · Local-only decryption</p>
+<h1>Open your encrypted CSV</h1>
+<p>Choose a FreeKaam <code>.csv.enc</code> export and enter the password used when exporting it. The file is decrypted locally in this browser. It is not uploaded to FreeKaam or another server.</p>
+<form class="form" id="csvDecryptForm">
+<label>Encrypted CSV file<input id="csvEncryptedFile" type="file" accept=".enc,application/octet-stream,application/json" required></label>
+<label>CSV export password<input id="csvDecryptPassword" type="password" autocomplete="off" maxlength="256" required></label>
+<button class="submit" id="csvDecryptButton" type="submit">Decrypt and download CSV</button>
+<p class="status" id="csvDecryptStatus" role="status" aria-live="polite"></p>
+</form>
+<div class="notice"><strong>Important:</strong> The decrypted CSV is a normal, unencrypted file. Anyone who can access that file can read its contents. Save it only to a trusted device or encrypted folder, and delete temporary copies when finished. This password is separate from the FreeKaam vault password.</div>
+<p class="foot"><a href="./">Back to FreeKaam</a><a href="./security.html">Security policy</a></p>
+</section>
+</main>
+</body>
+</html>

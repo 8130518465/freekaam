@@ -299,7 +299,7 @@ async function run() {
   assert.ok(experience.state()?.done, "Mini-game should finish after five rounds");
   assert.ok(api.currentProgressSnapshot().stars > expectedHistory * 3, "Mini-game completion should award progress stars");
   experience.close();
-  assert.equal(get("starCount").textContent, String(expectedHistory * 3));
+  assert.equal(get("starCount").textContent, String(api.currentProgressSnapshot().stars));
 
   // Learning search, category filter and game cards.
   get("learnSearch").value = "Hindi";

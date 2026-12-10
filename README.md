@@ -87,9 +87,19 @@ The app can be hosted as a static site. The configured Render service publishes 
 - The local vault protects saved data at rest while locked. It cannot protect a compromised OS/browser, malicious extension, or data while the user has unlocked the app. Device encryption, strong OS login and timely app locking remain important.
 
 
+## Official distribution and automatic updates
+
+- Canonical customer URL: https://freekaam.onrender.com/
+- Install guide: https://freekaam.onrender.com/download.html
+- Installable PWA: supported browsers can install FreeKaam from the official URL. While online, the app checks for a service-worker update each time the vault is unlocked. Core assets use network-first fetching with the cached app shell as an offline fallback.
+- Original source: https://github.com/8130518465/freekaam/tree/main
+- Latest source ZIP snapshot: https://github.com/8130518465/freekaam/archive/refs/heads/main.zip
+- Render publishes the root of the same `main` branch. Auto-deploy is gated on passing GitHub Actions checks.
+- FreeKaam is currently a PWA, not a published Android APK. Previously downloaded source ZIPs/folders are snapshots and do not auto-update; download the latest ZIP or use the official URL/PWA.
+
 ## Getting the latest security release
 
 - Official browser/PWA users: open `https://freekaam.onrender.com/` while online. The entry page runs the local vault gate and checks the service worker for updates every time it opens.
 - New installs: use the repository's `main` branch or GitHub **Code → Download ZIP**. The ZIP contains the vault gate, crypto library, license files and current PWA cache version.
 - Previously downloaded copies are static snapshots and cannot update themselves unless they are served from a repository-backed hosting target that pulls the latest `main` branch. Re-download or update the source to receive later security patches.
-- Release marker: `2026.12.10-security-v55-csv`.
+- Release marker: `2026.12.10-security-v56-distribution`.

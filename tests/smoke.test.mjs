@@ -827,6 +827,8 @@ test('Vault gates legacy-data migration, reload-locks and documents unrecoverabl
  assert.ok(vault.includes('5 * 60 * 1000'));
  assert.ok(vault.includes('window.location.reload()'));
  assert.ok(vault.includes('This password cannot be reset'));
+ assert.ok(vault.includes("persisted?.state === 'migrating'"));
+ assert.ok(vault.includes('same master password to resume'));
  assert.ok(cryptoCode.includes('PBKDF2-HMAC-SHA256'));
  assert.ok(cryptoCode.includes('associatedName'));
  assert.ok(sw.includes('freekaam-v53'));

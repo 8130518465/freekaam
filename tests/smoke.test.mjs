@@ -645,7 +645,7 @@ test('Static app package loads the encrypted vault before business application s
   readFile(new URL('../company-manager.js',import.meta.url),'utf8')
  ]);
  const htmlScripts=[...html.matchAll(/<script[^>]+src=["']\.\/([^"']+)["']/g)].map(m=>m[1]);
- assert.deepEqual(htmlScripts,['app-install.js','vendor/sjcl.js','vault-crypto.js','vault.js']);
+ assert.deepEqual(htmlScripts,['app-install.js','vendor/sjcl.js','vault-crypto.js','vault.js','analytics.js']);
  const appList=vault.match(/const APP_SCRIPTS = \[([\s\S]*?)\];/);
  assert.ok(appList,'vault must declare app script loading order');
  const appScripts=[...appList[1].matchAll(/["']\.\/([^"']+)["']/g)].map(m=>m[1]);

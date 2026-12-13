@@ -766,7 +766,10 @@ test('FreeKaam blocks third-party scripts, disables unconsented analytics and ap
  assert.ok(!/script-src[^;]*unsafe-inline/.test(csp));
  assert.ok(csp.includes("object-src 'none'"));
  assert.ok(csp.includes("base-uri 'self'"));
- assert.ok(!html.includes("googletagmanager.com"));
+ assert.ok(csp.includes("https://www.googletagmanager.com"));
+ assert.ok(csp.includes("https://www.google-analytics.com"));
+ assert.ok(!html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "").includes("googletagmanager.com"));
+ assert.ok(html.includes('src="./analytics.js"'));
  assert.ok(!html.includes("G-HG41FD4J1T"));
  assert.ok(vault.includes("./vendor/qrcode.min.js"));
  assert.ok(!html.includes("cdnjs.cloudflare.com"));

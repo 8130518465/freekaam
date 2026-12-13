@@ -6,6 +6,7 @@
   let activeTool = null;
   let interacted = false;
   let lastToolEventAt = 0;
+  let initialToolTracked = false;
 
   const pageTool = (() => {
     const path = location.pathname.toLowerCase();
@@ -29,6 +30,22 @@
     if (!loaded || typeof window.gtag !== 'function') return;
     window.gtag('event', name, { ...params, page_path: location.pathname });
   }
+  function trackInitialTool() {
+    if (!loaded || initialToolTracked) return;
+    initialToolTracked = true;
+    if (pageTool) {
+      activeTool = pageTool;
+      send('tool_landing_page_view', { tool_name: pageTool });
+      return;
+    }
+    const panel = document.querySelector('.panel.active');
+    if (panel) {
+      activeTool = toolName(panel);
+      send('tool_open', { tool_name: activeTool, entry_point: 'default_panel' });
+      lastToolEventAt = Date.now();
+    }
+  }
+
   function startAnalytics() {
     if (loaded) return;
     loaded = true;
@@ -50,6 +67,7 @@
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(MEASUREMENT_ID);
     document.head.appendChild(script);
+    trackInitialTool();
   }
 
   function getBanner() {
@@ -168,10 +186,6 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     settingsLink();
-    if (pageTool) {
-      activeTool = pageTool;
-      send('tool_landing_page_view', { tool_name: pageTool });
-    }
     const saved = consentValue();
     if (saved === 'accepted') startAnalytics();
     else if (saved !== 'rejected') showConsent();

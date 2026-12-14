@@ -927,7 +927,7 @@ test('Official install guide and native PWA install prompt point customers to th
  assert.ok(page.includes('https://github.com/8130518465/freekaam/archive/refs/heads/main.zip'));
  assert.ok(page.includes('PWA'));
  assert.ok(page.includes('static copy'));
- assert.ok(page.includes('not a published Android APK'));
+ assert.ok(page.includes('signed APK is not published yet'));
  assert.ok(install.includes("beforeinstallprompt"));
  assert.ok(install.includes("appinstalled"));
  assert.ok(html.includes('./app-install.js'));

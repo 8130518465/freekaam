@@ -923,6 +923,7 @@ test('Official install guide and native PWA install prompt point customers to th
  ]);
  const marker=JSON.parse(release);
  assert.ok(page.includes('https://freekaam.onrender.com/'));
+ assert.ok(page.includes(marker.version),'install page must display the exact current release version');
  assert.ok(page.includes('https://github.com/8130518465/freekaam/archive/refs/heads/main.zip'));
  assert.ok(page.includes('PWA'));
  assert.ok(page.includes('static copy'));

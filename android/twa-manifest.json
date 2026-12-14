@@ -1,0 +1,37 @@
+{
+  "packageId": "in.freekaam.app",
+  "host": "freekaam.onrender.com",
+  "name": "FreeKaam Business Tools",
+  "launcherName": "FreeKaam",
+  "display": "standalone",
+  "themeColor": "#0b1220",
+  "themeColorDark": "#0b1220",
+  "navigationColor": "#0b1220",
+  "navigationColorDark": "#0b1220",
+  "navigationDividerColor": "#0b1220",
+  "navigationDividerColorDark": "#0b1220",
+  "backgroundColor": "#0b1220",
+  "enableNotifications": false,
+  "enableSiteSettingsShortcut": true,
+  "startUrl": "/",
+  "iconUrl": "https://freekaam.onrender.com/icon-512.png",
+  "maskableIconUrl": "https://freekaam.onrender.com/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://freekaam.onrender.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "orientation": "default",
+  "minSdkVersion": 23,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "alphaDependencies": {
+    "enabled": false
+  }
+}

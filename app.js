@@ -492,7 +492,7 @@ piRender();
   const shareUrl = 'https://freekaam.onrender.com/?utm_source=freekaam&utm_medium=referral&utm_campaign=first-20-users&utm_content=homepage-share-button';
   const shareData = {
     title: 'FreeKaam — free business tools',
-    text: 'Free tools for GST, invoices, product costing, cashbook, stock and salary. No signup or subscription.',
+    text: 'Free Indian business tools for GST, invoices, costing, cashbook, stock and salary. No signup or subscription.',
     url: shareUrl
   };
 

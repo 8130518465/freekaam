@@ -40,9 +40,13 @@
     "android": {
       "packageName": "in.freekaam.app",
       "wrapper": "Trusted Web Activity",
-      "status": "launcher-icons-and-manifest-prepared",
+      "status": "launcher-icons-and-twa-manifest-prepared",
       "nativeApkPublished": false,
-      "digitalAssetLinks": "pending-release-signing-certificate"
+      "digitalAssetLinks": "pending-release-signing-certificate",
+      "launcherIcons": [
+        "./icon-192.png",
+        "./icon-512.png"
+      ]
     }
   }
 }

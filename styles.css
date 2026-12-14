@@ -82,3 +82,10 @@
 .seo-resources nav{display:flex;gap:9px;flex-wrap:wrap}
 .seo-resources a{display:inline-flex;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-size:11px}
 .seo-resources a:hover{border-color:var(--lime);color:var(--lime)}
+
+/* Quick-start actions in the homepage hero */
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero-actions .tab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:12px 15px;background:var(--lime);border-color:var(--lime);color:#15210d;font-weight:800;transition:transform .15s ease,filter .15s ease}
+.hero-actions .tab:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.hero-hint{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:620px){.hero{min-height:unset;align-items:flex-start;gap:16px;padding:32px 4px 24px}.hero-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.hero-actions .tab{white-space:normal;min-width:0;padding:12px 9px}.hero-actions .tab:last-child{grid-column:1/-1}}

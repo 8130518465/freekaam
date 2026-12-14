@@ -17,6 +17,22 @@ jobs:
           node-version: 22
       - name: Syntax check
         run: node --check analytics.js && node --check app.js && node --check company-manager.js && node --check costing.js && node --check accounting.js && node --check einvoice.js && node --check date-utils.js && node --check india-locations.js && node --check sw.js && node --check vault.js && node --check vault-crypto.js && node --check vendor/sjcl.js && node --check csv-export.js && node --check csv-decrypt.js
+      - name: Prepare launcher icons for smoke tests
+        run: |
+          python - <<'PY'
+          import base64
+          import struct
+          from pathlib import Path
+          for size in (192, 512):
+              data = base64.b64decode(Path(f"assets/android/icon-{size}.png.b64").read_text().strip(), validate=True)
+              if data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+                  raise SystemExit(f"Invalid PNG signature for {size}px icon")
+              width, height = struct.unpack(">II", data[16:24])
+              if (width, height) != (size, size):
+                  raise SystemExit(f"Expected {size}x{size} icon, got {width}x{height}")
+              Path(f"icon-{size}.png").write_bytes(data)
+              print(f"Prepared icon-{size}.png ({width}x{height})")
+          PY
       - name: Smoke tests
         run: node --test tests/smoke.test.mjs
   generate-social-preview:

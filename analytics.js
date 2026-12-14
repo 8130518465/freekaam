@@ -153,6 +153,11 @@
       send('tool_cta_click', { tool_name: pageTool, cta_target: cta.getAttribute('href') || '' });
     }
     const button = event.target.closest && event.target.closest('button');
+    if (button && button.id === 'shareFreeKaam') {
+      send('referral_share_click', {
+        share_method: typeof navigator.share === 'function' ? 'native_share' : 'copy_link'
+      });
+    }
     if (button) {
       const panel = button.closest && button.closest('.panel');
       const tool = panel ? toolName(panel) : pageTool;

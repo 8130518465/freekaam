@@ -1,4 +1,4 @@
-const CACHE = 'freekaam-v56';
+const CACHE = 'freekaam-v57';
 const CORE_FILES = ['./', './index.html', './date-utils.js', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './costing.js', './accounting.js', './einvoice.js', './company-manager.js', './india-locations.js', './vendor/qrcode.min.js', './vendor/sjcl.js', './vault-crypto.js', './vault.js', './vendor/SJCL-LICENSE.txt', './security.html', './csv-export.js', './csv-decrypt.html', './csv-decrypt.js', './download.html', './app-install.js', './analytics.js', './release.json'];
 
 self.addEventListener('install', event => {

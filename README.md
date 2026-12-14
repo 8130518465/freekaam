@@ -95,11 +95,11 @@ The app can be hosted as a static site. The configured Render service publishes 
 - Original source: https://github.com/8130518465/freekaam/tree/main
 - Latest source ZIP snapshot: https://github.com/8130518465/freekaam/archive/refs/heads/main.zip
 - Render publishes the root of the same `main` branch. Auto-deploy is gated on passing GitHub Actions checks.
-- FreeKaam is currently a PWA, not a published Android APK. Previously downloaded source ZIPs/folders are snapshots and do not auto-update; download the latest ZIP or use the official URL/PWA.
+- FreeKaam is currently an installable PWA. Android Trusted Web Activity packaging is being prepared under package ID `in.freekaam.app`; a signed APK is not published until the release signing certificate is registered in `/.well-known/assetlinks.json` and the APK is tested. Previously downloaded source ZIPs/folders are snapshots and do not auto-update; download the latest ZIP or use the official URL/PWA.
 
 ## Getting the latest security release
 
 - Official browser/PWA users: open `https://freekaam.onrender.com/` while online. The entry page runs the local vault gate and checks the service worker for updates every time it opens.
 - New installs: use the repository's `main` branch or GitHub **Code → Download ZIP**. The ZIP contains the vault gate, crypto library, license files and current PWA cache version.
 - Previously downloaded copies are static snapshots and cannot update themselves unless they are served from a repository-backed hosting target that pulls the latest `main` branch. Re-download or update the source to receive later security patches.
-- Release marker: `2026.12.14-referral-v57`.
+- Release marker: `2026.12.14-tool-links-v58`.

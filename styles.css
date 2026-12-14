@@ -89,3 +89,9 @@
 .hero-actions .tab:hover{filter:brightness(1.07);transform:translateY(-1px)}
 .hero-hint{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
 @media(max-width:620px){.hero{min-height:unset;align-items:flex-start;gap:16px;padding:32px 4px 24px}.hero-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.hero-actions .tab{white-space:normal;min-width:0;padding:12px 9px}.hero-actions .tab:last-child{grid-column:1/-1}}
+
+/* One-tap referral sharing from the homepage */
+.hero-actions .share-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:12px 15px;border:1px solid #7dd3fc88;border-radius:10px;background:#10283a;color:#d9f4ff;font:800 13px Arial;cursor:pointer;transition:transform .15s ease,border-color .15s ease}
+.hero-actions .share-action:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.hero-actions .share-action:disabled{opacity:.65;cursor:wait;transform:none}
+#shareStatus{margin-top:8px;color:var(--lime);font-size:12px}

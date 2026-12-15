@@ -22,6 +22,10 @@
     .start-card h2{margin:0;font-size:21px}.start-card p{margin:0;color:var(--muted);flex:1}
     .start-card a{display:inline-block;align-self:flex-start;padding:10px 16px;border-radius:999px;background:var(--lime);color:#0b1724;text-decoration:none;font-weight:800}
     .start-note{padding:17px 19px;border:1px solid var(--line);border-radius:15px;background:#ffffff08;color:var(--muted)}
+    .share-box{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:18px;background:#ffffff0a}
+    .share-box h2{margin:0 0 8px;font-size:21px}.share-box p{margin:0 0 14px;color:var(--muted)}
+    .share-button{border:0;border-radius:999px;padding:12px 18px;background:var(--lime);color:#0b1724;font:inherit;font-weight:800;cursor:pointer}
+    .share-status{min-height:1.4em;margin:10px 0 0!important;font-size:14px}
     .start-note strong{color:var(--text)}
     @media(max-width:650px){.start-grid{grid-template-columns:1fr}.start-card{padding:19px}}
   </style>
@@ -42,6 +46,7 @@
       <article class="start-card"><div class="eyebrow">03 · DAILY RECORDS</div><h2>Track cash in and out</h2><p>Record daily income and expenses, search entries and export your cashbook as CSV.</p><a data-growth-cta="cashbook" href="./?utm_source=instagram&utm_medium=organic_social&utm_campaign=bio_link#ledger">Open Cashbook →</a></article>
       <article class="start-card"><div class="eyebrow">04 · PRICING</div><h2>Find product cost</h2><p>Include purchase price, freight, loading, wastage and unit conversion to estimate landed cost.</p><a data-growth-cta="product_cost" href="./?utm_source=instagram&utm_medium=organic_social&utm_campaign=bio_link#costing">Open Product Cost Calculator →</a></article>
     </section>
+    <section class="share-box" aria-labelledby="share-heading"><h2 id="share-heading">Know another shopkeeper?</h2><p>Share this free tool page with a shopkeeper, freelancer or accountant who may find it useful. No referral rewards or spam — just pass along a practical resource.</p><button class="share-button" id="shareFreeKaam" type="button">Share FreeKaam ↗</button><p class="share-status" id="shareStatus" role="status" aria-live="polite" hidden></p></section>
     <section class="start-note">
       <strong>Before you save business records:</strong> FreeKaam stores records in this browser on this device. There is no automatic cloud sync. Create a strong vault password, keep it safe and export encrypted backups regularly. Calculations are working aids, not GST filing or professional tax advice.
     </section>
@@ -51,5 +56,57 @@
 </div>
 <script data-goatcounter="https://freekaamstats.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script src="./analytics.js" defer></script>
+<script>
+(() => {
+  const button = document.getElementById('shareFreeKaam');
+  const status = document.getElementById('shareStatus');
+  if (!button || !status) return;
+  const url = 'https://freekaam.onrender.com/start.html?utm_source=referral&utm_medium=share&utm_campaign=first-20-users&utm_content=start-page';
+  const data = {
+    title: 'FreeKaam — free business tools for India',
+    text: 'Useful free tools for GST, invoices, cashbook and product costing. Try one task — no signup or subscription.',
+    url
+  };
+  const announce = message => { status.hidden = false; status.textContent = message; };
+  async function copyUrl() {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(url);
+      return true;
+    }
+    const field = document.createElement('textarea');
+    field.value = url;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (_) {}
+    field.remove();
+    return copied;
+  }
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      if (navigator.share) {
+        try {
+          await navigator.share(data);
+          announce('Share sheet opened. Thanks for passing on a useful tool.');
+        } catch (error) {
+          if (error && error.name === 'AbortError') {
+            announce('Sharing cancelled — nothing was sent.');
+          } else {
+            announce(await copyUrl() ? 'Link copied. You can share it with someone who may need it.' : 'Sharing unavailable. Copy the website address from your browser.');
+          }
+        }
+      } else {
+        announce(await copyUrl() ? 'Link copied. You can share it with someone who may need it.' : 'Sharing unavailable. Copy the website address from your browser.');
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
 </body>
 </html>

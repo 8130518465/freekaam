@@ -148,6 +148,13 @@
       interacted = false;
       return;
     }
+    const growthCta = event.target.closest && event.target.closest('[data-growth-cta]');
+    if (growthCta) {
+      send('growth_landing_cta_click', {
+        cta_name: growthCta.getAttribute('data-growth-cta') || 'unknown',
+        campaign: new URLSearchParams(location.search).get('utm_campaign') || 'direct'
+      });
+    }
     const cta = event.target.closest && event.target.closest('a[href*="#"]');
     if (cta && pageTool) {
       send('tool_cta_click', { tool_name: pageTool, cta_target: cta.getAttribute('href') || '' });

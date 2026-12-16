@@ -2,16 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Learn how an Indian shop can reconcile physical cash, UPI receipts, refunds and bank deposits at daily closing. Includes a worked example and a free cashbook tool.">
+<meta name="description" content="Learn how an Indian shop can reconcile physical cash, UPI receipts, refunds and bank deposits at daily closing. Includes a worked example, printable checklist and free cashbook tool.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://freekaam.onrender.com/reconcile-cash-upi-daily-small-shop-india.html">
 <meta property="og:type" content="article"><meta property="og:site_name" content="FreeKaam">
 <meta property="og:title" content="How to Reconcile Cash and UPI Daily in a Small Shop | FreeKaam">
-<meta property="og:description" content="A practical end-of-day cash and UPI reconciliation method for Indian shopkeepers, with a simple worked example.">
+<meta property="og:description" content="A practical end-of-day cash and UPI reconciliation method and printable closing worksheet for Indian shopkeepers.">
 <meta property="og:url" content="https://freekaam.onrender.com/reconcile-cash-upi-daily-small-shop-india.html">
 <meta property="og:image" content="https://freekaam.onrender.com/og-image.png">
 <title>How to Reconcile Cash and UPI Daily in a Small Shop | FreeKaam</title>
 <link rel="stylesheet" href="./marketing-pages.css">
+<style>
+@media print{.top,footer,.hero .btn,.no-print{display:none!important}body{background:#fff;color:#000}.wrap{max-width:none;padding:0}.worksheet{break-inside:avoid;border:1px solid #777;padding:12px}.worksheet input{border:0;border-bottom:1px solid #777;border-radius:0;background:#fff;color:#000}.worksheet table{font-size:11pt}article{display:none}}
+.worksheet{border:1px solid #cbd5e1;border-radius:12px;padding:18px;margin:24px 0}.worksheet input{width:100%;max-width:180px;padding:7px;border:1px solid #cbd5e1;border-radius:6px}.worksheet td,.worksheet th{padding:8px;text-align:left}.worksheet .blank{min-width:110px}
+</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How to Reconcile Cash and UPI Daily in a Small Shop","description":"A practical end-of-day cash and UPI reconciliation method for Indian shopkeepers.","mainEntityOfPage":"https://freekaam.onrender.com/reconcile-cash-upi-daily-small-shop-india.html","publisher":{"@type":"Organization","name":"FreeKaam"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Should UPI sales be added to physical cash?","acceptedAnswer":{"@type":"Answer","text":"No. UPI receipts are digital collections. Track them separately and reconcile them against the UPI app or bank statement."}},{"@type":"Question","name":"How do I calculate expected closing cash?","acceptedAnswer":{"@type":"Answer","text":"Opening physical cash plus cash received minus cash expenses, refunds paid in cash and cash bank deposits equals expected closing physical cash."}},{"@type":"Question","name":"What if UPI collections and bank credits differ?","acceptedAnswer":{"@type":"Answer","text":"Check settlement timing, pending transactions, reversals, refunds and fees. Do not treat a pending payment as settled cash."}}]}</script>
 </head>
@@ -19,14 +23,38 @@
 <header class="top"><a class="brand" href="./">Free<span>Kaam</span></a><small>FREE BUSINESS TOOLS</small></header>
 <main>
 <section class="hero"><p class="eyebrow">DAILY SHOP CLOSING · PRACTICAL GUIDE</p><h1>How to reconcile <em>cash and UPI</em> at the end of each day</h1><p>For a kirana shop, salon, repair counter or small trader, the closing check should tell you two separate things: how much physical cash should be in the drawer, and whether digital collections match the payment app or bank record.</p><p><a class="btn" href="./free-cashbook-india.html">Open the free cashbook →</a></p></section>
+<section class="worksheet">
+<h2>Printable daily shop-closing worksheet</h2>
+<p>Fill this at the counter, then use your browser's Print option. Keep cash and digital totals separate.</p>
+<p>Date: <input aria-label="Date" type="date"> Shop / counter: <input aria-label="Shop or counter" type="text"> Closed by: <input aria-label="Closed by" type="text"></p>
+<h3>A. Physical cash drawer</h3>
+<table><tbody>
+<tr><td>Opening cash</td><td><input class="blank" aria-label="Opening cash amount" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>+ Cash sales and cash received</td><td><input class="blank" aria-label="Cash received" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>− Cash expenses and supplier payments</td><td><input class="blank" aria-label="Cash expenses" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>− Cash refunds</td><td><input class="blank" aria-label="Cash refunds" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>− Cash removed / deposited</td><td><input class="blank" aria-label="Cash removed" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><th>Expected closing cash</th><th><input class="blank" aria-label="Expected closing cash" type="number" step=".01" placeholder="₹"></th></tr>
+<tr><th>Physical cash counted</th><th><input class="blank" aria-label="Physical cash counted" type="number" min="0" step=".01" placeholder="₹"></th></tr>
+<tr><th>Difference (counted minus expected)</th><th><input class="blank" aria-label="Cash difference" type="number" step=".01" placeholder="₹"></th></tr>
+</tbody></table>
+<h3>B. Digital collections — do not add to drawer cash</h3>
+<table><tbody>
+<tr><td>UPI successful transactions as per app</td><td><input class="blank" aria-label="UPI amount" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>Card / other bank receipts</td><td><input class="blank" aria-label="Card and bank amount" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>Bank settlement credited (same cut-off)</td><td><input class="blank" aria-label="Bank settlement" type="number" min="0" step=".01" placeholder="₹"></td></tr>
+<tr><td>Pending / failed / reversed transactions to investigate</td><td><input class="blank" aria-label="Pending transactions" type="text"></td></tr>
+</tbody></table>
+<p>Difference / explanation / reference numbers: <input aria-label="Difference explanation" type="text" style="max-width:100%;width:100%"></p>
+<button class="btn no-print" type="button" onclick="window.print()">Print / Save worksheet as PDF</button>
+<p><small>Worksheet only: it does not connect to UPI or bank accounts and does not calculate or certify a reconciliation. Verify entries against original bills, payment-app history and bank statements.</small></p>
+</section>
 <article>
 <h2>Keep physical cash and digital collections separate</h2>
 <p>Cash in the drawer is not the same as a UPI collection. Record cash sales, UPI sales, card collections and bank transfers in separate columns or categories. A UPI payment may appear in the payment app before it settles to the bank, so check the transaction status and settlement record rather than assuming every notification is final.</p>
 <h2>Worked example: a small shop's closing check</h2>
 <p>Suppose the shop begins with ₹3,000 in physical cash. During the day it receives ₹4,200 in cash sales and ₹2,600 through UPI. It pays ₹350 for local delivery in cash, refunds ₹200 in cash and deposits ₹1,500 into the bank.</p>
-<table><thead><tr><th>Physical cash movement</th><th>Amount</th></tr></thead><tbody>
-<tr><td>Opening cash</td><td>₹3,000</td></tr><tr><td>Add: cash sales</td><td>₹4,200</td></tr><tr><td>Less: cash expense</td><td>−₹350</td></tr><tr><td>Less: cash refund</td><td>−₹200</td></tr><tr><td>Less: cash deposited into bank</td><td>−₹1,500</td></tr><tr><th>Expected closing drawer cash</th><th>₹5,150</th></tr>
-</tbody></table>
+<table><thead><tr><th>Physical cash movement</th><th>Amount</th></tr></thead><tbody><tr><td>Opening cash</td><td>₹3,000</td></tr><tr><td>Add: cash sales</td><td>₹4,200</td></tr><tr><td>Less: cash expense</td><td>−₹350</td></tr><tr><td>Less: cash refund</td><td>−₹200</td></tr><tr><td>Less: cash deposited into bank</td><td>−₹1,500</td></tr><tr><th>Expected closing drawer cash</th><th>₹5,150</th></tr></tbody></table>
 <p><strong>Check:</strong> ₹3,000 + ₹4,200 − ₹350 − ₹200 − ₹1,500 = <strong>₹5,150</strong>. Count the drawer. If the actual amount differs, investigate the difference; do not silently change a sale entry.</p>
 <h2>Reconcile UPI separately</h2>
 <p>The shop recorded ₹2,600 as UPI collections. Compare the individual successful transactions with the UPI app's transaction history and the bank settlement statement. Note pending, failed, reversed or refunded payments separately. Settlement timing and provider charges can cause the bank credit to differ from the day's gross collections.</p>

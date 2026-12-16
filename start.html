@@ -58,6 +58,32 @@
 <script src="./analytics.js" defer></script>
 <script>
 (() => {
+  // Keep the original campaign source as visitors move from this page into a tool.
+  // Do not relabel referral, Facebook or direct traffic as Instagram.
+  const incoming = new URLSearchParams(location.search);
+  const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+  const hasCampaign = keys.some(key => incoming.has(key));
+  document.querySelectorAll('a[data-growth-cta]').forEach(link => {
+    try {
+      const target = new URL(link.href, location.href);
+      keys.forEach(key => target.searchParams.delete(key));
+      if (hasCampaign) {
+        keys.forEach(key => {
+          const value = incoming.get(key);
+          if (value) target.searchParams.set(key, value);
+        });
+      } else {
+        target.searchParams.set('utm_source', 'website');
+        target.searchParams.set('utm_medium', 'internal');
+        target.searchParams.set('utm_campaign', 'start-page');
+      }
+      link.href = target.pathname + target.search + target.hash;
+    } catch (_) {}
+  });
+})();
+</script>
+<script>
+(() => {
   const button = document.getElementById('shareFreeKaam');
   const status = document.getElementById('shareStatus');
   if (!button || !status) return;
